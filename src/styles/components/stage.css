@@ -1,0 +1,442 @@
+/* ===== Panggung gelap: papan skor live guru (.board), podium hasil (.podium), daftar peringkat 4+ (.plist--stage) =====
+   Dipakai layar bermain guru dan layar hasil guru + siswa. Semua nilai dari tokens.css (DESIGN.md §4.22–4.23).
+   Animasi hanya transform/opacity; prefers-reduced-motion ditangani motion.css (durasi → instan) + hitung-naik di JS. */
+
+.screen--stage {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--screen-pad-start) var(--gutter) var(--screen-pad-end);
+  background: var(--stage-bg);
+  color: var(--stage-text);
+}
+
+.stage {
+  flex: none;
+  display: grid;
+  gap: var(--space-24);
+  inline-size: min(100%, var(--board-max-w));
+  margin: auto;
+}
+
+/* ---------- bilah atas papan skor: waktu | judul kecil | Akhiri ---------- */
+.stage__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--stage-bar-gap);
+}
+
+.stage__bar > .btn {
+  justify-self: end;
+}
+
+.stage__title {
+  margin: 0;
+  color: var(--stage-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-board-bar);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  letter-spacing: var(--ls-eyebrow);
+  text-align: center;
+}
+
+.stage__title--lg {
+  color: var(--stage-text);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
+}
+
+.stage__sub {
+  margin: 0;
+  color: var(--stage-text-muted);
+  font-size: var(--fs-body-lg);
+  line-height: var(--lh-body);
+  text-align: center;
+}
+
+.stage-time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  justify-self: start;
+  margin: 0;
+  color: var(--stage-text);
+  font-size: var(--fs-board-bar);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-value);
+  letter-spacing: var(--ls-time);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-time .icon {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.stage-time__value {
+  min-inline-size: var(--hud-time-min-w);
+}
+
+/* ---------- tombol ghost kecil (Akhiri): datar, tanpa kedalaman 3D, tidak mencolok ---------- */
+.btn--ghost {
+  --_depth: var(--space-0);
+  border-color: var(--stage-row-line);
+  background: transparent;
+  color: var(--stage-text-muted);
+  box-shadow: none;
+}
+
+.btn--ghost:hover:not(:disabled),
+.btn--ghost:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--stage-first-line);
+  color: var(--stage-text);
+}
+
+.btn--sm {
+  padding: var(--space-8) var(--space-16);
+  font-size: var(--fs-body);
+}
+
+/* ---------- papan skor: baris menetap, posisi = translateY(indeks × langkah) ---------- */
+.board-wrap {
+  inline-size: 100%;
+}
+
+.board {
+  position: relative;
+  block-size: var(--board-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board__row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  block-size: var(--board-row-h);
+  padding-inline: var(--board-pad-x);
+  border: var(--border-2) solid var(--stage-row-line);
+  border-radius: var(--radius-lg);
+  background: var(--stage-row-bg);
+  transform: translateY(calc(var(--_i, 0) * var(--board-step)));
+  transition:
+    transform var(--dur-board-move) var(--ease-in-out),
+    opacity var(--dur-board-move) var(--ease-out);
+  animation: board-row-in var(--dur-base) var(--ease-out) backwards;
+  will-change: transform;
+}
+
+.board__row[data-first='true'] {
+  border-color: var(--stage-first-line);
+  background: var(--stage-first-bg);
+}
+
+.board__row[data-away='true'] {
+  opacity: var(--opacity-faded);
+}
+
+.board__row[data-state='out'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.board__rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--board-rank);
+  block-size: var(--board-rank);
+  border-radius: var(--radius-full);
+  background: var(--stage-rank-bg);
+  color: var(--stage-text);
+  font-size: var(--fs-board-rank);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-h1);
+  font-variant-numeric: tabular-nums;
+}
+
+.board__row[data-first='true'] .board__rank {
+  background: var(--stage-rank-first-bg);
+  color: var(--stage-rank-first-text);
+}
+
+.board__row .avatar,
+.podium .avatar,
+.plist--stage .avatar {
+  border-radius: var(--radius-full);
+  background: var(--stage-rank-bg);
+}
+
+.board__who {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+
+.board__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--stage-text);
+  font-size: var(--fs-board);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board__note {
+  flex: none;
+  color: var(--stage-text-muted);
+  font-size: var(--fs-tag);
+  line-height: var(--lh-tag);
+}
+
+.board__score {
+  flex: none;
+  min-inline-size: var(--board-score-min-w);
+  color: var(--stage-text);
+  font-size: var(--fs-board);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-value);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.board__empty {
+  margin: 0;
+  color: var(--stage-text-muted);
+  font-size: var(--fs-body-lg);
+  text-align: center;
+}
+
+/* ---------- hasil ---------- */
+.stage--result {
+  inline-size: min(100%, var(--podium-max-w));
+  justify-items: center;
+  text-align: center;
+}
+
+.stage__head {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.stage__actions {
+  display: grid;
+  gap: var(--space-12);
+  inline-size: min(100%, var(--sheet-max-w));
+}
+
+.over-me {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.over-me__rank {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-result-hero);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-h1);
+}
+
+.over-me__rank b {
+  color: var(--stage-self-line);
+}
+
+.over-me__of {
+  display: block;
+  color: var(--stage-text-muted);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+}
+
+.over-me__score {
+  margin: 0;
+  color: var(--stage-text-muted);
+  font-size: var(--fs-value);
+  line-height: var(--lh-value);
+}
+
+.over-me__score b {
+  color: var(--stage-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-board {
+  display: grid;
+  gap: var(--space-24);
+  inline-size: 100%;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--podium-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podium__slot {
+  --_order: 0;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  min-inline-size: 0;
+  animation: podium-rise var(--dur-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--_order) * var(--podium-step));
+}
+
+/* naik berurutan 3 → 2 → 1 */
+.podium__slot[data-place='2'] {
+  --_order: 1;
+}
+
+.podium__slot[data-place='1'] {
+  --_order: 2;
+}
+
+.podium__slot[data-empty='true'] {
+  visibility: hidden;
+}
+
+.podium__who {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  inline-size: 100%;
+  padding-block-end: var(--space-8);
+}
+
+.podium__name {
+  display: -webkit-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--stage-text);
+  font-size: var(--fs-podium-name);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tag);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.podium__score {
+  color: var(--stage-text-muted);
+  font-size: var(--fs-podium-score);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.podium__block {
+  display: grid;
+  place-items: start center;
+  inline-size: 100%;
+  padding-block-start: var(--space-8);
+  border: var(--border-2) solid var(--podium-block-line);
+  border-block-end: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--podium-block-bg);
+}
+
+.podium__slot[data-place='1'] .podium__block {
+  block-size: var(--podium-h-1);
+}
+
+.podium__slot[data-place='2'] .podium__block {
+  block-size: var(--podium-h-2);
+}
+
+.podium__slot[data-place='3'] .podium__block {
+  block-size: var(--podium-h-3);
+}
+
+.podium__badge {
+  display: grid;
+  place-items: center;
+  inline-size: var(--podium-badge);
+  block-size: var(--podium-badge);
+  border-radius: var(--radius-full);
+  background: var(--stage-rank-bg);
+  color: var(--stage-text);
+  font-size: var(--fs-podium-badge);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-h1);
+  font-variant-numeric: tabular-nums;
+}
+
+.podium__slot[data-place='1'] .podium__badge {
+  background: var(--stage-rank-first-bg);
+  color: var(--stage-rank-first-text);
+}
+
+.podium__you {
+  display: none;
+  order: -1;
+  margin-block-end: var(--space-4);
+  padding: var(--space-2) var(--space-8);
+  border: var(--border-2) solid var(--stage-self-line);
+  border-radius: var(--radius-full);
+  color: var(--stage-self-line);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tag);
+  letter-spacing: var(--ls-tag);
+  text-transform: uppercase;
+}
+
+.podium__slot[data-self='true'] .podium__you {
+  display: inline-block;
+}
+
+/* ---------- daftar peringkat 4+ di atas panggung gelap ---------- */
+.plist--stage {
+  max-block-size: var(--result-list-h);
+  text-align: start;
+}
+
+.plist--stage .plist__row {
+  min-block-size: var(--result-row-h);
+  border-color: var(--stage-row-line);
+  background: var(--stage-row-bg);
+}
+
+.plist--stage .plist__row[data-self='true'] {
+  border-color: var(--stage-self-line);
+  background: var(--stage-first-bg);
+}
+
+.plist--stage .plist__rank {
+  background: var(--stage-rank-bg);
+  color: var(--stage-text);
+}
+
+.plist--stage .plist__name,
+.plist--stage .plist__value {
+  color: var(--stage-text);
+  font-size: var(--fs-result-row);
+}
+
+.plist--stage .plist__tag {
+  color: var(--stage-self-line);
+}
+
+.plist--stage .plist__detail {
+  color: var(--stage-text-muted);
+}

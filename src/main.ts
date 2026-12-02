@@ -12,6 +12,7 @@ import './styles/components/seesaw.css';
 import './styles/components/overlay.css';
 import './styles/components/room.css';
 import './styles/components/avatar.css';
+import './styles/components/stage.css';
 import './styles/screens/title.css';
 import './styles/screens/game.css';
 import './styles/screens/over.css';

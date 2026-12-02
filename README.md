@@ -42,8 +42,8 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 1. Beranda hanya berisi tombol **Buat Ruangan**.
 2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (centang satu atau lebih: Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal; bila lebih dari satu, soal diacak di antara jenis yang dicentang), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
 3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan kisi avatar + nama siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
-4. Setelah hitung mundur 3 detik, layar pantau menampilkan sisa waktu dan peringkat langsung. **Akhiri** menghentikan permainan kapan saja.
-5. Layar hasil menampilkan peringkat akhir, dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
+4. Setelah hitung mundur 3 detik, layar guru hanya menampilkan **papan skor live** (5 siswa teratas dengan avatar, nama, dan skor; baris berpindah halus saat peringkat bertukar), ikon jam + sisa waktu, dan tombol kecil **Akhiri** yang menghentikan permainan kapan saja.
+5. Layar hasil menampilkan **podium** (juara 1 di tengah, 2 kiri, 3 kanan) dan daftar peringkat 4 dst., dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
 
 Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali ke ruangan yang sama.
 
@@ -53,7 +53,7 @@ Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali 
 2. Isi **nama panggilan** lalu **Gabung**. Pesan error tampil di kolomnya: kode tidak ditemukan, permainan sudah dimulai, nama sudah dipakai (tidak membedakan huruf besar/kecil), atau nama tidak pantas.
 3. Ruang tunggu: siswa langsung mendapat karakter acak (hewan + aksesori di atas kepala) dan boleh menggantinya lewat tab **Hewan** (8 pilihan) dan **Aksesori** (tanpa aksesori + 7), lengkap dengan kode ruangan, sapaan, teman yang sudah masuk, ringkasan pengaturan, dan Cara Main. Karakter terakhir disimpan di perangkat (`localStorage` `bm:avatar`) sebagai bawaan saat masuk ruangan berikutnya, dan terkunci begitu guru menekan Mulai. Lalu hitung mundur.
 4. Bermain dengan urutan soal yang sama dengan teman sekelas, dengan kecepatan masing-masing. Tombol menu (`P`/`Esc`) berisi Musik, SFX, dan **Keluar dari Ruangan**; waktu tetap berjalan.
-5. Layar selesai: skor, peringkat (`n / N`), akurasi, combo maks, benar / dijawab, dan papan hasil.
+5. Layar selesai: "Kamu peringkat N dari M" + skor di atas podium 3 besar, daftar peringkat 4 dst., dan satu baris akurasi / combo maks / benar. Tampilan podium yang sama dipakai guru.
 
 Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama.
 

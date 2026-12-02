@@ -183,6 +183,20 @@
   }
 }
 
+/* papan skor guru: baris baru memudar masuk; podium naik berurutan (hanya opacity/transform; posisi baris = transisi di stage.css) */
+@keyframes board-row-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes podium-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--podium-rise));
+  }
+}
+
 /* ---------- prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

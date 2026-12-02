@@ -91,6 +91,8 @@
   --alpha-ink-05: rgba(0, 0, 0, 0.05);
   --alpha-ink-06: rgba(0, 0, 0, 0.06);
   --alpha-ink-07: rgba(0, 0, 0, 0.07);
+  --alpha-white-08: rgba(255, 255, 255, 0.08); /* turunan: baris papan skor di panggung gelap */
+  --alpha-white-12: rgba(255, 255, 255, 0.12); /* turunan: garis baris papan skor */
   --alpha-white-20: rgba(255, 255, 255, 0.2);
   --alpha-white-40: rgba(255, 255, 255, 0.4);
   --alpha-glow-yellow: rgba(254, 240, 138, 0.4);
@@ -481,6 +483,57 @@
   --plist-self-line: var(--pill-score-line);
   --host-max-w: calc(1100 * var(--u));
   --setup-max-w: calc(640 * var(--u));
+
+  /* panggung gelap: papan skor guru + layar hasil/podium (turunan; DESIGN.md §4.22–4.23). Palet indigo/ungu yang sudah ada, bukan warna baru */
+  --stage-bg: linear-gradient(180deg, var(--color-indigo-900) 0%, var(--color-purple-950) 100%);
+  --stage-text: var(--color-white); /* putih di indigo-900: 11,6:1 */
+  --stage-text-muted: var(--color-indigo-200); /* 8,6:1 di indigo-900 */
+  --stage-row-bg: var(--alpha-white-08);
+  --stage-row-line: var(--alpha-white-12);
+  --stage-first-bg: var(--alpha-white-20); /* penekanan halus peringkat 1 */
+  --stage-first-line: var(--alpha-white-40);
+  --stage-rank-bg: var(--alpha-white-12);
+  --stage-rank-first-bg: var(--color-amber-400);
+  --stage-rank-first-text: var(--color-amber-900); /* 7,2:1 di amber-400 */
+  --stage-self-line: var(--color-amber-300);
+  --stage-bar-gap: var(--space-16);
+
+  /* papan skor guru: maks 5 baris, tinggi baris 72–80px, jarak 8–12px, font nama/skor ≥ 28px */
+  --board-slots: 5;
+  --board-max-w: min(calc(900 * var(--u)), 900px);
+  --board-row-h: clamp(72px, calc(76 * var(--u)), 80px);
+  --board-gap: clamp(8px, calc(12 * var(--u)), 12px);
+  --board-h: calc(var(--board-slots) * var(--board-row-h) + (var(--board-slots) - 1) * var(--board-gap));
+  --board-step: calc(var(--board-row-h) + var(--board-gap)); /* jarak antar slot baris (translateY per peringkat) */
+  --board-rank: calc(var(--board-row-h) * 0.5);
+  --board-pad-x: var(--space-16);
+  --fs-board: max(1.75rem, calc(32 * var(--u))); /* nama dan skor ≥ 28px */
+  --fs-board-rank: max(1.25rem, calc(24 * var(--u)));
+  --fs-board-bar: max(1.0625rem, calc(20 * var(--u)));
+  --board-score-min-w: 6ch;
+  --dur-board-move: 400ms; /* baris bertukar posisi */
+  --dur-board-count: 500ms; /* hitung naik skor */
+
+  /* podium hasil (juara 1 tengah/tertinggi, 2 kiri, 3 kanan) */
+  --avatar-lg: max(56px, calc(88 * var(--u)));
+  --podium-max-w: calc(720 * var(--u));
+  --podium-gap: var(--space-8);
+  --podium-h-1: max(112px, calc(176 * var(--u)));
+  --podium-h-2: max(88px, calc(128 * var(--u)));
+  --podium-h-3: max(72px, calc(96 * var(--u)));
+  --podium-block-bg: var(--alpha-white-20);
+  --podium-block-line: var(--alpha-white-40);
+  --podium-badge: max(40px, calc(56 * var(--u)));
+  --fs-podium-name: max(0.9375rem, calc(22 * var(--u)));
+  --fs-podium-score: max(1.0625rem, calc(28 * var(--u)));
+  --fs-podium-badge: max(1.25rem, calc(32 * var(--u)));
+  --podium-step: 450ms; /* jeda naik 3 → 2 → 1 */
+  --podium-rise: var(--space-64);
+  --result-list-rows: 5; /* daftar peringkat 4+ : tinggi = 5 baris, sisanya discroll */
+  --result-row-h: clamp(48px, calc(56 * var(--u)), 64px);
+  --result-list-h: calc(var(--result-list-rows) * var(--result-row-h) + (var(--result-list-rows) - 1) * var(--space-8));
+  --fs-result-row: max(1.0625rem, calc(22 * var(--u)));
+  --fs-result-hero: max(2rem, calc(48 * var(--u)));
 
   /* avatar & ruang tunggu siswa (turunan; DESIGN.md §4.19–4.20). Di HP --u mengecil, jadi ukuran sentuh/visual dikunci dengan max(px, …) */
   --avatar-xs: max(32px, calc(32 * var(--u)));

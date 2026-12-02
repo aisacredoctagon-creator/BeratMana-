@@ -154,7 +154,8 @@ await host.waitForFunction(() => [...document.querySelectorAll('#lobby-players l
 check('guru melihat avatar baru Ani di lobi (realtime, grid tanpa tumpang tindih)', await host.evaluate(() => { const li = [...document.querySelectorAll('#lobby-players li')]; const ok = li.some((e) => /Ani/.test(e.textContent) && e.querySelector('.avatar')?.dataset.avatar === 'koala|crown'); const r = li.map((e) => e.getBoundingClientRect()); const overlap = r.some((a, i) => r.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); return ok && !overlap; }));
 await s3.waitForFunction(() => document.querySelectorAll('#screen-wait .avatar-stack .avatar').length > 0, null, { timeout: 4000 }).catch(() => {});
 check('teman melihat tumpukan avatar teman (maks 5)', await s3.evaluate(() => { const n = document.querySelectorAll('#screen-wait .avatar-stack .avatar').length; return n > 0 && n <= 5; }));
-check('target sentuh pilihan ≥ 48px', await s1.evaluate(() => [...document.querySelectorAll('#wait-picks button')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
+await s1.waitForTimeout(250); // transisi :active selesai
+check('target sentuh pilihan ≥ 48px', await s1.evaluate(() => [...document.querySelectorAll('#wait-picks button')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })), await s1.evaluate(() => [...document.querySelectorAll('#wait-picks button')].map((b) => Math.round(b.getBoundingClientRect().width)).join()));
 
 
 /* ================= Cara Main (ruang tunggu) ================= */
@@ -205,9 +206,10 @@ check('benar: overlay hijau di box yang dipilih, tanpa ikon ✓/✗, tanpa faded
 const boxPost = await boxH();
 check('box melebar sebesar baris nilai, kedua box sama', boxPost.vl > 15 && boxPost.vl === boxPost.vr && Math.abs(boxPost.l - boxPre.l - boxPost.vl) < 0.6, JSON.stringify({ pre: boxPre, post: boxPost }));
 check('benar: aria-live "Benar" + pil teks', (await text(page, '#sr-status')).startsWith('Benar') && (await text(page, '#screen-game .seesaw__verdict')) === 'Benar!');
-await host.waitForFunction(() => /Ani/.test(document.querySelector('#live-players').textContent) && /[1-9]/.test(document.querySelector('#live-players li')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
-const liveTop = await text(host, '#live-players li');
-check('skor masuk ke layar guru secara realtime (≤ 3 dtk)', /Ani/.test(liveTop) && /[1-9]/.test(liveTop), liveTop);
+const aniScore = () => { const li = [...document.querySelectorAll('#live-players li')].find((x) => /Ani/.test(x.textContent)); return li ? li.querySelector('.board__score').textContent.trim() : ''; };
+await host.waitForFunction((src) => /[1-9]/.test(new Function('return (' + src + ')()')()), aniScore.toString(), { timeout: 3000 }).catch(() => {});
+const liveTop = await host.evaluate(aniScore);
+check('skor masuk ke layar guru secara realtime (≤ 3 dtk)', /[1-9]/.test(liveTop), liveTop);
 await page.waitForTimeout(1300);
 await ready(page);
 check('ronde baru: box kembali ke tinggi awal', (await boxH()).vl === 0 && (await page.$$eval('.expr-card[data-result]', (e) => e.length)) === 0);
@@ -299,8 +301,8 @@ await host.click('#btn-end');
 await onScreen(host, 'screen-result');
 await Promise.all([s1, s2, s3].map((p) => onScreen(p, 'screen-over')));
 check('judul selesai oleh guru: "Permainan Selesai"', (await text(s1, '#over-title')) === 'Permainan Selesai');
-check('peringkat "n / 3" + papan hasil 3 nama', /^[1-3] \/ 3$/.test(await text(s1, '#over-rank')) && (await s1.$$eval('#over-board li', (e) => e.length)) === 3, await text(s1, '#over-rank'));
-check('panel akhir: "benar / dijawab" dan akurasi memakai counter yang sama', await s1.evaluate(() => { const m = /^(\d+) \/ (\d+)$/.exec(document.querySelector('#over-counts').textContent.trim()); if (!m) return false; const c = +m[1], n = +m[2]; const acc = +document.querySelector('#over-accuracy').textContent.replace('%', ''); return c <= n && acc === (n === 0 ? 0 : Math.round((c / n) * 100)); }));
+check('"Kamu peringkat n dari 3" + podium berisi 3 nama', /^[1-3]$/.test(await text(s1, '#over-rank')) && /3 siswa/.test(await text(s1, '#over-count')) && (await s1.$$eval('#over-board .podium__slot:not([data-empty="true"])', (e) => e.length)) === 3, await text(s1, '#over-rank'));
+check('panel akhir: "benar / dijawab" dan akurasi memakai counter yang sama', await s1.evaluate(() => { const m = /Akurasi (\d+)% · Combo maks \d+ · Benar (\d+) \/ (\d+)$/.exec(document.querySelector('#over-summary').textContent.trim()); if (!m) return false; const acc = +m[1], c = +m[2], n = +m[3]; return c <= n && acc === (n === 0 ? 0 : Math.round((c / n) * 100)); }));
 check('skor akhir siswa = skor resmi server (panel guru)', await (async () => { const sc = Number((await text(s1, '#over-score')).replace(/\./g, '')); const row = (await host.$$eval('#result-players li', (e) => e.map((x) => x.textContent))).find((t) => t.includes('Ani')) ?? ''; return row.replace(/\./g, '').includes(String(sc)); })());
 check('guru: layar hasil dengan Main Lagi dan Tutup', (await host.isVisible('#btn-again-room')) && (await host.isVisible('#btn-close-result')));
 

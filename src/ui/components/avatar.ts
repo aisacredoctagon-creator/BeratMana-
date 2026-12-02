@@ -10,7 +10,7 @@ import { ACCESSORY_LABEL, ANIMAL_LABEL } from '../../game/avatar';
 import type { AvatarSpec } from '../../game/avatar';
 import { h } from '../dom';
 
-export type AvatarSize = 'xs' | 'sm' | 'thumb' | 'hero';
+export type AvatarSize = 'xs' | 'sm' | 'thumb' | 'lg' | 'hero';
 
 interface Meta {
   box: Record<string, { w: number; h: number }>;

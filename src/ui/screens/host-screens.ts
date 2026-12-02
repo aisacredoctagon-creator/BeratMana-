@@ -1,6 +1,6 @@
 /**
  * Layar guru: beranda (hanya "Buat Ruangan"), pengaturan, lobi (kode + QR + link + daftar siswa), bermain, dan hasil.
- * Layar bermain dan hasil guru masih placeholder fungsional (UI final di tahap berikutnya).
+ * Layar bermain guru = papan skor live saja (maks 5 baris); layar hasil = podium (dipakai juga siswa).
  * Hanya pabrik DOM: alur dan jaringan ada di host-controller.ts.
  */
 import { DIFFICULTIES, DIFFICULTY_CONFIG, QTYPES, QTYPE_INFO, ROOM } from '../../config/difficulty';
@@ -12,17 +12,18 @@ import { ITEMS } from '../../config/items';
 import type { Item } from '../../config/items';
 import { createButton } from '../components/button';
 import { createChip, createSegmented } from '../components/controls';
+import { icon } from '../components/icons';
 import type { IconName } from '../components/icons';
 import { toast } from '../components/toast';
 import { createPlayerList } from '../components/player-list';
-import type { PlayerRow } from '../components/player-list';
+import { createResultBoard } from '../components/podium';
+import { createScoreboard } from '../components/scoreboard';
 import { createQr } from '../components/qr';
 import { createTitle } from '../components/title';
 import { h, setText } from '../dom';
 import { formatTime } from '../hud';
 import { Seesaw } from '../seesaw';
 
-const fmt = (n: number): string => n.toLocaleString('id-ID');
 const findItem = (id: string): Item => ITEMS.find((i) => i.id === id) ?? (ITEMS[0] as Item);
 
 /* ================= beranda ================= */
@@ -208,7 +209,7 @@ export function createLobbyScreen(): LobbyScreen {
   };
 }
 
-/* ================= bermain (guru, placeholder) ================= */
+/* ================= bermain (guru): papan skor live saja ================= */
 export interface LiveScreen {
   el: HTMLElement;
   endBtn: HTMLButtonElement;
@@ -217,52 +218,36 @@ export interface LiveScreen {
   setRemaining(ms: number, countdown: boolean): void;
 }
 
-const scoreRows = (players: PublicPlayer[]): PlayerRow[] =>
-  players.map((p) => ({
-    key: p.id,
-    name: p.name,
-    avatar: p.avatar,
-    rank: p.rank,
-    value: fmt(p.score),
-    detail: `${p.correct} benar · ${p.wrong} salah`,
-    away: playerDetail(p),
-  }));
-
 export function createLiveScreen(): LiveScreen {
-  const status = h('p', { id: 'live-status', class: 'eyebrow host__eyebrow' }, 'Sedang bermain');
-  const time = h('p', { id: 'live-time', class: 'room-code', role: 'timer', 'aria-live': 'off' }, '0:00');
-  const summary = h('p', { id: 'live-summary', class: 'muted' });
-  const list = createPlayerList({ id: 'live-players', label: 'Papan skor', empty: 'Belum ada siswa.' });
-  const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', block: true });
+  const time = h('span', { id: 'live-time', class: 'stage-time__value', role: 'timer', 'aria-live': 'off' }, '0:00');
+  const clock = h('p', { class: 'stage-time', 'aria-label': 'Sisa waktu' }, icon('clock'), time);
+  const board = createScoreboard({ id: 'live-players', label: 'Papan skor', empty: 'Belum ada siswa.' });
+  const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', variant: 'ghost', small: true });
   const el = h(
     'section',
-    { id: 'screen-live', class: 'screen screen--scroll', hidden: true, 'aria-labelledby': 'live-title' },
+    { id: 'screen-live', class: 'screen screen--stage', hidden: true, 'aria-labelledby': 'live-title' },
     h(
       'div',
-      { class: 'panel host__board' },
-      h('h2', { id: 'live-title', class: 'h2' }, 'Papan Skor'),
-      status,
-      time,
-      summary,
-      list.el,
-      endBtn,
+      { class: 'stage' },
+      h('header', { class: 'stage__bar' }, clock, h('h2', { id: 'live-title', class: 'stage__title' }, 'Papan Skor'), endBtn),
+      board.el,
     ),
   );
   return {
     el,
     endBtn,
     render(state) {
-      setText(summary, settingsSummary(state.settings));
-      list.render(scoreRows(state.players));
+      // `players` sudah urut peringkat dari server (skor, lalu jumlah benar, lalu urutan masuk)
+      board.render(state.players.map((p) => ({ key: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: p.rank, away: playerDetail(p) })));
     },
     setRemaining(ms, countdown) {
-      setText(status, countdown ? 'Mulai dalam' : 'Sisa waktu');
       setText(time, countdown ? String(Math.max(1, Math.ceil(ms / 1000))) : formatTime(ms / 1000));
+      clock.setAttribute('aria-label', countdown ? 'Hitung mundur' : 'Sisa waktu');
     },
   };
 }
 
-/* ================= hasil (guru, placeholder) ================= */
+/* ================= hasil (guru): podium + Main Lagi / Tutup ================= */
 export interface ResultScreen {
   el: HTMLElement;
   againBtn: HTMLButtonElement;
@@ -277,20 +262,19 @@ export const END_TEXT: Record<string, string> = {
 };
 
 export function createResultScreen(): ResultScreen {
-  const reason = h('p', { id: 'result-reason', class: 'muted' });
-  const list = createPlayerList({ id: 'result-players', label: 'Hasil akhir', empty: 'Tidak ada siswa.' });
+  const reason = h('p', { id: 'result-reason', class: 'stage__sub' });
+  const result = createResultBoard({ id: 'result-players', label: 'Podium juara' });
   const againBtn = createButton({ id: 'btn-again-room', label: 'Main Lagi', variant: 'primary', block: true });
   const closeBtn = createButton({ id: 'btn-close-result', label: 'Tutup Ruangan', block: true });
   const el = h(
     'section',
-    { id: 'screen-result', class: 'screen screen--scroll', hidden: true, 'aria-labelledby': 'result-title' },
+    { id: 'screen-result', class: 'screen screen--stage screen--scroll', hidden: true, 'aria-labelledby': 'result-title' },
     h(
       'div',
-      { class: 'panel host__board' },
-      h('h2', { id: 'result-title', class: 'h2' }, 'Hasil Akhir'),
-      reason,
-      list.el,
-      h('div', { class: 'setup__actions' }, againBtn, closeBtn),
+      { class: 'stage stage--result' },
+      h('header', { class: 'stage__head' }, h('h2', { id: 'result-title', class: 'stage__title stage__title--lg' }, 'Hasil Akhir'), reason),
+      result.el,
+      h('div', { class: 'stage__actions' }, againBtn, closeBtn),
     ),
   );
   return {
@@ -298,8 +282,8 @@ export function createResultScreen(): ResultScreen {
     againBtn,
     closeBtn,
     render(state) {
-      setText(reason, `${END_TEXT[state.endReason ?? 'time'] ?? 'Selesai'} • ${settingsSummary(state.settings)}`);
-      list.render(scoreRows(state.players));
+      setText(reason, END_TEXT[state.endReason ?? 'time'] ?? 'Selesai');
+      result.render(state.players.map((p) => ({ rank: p.rank, name: p.name, avatar: p.avatar, score: p.score })));
     },
   };
 }

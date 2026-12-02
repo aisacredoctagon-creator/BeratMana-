@@ -37,6 +37,10 @@
   --_size: var(--avatar-md);
 }
 
+.avatar--lg {
+  --_size: var(--avatar-lg);
+}
+
 .avatar--hero {
   --_size: var(--avatar-hero);
 }

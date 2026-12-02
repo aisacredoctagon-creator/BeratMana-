@@ -2,7 +2,7 @@ import { h } from '../dom';
 import { icon } from './icons';
 import type { IconName } from './icons';
 
-export type ButtonVariant = 'primary' | 'secondary';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
 export interface ButtonOptions {
   label: string;
@@ -10,13 +10,15 @@ export interface ButtonOptions {
   id?: string;
   icon?: IconName;
   block?: boolean;
+  /** Kecil: untuk aksi sekunder yang tidak boleh mencolok (mis. Akhiri di papan skor guru). */
+  small?: boolean;
   disabled?: boolean;
   className?: string;
 }
 
 /** Tombol utama (koral 3D) atau sekunder (putih 3D). Lihat DESIGN.md §4.1. */
 export function createButton(o: ButtonOptions): HTMLButtonElement {
-  const cls = ['btn', o.variant === 'primary' ? 'btn--primary' : '', o.block ? 'btn--block' : '', o.className ?? '']
+  const cls = ['btn', o.variant === 'primary' ? 'btn--primary' : '', o.variant === 'ghost' ? 'btn--ghost' : '', o.small ? 'btn--sm' : '', o.block ? 'btn--block' : '', o.className ?? '']
     .filter(Boolean)
     .join(' ');
   const btn = h(
