@@ -3,6 +3,8 @@
  * Token siswa disimpan per tab (sessionStorage): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang
  * sama (pola Pacuan-Kuda). Waktu dan skor resmi dari server; layar hanya menampilkan.
  */
+import { sameAvatar } from '../game/avatar';
+import type { AvatarSpec } from '../game/avatar';
 import { summarize } from '../game/engine';
 import type { AnswerResult } from '../game/engine';
 import { QuestionSequence } from '../generator/sequence';
@@ -10,7 +12,7 @@ import { RoomSocket } from '../net/client';
 import { cleanName, isRudeName } from '../net/name-filter';
 import { ERROR_TEXT, isCode, normalizeCode } from '../net/protocol';
 import type { StudentState } from '../net/protocol';
-import { studentSession } from '../net/session-store';
+import { avatarPref, studentSession } from '../net/session-store';
 import type { AudioManager } from '../services/audio';
 import { toast } from './components/toast';
 import type { GameView } from './game-view';
@@ -26,6 +28,8 @@ export interface StudentScreens {
   howto: HowtoModal;
 }
 
+const AVATAR_THROTTLE_MS = 200;
+
 export class StudentController {
   private socket: RoomSocket | null = null;
   private code = '';
@@ -38,6 +42,11 @@ export class StudentController {
   private remaining = { ms: 0, at: 0 };
   private wasDisconnected = false;
   private countdownTimer = 0;
+  /** Karakter yang tampil sekarang (bisa lebih baru dari yang sudah diterima server). */
+  private avatar: AvatarSpec | null = null;
+  private avatarTimer = 0;
+  private avatarDirty = false;
+  private avatarInflight = 0;
 
   constructor(
     private readonly s: StudentScreens,
@@ -55,6 +64,11 @@ export class StudentController {
       s.join.code.setError(null);
     });
     s.join.name.input.addEventListener('input', () => s.join.name.setError(null));
+    s.wait.onPick = (spec) => {
+      this.avatar = spec;
+      avatarPref.save(spec);
+      this.queueAvatar();
+    };
     s.wait.leaveBtn.addEventListener('click', () => void this.leave());
     s.wait.howtoBtn.addEventListener('click', () => s.howto.modal.open(s.howto.closeBtn));
     s.over.leaveBtn.addEventListener('click', () => void this.leave());
@@ -153,7 +167,7 @@ export class StudentController {
   private async join(): Promise<void> {
     const socket = this.socket;
     if (!socket) return;
-    const res = await socket.request('student:join', { code: this.code, name: this.pendingName, token: this.token || undefined });
+    const res = await socket.request('student:join', { code: this.code, name: this.pendingName, token: this.token || undefined, avatar: avatarPref.load() ?? undefined });
     if (res.ok) {
       if (this.wasDisconnected) toast('Tersambung lagi');
       this.wasDisconnected = false;
@@ -174,12 +188,49 @@ export class StudentController {
     }
   }
 
+  /** Kirim perubahan karakter paling banyak sekali per 200 ms (yang terakhir selalu terkirim). */
+  private queueAvatar(): void {
+    if (this.avatarTimer) {
+      this.avatarDirty = true;
+      return;
+    }
+    void this.flushAvatar();
+    this.avatarTimer = window.setTimeout(() => {
+      this.avatarTimer = 0;
+      if (this.avatarDirty) {
+        this.avatarDirty = false;
+        this.queueAvatar();
+      }
+    }, AVATAR_THROTTLE_MS);
+  }
+
+  private async flushAvatar(): Promise<void> {
+    const socket = this.socket;
+    const spec = this.avatar;
+    if (!socket || !spec) return;
+    this.avatarInflight++;
+    const res = await socket.request('student:avatar', spec);
+    this.avatarInflight--;
+    if (!res.ok && res.error === 'avatar-locked') {
+      // terlambat: permainan sudah dimulai. Kembali ke karakter resmi dari server.
+      this.avatar = null;
+      toast(res.message, 3000);
+      if (this.state) this.apply(this.state);
+    }
+  }
+
+  private avatarBusy = (): boolean => this.avatarTimer !== 0 || this.avatarInflight > 0;
+
   private reset(): void {
     this.socket?.close();
     this.socket = null;
     this.state = null;
     this.token = '';
     this.playingSeed = 0;
+    this.avatar = null;
+    window.clearTimeout(this.avatarTimer);
+    this.avatarTimer = 0;
+    this.avatarDirty = false;
     studentSession.save(null);
     this.game.stop();
     window.clearInterval(this.countdownTimer);
@@ -194,6 +245,14 @@ export class StudentController {
     if (st.status === 'lobby' || st.status === 'countdown') {
       this.stopGame();
       wait.setInfo(st.me.name, st.code, st.settings, st.count);
+      // karakter: server adalah acuan; selama perubahanku belum terkirim/dibalas, tampilan lokal dipertahankan
+      if (!this.avatar || !this.avatarBusy()) {
+        const first = this.avatar === null;
+        if (!this.avatar || !sameAvatar(this.avatar, st.me.avatar)) wait.setAvatar(st.me.avatar, !first);
+        this.avatar = st.me.avatar;
+      }
+      wait.setFriends(st.friends, st.count);
+      wait.setLocked(st.status === 'countdown');
       if (st.status === 'countdown') {
         const show = (): void => wait.setCountdown(Math.ceil(this.remainingMs() / 1000));
         show();

@@ -150,6 +150,19 @@
   }
 }
 
+/* avatar berganti di ruang tunggu: hanya transform */
+@keyframes avatar-pop {
+  0% {
+    transform: scale(var(--avatar-pop-from));
+  }
+  60% {
+    transform: scale(var(--avatar-pop-peak));
+  }
+  100% {
+    transform: none;
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);

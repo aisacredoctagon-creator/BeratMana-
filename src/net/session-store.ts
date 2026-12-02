@@ -4,6 +4,9 @@
  *  - Siswa: sessionStorage, per TAB: refresh tetap masuk lagi, dan beberapa tab di satu browser = siswa berbeda
  *    (memudahkan uji 1 guru + beberapa siswa di satu komputer).
  */
+import { parseAvatar } from '../game/avatar';
+import type { AvatarSpec } from '../game/avatar';
+
 export interface HostSession {
   code: string;
   hostToken: string;
@@ -56,4 +59,18 @@ export const hostSession = {
 export const studentSession = {
   load: (): StudentSession | null => read<StudentSession>('session', STUDENT_KEY, (v) => isStr(v.code) && isStr(v.name) && isStr(v.token)),
   save: (s: StudentSession | null): void => write('session', STUDENT_KEY, s),
+};
+
+/** Karakter terakhir pilihan siswa di perangkat ini (localStorage): jadi bawaan saat masuk ruangan berikutnya. */
+const AVATAR_KEY = 'bm:avatar';
+export const avatarPref = {
+  load: (): AvatarSpec | null => {
+    try {
+      const raw = store('local')?.getItem(AVATAR_KEY);
+      return raw ? parseAvatar(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  },
+  save: (a: AvatarSpec): void => write('local', AVATAR_KEY, a),
 };

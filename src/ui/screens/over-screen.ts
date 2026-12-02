@@ -91,7 +91,7 @@ export function createOverScreen(): OverScreen {
       setText(streak.value!, String(s.maxStreak));
       setText(counts.value!, countsText(s));
       setText(summary, settingsSummary(d.settings));
-      board.render(d.board.map((b, i) => ({ key: i, name: b.name, rank: b.rank, value: fmt(b.score), self: b.name === d.me })));
+      board.render(d.board.map((b, i) => ({ key: i, name: b.name, avatar: b.avatar, rank: b.rank, value: fmt(b.score), self: b.name === d.me })));
     },
   };
 }

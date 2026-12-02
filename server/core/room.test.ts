@@ -5,6 +5,9 @@ import type { HostState, ServerMessage, StudentState } from '../../src/net/proto
 import { Room } from './room';
 import type { Conn } from './room';
 
+import { isAccessoryId, isAnimalId } from '../../src/game/avatar';
+const ISA = (a: { animal: unknown; accessory: unknown }): boolean => isAnimalId(a.animal) && isAccessoryId(a.accessory);
+
 const SETTINGS: RoomSettings = { difficulty: 'easy', types: ['add'], duration: 60 };
 
 /** Koneksi palsu: mencatat semua pesan yang dikirim server. */
@@ -136,7 +139,7 @@ describe('Room: alur permainan', () => {
     expect(room.status).toBe('ended');
     const end = a.c.last<StudentState>('student:state');
     expect(end.endReason).toBe('time');
-    expect(end.board).toEqual([{ rank: 1, name: 'Ani', score: 0 }]);
+    expect(end.board).toMatchObject([{ rank: 1, name: 'Ani', score: 0 }]);
   });
 
   it('skor dihitung server dari urutan soal yang sama dengan klien; jawaban ganda diabaikan', () => {
@@ -308,5 +311,72 @@ describe('Room: putus dan sambung ulang', () => {
     room.receive(c, 'bukan json');
     room.receive(c, JSON.stringify({ id: 1, op: 'tidak-ada' }));
     expect(c.inbox[0]).toMatchObject({ t: 'res', id: 1, ok: false, error: 'bad-request' });
+  });
+});
+
+describe('Room: karakter (avatar)', () => {
+  const MINE = { animal: 'panda', accessory: 'crown' };
+
+  it('siswa selalu punya avatar sah: acak bila tidak dikirim, atau pakai pilihan localStorage bila sah', () => {
+    const { room } = setup();
+    const a = join(room, 'Ani');
+    expect(ISA(a.state.me.avatar)).toBe(true);
+    const b = new FakeConn(room);
+    const r = b.req('student:join', { code: 'ABC234', name: 'Budi', avatar: MINE });
+    expect((r.data as StudentState).me.avatar).toEqual(MINE);
+    const c = new FakeConn(room);
+    const bad = c.req('student:join', { code: 'ABC234', name: 'Cici', avatar: { animal: 'rabbit', accessory: 'glasses' } });
+    expect(ISA((bad.data as StudentState).me.avatar)).toBe(true);
+  });
+
+  it('ganti karakter di lobi: guru dan teman melihatnya; id tidak sah ditolak', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    const b = join(room, 'Budi');
+    expect(a.c.req('student:avatar', { animal: 'zebra', accessory: 'none' }).error).toBe('bad-request');
+    expect(a.c.req('student:avatar', MINE).ok).toBe(true);
+    clock.advance(300);
+    room.tick();
+    const players = host.last<HostState>('host:state').players;
+    expect(players.find((p) => p.name === 'Ani')?.avatar).toEqual(MINE);
+    // teman (Budi) menerima state baru berisi avatar Ani
+    expect(b.c.last<StudentState>('student:state').friends).toContainEqual(MINE);
+  });
+
+  it('terkunci setelah guru menekan Mulai, lalu terbuka lagi di Main Lagi', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    host.req('host:start');
+    expect(a.c.req('student:avatar', MINE).error).toBe('avatar-locked');
+    clock.advance(3000);
+    room.tick();
+    expect(a.c.req('student:avatar', MINE).error).toBe('avatar-locked');
+    host.req('host:end');
+    host.req('host:again');
+    expect(a.c.req('student:avatar', MINE).ok).toBe(true);
+  });
+
+  it('avatar bertahan saat sambung ulang dengan token dan ikut ke papan hasil', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    a.c.req('student:avatar', MINE);
+    room.disconnect(a.c);
+    const again = join(room, 'Ani', a.state.token);
+    expect(again.state.me.avatar).toEqual(MINE);
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    host.req('host:end');
+    expect(again.c.last<StudentState>('student:state').board?.[0]?.avatar).toEqual(MINE);
+  });
+
+  it('friends: paling banyak 5, tidak termasuk diri sendiri', () => {
+    const { room } = setup();
+    const first = join(room, 'S0');
+    for (let i = 1; i < 9; i++) join(room, `S${i}`);
+    room.tick();
+    const st = first.c.last<StudentState>('student:state');
+    expect(st.count).toBe(9);
+    expect(st.friends).toHaveLength(5);
   });
 });

@@ -12,7 +12,9 @@ import type { EndReason, PlayerStats } from '../../src/game/engine';
 import type { RoomSettings } from '../../src/game/settings';
 import { QuestionSequence } from '../../src/generator/sequence';
 import { cleanName, isRudeName } from '../../src/net/name-filter';
-import { ERROR_TEXT, normalizeCode } from '../../src/net/protocol';
+import { parseAvatar, randomAvatar } from '../../src/game/avatar';
+import type { AvatarSpec } from '../../src/game/avatar';
+import { ERROR_TEXT, FRIENDS_MAX, normalizeCode } from '../../src/net/protocol';
 import type {
   AnswerReply,
   BoardRow,
@@ -52,6 +54,7 @@ interface Player {
   name: string;
   /** Nama huruf kecil, untuk cek nama kembar. */
   key: string;
+  avatar: AvatarSpec;
   conn: Conn | null;
   online: boolean;
   left: boolean;
@@ -109,6 +112,8 @@ export class Room {
   private lastStudentSync = 0;
   /** Jumlah siswa terakhir yang dikirim ke ruang tunggu (agar "n siswa" ikut berubah). */
   private sentCount = -1;
+  /** Ada avatar berubah di lobi: ruang tunggu siswa disegarkan pada tick berikutnya (±250 ms, otomatis dibatasi). */
+  private avatarDirty = false;
 
   constructor(
     readonly code: string,
@@ -213,6 +218,8 @@ export class Room {
         return {};
       case 'student:join':
         return this.join(conn, data);
+      case 'student:avatar':
+        return this.setAvatar(conn, data);
       case 'student:answer':
         return this.answer(conn, data);
       case 'student:leave':
@@ -329,6 +336,8 @@ export class Room {
       token: token(),
       name,
       key,
+      // avatar dari localStorage siswa bila sah; selain itu acak (tidak pernah kosong)
+      avatar: parseAvatar(data.avatar) ?? randomAvatar(),
       conn: null,
       online: false,
       left: false,
@@ -340,6 +349,19 @@ export class Room {
     this.players.set(p.id, p);
     this.bind(p, conn);
     return this.studentState(p);
+  }
+
+  /** Ganti karakter: hanya saat lobi. Siswa lain & guru melihatnya lewat state berikutnya. */
+  private setAvatar(conn: Conn, data: Record<string, unknown>): AvatarSpec {
+    const p = this.playerOf(conn);
+    if (!p) throw new RoomError('not-found');
+    const next = parseAvatar(data);
+    if (!next) throw new RoomError('bad-request');
+    if (this.status !== 'lobby') throw new RoomError('avatar-locked');
+    p.avatar = next;
+    this.avatarDirty = true;
+    this.hostDirty = true;
+    return next;
   }
 
   private bind(p: Player, conn: Conn): void {
@@ -415,7 +437,7 @@ export class Room {
       for (const p of [...this.players.values()]) {
         if (!p.online && p.dropAt && now >= p.dropAt) this.removePlayer(p);
       }
-      if (this.players.size !== this.sentCount) this.broadcastState();
+      if (this.players.size !== this.sentCount || this.avatarDirty) this.broadcastState();
     } else if (this.status === 'countdown') {
       if (now >= this.startAt) {
         this.status = 'playing';
@@ -472,7 +494,7 @@ export class Room {
 
   private publicPlayer(p: Player, rank: number): PublicPlayer {
     const s = p.stats;
-    return { id: p.id, name: p.name, online: p.online, left: p.left, score: s.score, correct: s.correct, wrong: s.wrong, streak: s.streak, maxStreak: s.maxStreak, rank };
+    return { id: p.id, name: p.name, avatar: p.avatar, online: p.online, left: p.left, score: s.score, correct: s.correct, wrong: s.wrong, streak: s.streak, maxStreak: s.maxStreak, rank };
   }
 
   hostState(now = this.now()): HostState {
@@ -488,7 +510,7 @@ export class Room {
   }
 
   private board(): BoardRow[] {
-    return this.ranked().map(({ p, rank }) => ({ rank, name: p.name, score: p.stats.score }));
+    return this.ranked().map(({ p, rank }) => ({ rank, name: p.name, avatar: p.avatar, score: p.stats.score }));
   }
 
   studentState(p: Player, board: BoardRow[] | null = this.status === 'ended' ? this.board() : null): StudentState {
@@ -496,7 +518,8 @@ export class Room {
       code: this.code,
       status: this.status,
       token: p.token,
-      me: { id: p.id, name: p.name },
+      me: { id: p.id, name: p.name, avatar: p.avatar },
+      friends: this.status === 'lobby' || this.status === 'countdown' ? this.friendsOf(p) : [],
       settings: this.settings,
       seed: this.seed,
       stats: { ...p.stats },
@@ -505,6 +528,17 @@ export class Room {
       endReason: this.endReason,
       board,
     };
+  }
+
+  /** Avatar teman (selain p), yang terbaru bergabung dulu. Hanya dipakai ruang tunggu. */
+  private friendsOf(p: Player): AvatarSpec[] {
+    const out: AvatarSpec[] = [];
+    const all = [...this.players.values()];
+    for (let i = all.length - 1; i >= 0 && out.length < FRIENDS_MAX; i--) {
+      const f = all[i];
+      if (f && f !== p) out.push(f.avatar);
+    }
+    return out;
   }
 
   private pushHost(now: number): void {
@@ -521,6 +555,7 @@ export class Room {
     }
     this.lastStudentSync = this.now();
     this.sentCount = this.players.size;
+    this.avatarDirty = false;
     this.pushHost(this.now());
   }
 }

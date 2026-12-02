@@ -111,13 +111,66 @@
   gap: var(--space-16);
 }
 
-/* ---------- ruang tunggu (siswa) ---------- */
+/* ---------- ruang tunggu (siswa): HP = satu kolom; ≥768px = avatar kiri, pemilih kanan ---------- */
 .wait {
   flex: none;
+  display: grid;
   justify-items: center;
-  inline-size: min(100%, var(--panel-max-w));
+  gap: var(--space-24);
+  inline-size: min(100%, var(--wait-max-w));
   margin: auto;
   text-align: center;
+}
+
+.wait__top {
+  display: grid;
+  justify-items: center;
+}
+
+.wait__stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-16);
+  min-inline-size: 0;
+}
+
+.wait__stage .h2 {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.wait__picker {
+  display: grid;
+  gap: var(--space-16);
+  inline-size: 100%;
+  max-inline-size: var(--wait-picker-max-w);
+}
+
+.wait__foot {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  inline-size: 100%;
+}
+
+.wait__friends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.wait__friends .muted {
+  margin: 0;
+}
+
+.wait__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
 }
 
 .wait__status {
@@ -126,4 +179,33 @@
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-body);
+}
+
+@media (min-width: 768px) {
+  .wait {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'top top'
+      'stage picker'
+      'foot foot';
+    align-items: center;
+    column-gap: var(--space-40);
+  }
+
+  .wait__top {
+    grid-area: top;
+  }
+
+  .wait__stage {
+    grid-area: stage;
+  }
+
+  .wait__picker {
+    grid-area: picker;
+    justify-self: center;
+  }
+
+  .wait__foot {
+    grid-area: foot;
+  }
 }

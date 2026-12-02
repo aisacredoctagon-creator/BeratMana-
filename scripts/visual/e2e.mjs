@@ -139,6 +139,24 @@ check('ruang tunggu siswa yang masuk lebih dulu ikut menghitung "3 siswa"', /3 s
 check('ruang tunggu: sapaan nama + ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && (await text(s1, '#wait-summary')) === 'Easy • Tambah, Kurang • 3 menit');
 check('Mulai aktif setelah ada siswa', !(await host.isDisabled('#btn-start')));
 
+/* ================= karakter (avatar) di ruang tunggu ================= */
+section('karakter siswa');
+check('semua siswa langsung punya avatar (acak), tanpa gambar kosong', (await Promise.all([s1, s2, s3].map((p) => p.evaluate(() => /^[a-z]+\|[a-z-]+$/.test(document.querySelector('#screen-wait .wait__hero')?.firstElementChild?.dataset.avatar ?? ''))))).every(Boolean));
+check('ruang tunggu: pemilih 8 hewan (tab Hewan) tepat satu terpilih (aria-pressed)', await s1.evaluate(() => { const b = [...document.querySelectorAll('#wait-picks button')]; return b.length === 8 && b.filter((x) => x.getAttribute('aria-pressed') === 'true').length === 1 && b.every((x) => x.getAttribute('aria-label')); }));
+check('tab Hewan/Aksesori ada, tanpa tombol "Siap"', (await text(s1, '#screen-wait')).includes('Hewan') && (await text(s1, '#screen-wait')).includes('Aksesori') && !/\bsiap\b/i.test(await text(s1, '#screen-wait .wait__picker')));
+await s1.click('#wait-picks button[data-value="koala"]');
+await s1.click('#screen-wait label:has(input[value="accessory"])');
+check('tab Aksesori: 8 pilihan = tanpa aksesori + 7 (tanpa kacamata/headphone)', await s1.evaluate(() => [...document.querySelectorAll('#wait-picks button')].map((b) => b.dataset.value).join() === 'none,graduation-cap,crown,top-hat,billed-cap,womans-hat,ribbon,flower'));
+await s1.click('#wait-picks button[data-value="crown"]');
+check('avatar utama berubah segera (koala + mahkota)', (await s1.evaluate(() => document.querySelector('#screen-wait .wait__hero').firstElementChild.dataset.avatar)) === 'koala|crown');
+check('pilihan tersimpan di localStorage sebagai bawaan masuk berikutnya', (await s1.evaluate(() => JSON.parse(localStorage.getItem('bm:avatar') ?? 'null'))) ?.accessory === 'crown');
+await host.waitForFunction(() => [...document.querySelectorAll('#lobby-players li')].some((li) => /Ani/.test(li.textContent) && li.querySelector('.avatar')?.dataset.avatar === 'koala|crown'), null, { timeout: 4000 }).catch(() => {});
+check('guru melihat avatar baru Ani di lobi (realtime, grid tanpa tumpang tindih)', await host.evaluate(() => { const li = [...document.querySelectorAll('#lobby-players li')]; const ok = li.some((e) => /Ani/.test(e.textContent) && e.querySelector('.avatar')?.dataset.avatar === 'koala|crown'); const r = li.map((e) => e.getBoundingClientRect()); const overlap = r.some((a, i) => r.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); return ok && !overlap; }));
+await s3.waitForFunction(() => document.querySelectorAll('#screen-wait .avatar-stack .avatar').length > 0, null, { timeout: 4000 }).catch(() => {});
+check('teman melihat tumpukan avatar teman (maks 5)', await s3.evaluate(() => { const n = document.querySelectorAll('#screen-wait .avatar-stack .avatar').length; return n > 0 && n <= 5; }));
+check('target sentuh pilihan ≥ 48px', await s1.evaluate(() => [...document.querySelectorAll('#wait-picks button')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
+
+
 /* ================= Cara Main (ruang tunggu) ================= */
 section('Cara Main');
 await s1.click('#btn-howto');
@@ -157,6 +175,7 @@ section('mulai');
 await host.click('#btn-start');
 await s1.waitForSelector('#wait-countdown:not([hidden])', { timeout: 3000 }).catch(() => {});
 check('siswa melihat hitung mundur', /^[1-3]$/.test(await text(s1, '#wait-countdown')), await text(s1, '#wait-countdown'));
+check('karakter terkunci saat hitung mundur (pilihan nonaktif); server menolak ganti', (await s1.$$eval('#wait-picks button', (b) => b.every((x) => x.disabled))) === true);
 await onScreen(host, 'screen-live');
 check('guru pindah ke layar pantau (tombol Akhiri)', await host.isVisible('#btn-end'));
 await Promise.all([s1, s2, s3].map((p) => ready(p)));
@@ -184,7 +203,7 @@ await page.waitForTimeout(300);
 check('jawaban benar → feedback good + skor naik', (await page.getAttribute(side === 'left' ? '#btn-left' : '#btn-right', 'data-feedback')) === 'good' && (await hudScore(page)) > 0);
 check('benar: overlay hijau di box yang dipilih, tanpa ikon ✓/✗, tanpa faded', (await page.$$eval('.expr-card__mark, .answer__badge, #screen-game .seesaw__verdict .icon, .expr-card .icon, .answer[data-feedback] .icon--check, .answer[data-feedback] .icon--cross', (e) => e.length)) === 0 && (await page.$eval(side === 'left' ? '#card-left' : '#card-right', (e) => e.dataset.result)) === 'win' && (await page.$$eval('.expr-card[data-result="wrong"], .expr-card[data-result="faded"], .seesaw__item[data-faded]', (e) => e.length)) === 0);
 const boxPost = await boxH();
-check('box melebar sebesar baris nilai, kedua box sama', boxPost.vl > 15 && boxPost.vl === boxPost.vr && Math.abs(boxPost.l - boxPre.l - boxPost.vl) < 0.6);
+check('box melebar sebesar baris nilai, kedua box sama', boxPost.vl > 15 && boxPost.vl === boxPost.vr && Math.abs(boxPost.l - boxPre.l - boxPost.vl) < 0.6, JSON.stringify({ pre: boxPre, post: boxPost }));
 check('benar: aria-live "Benar" + pil teks', (await text(page, '#sr-status')).startsWith('Benar') && (await text(page, '#screen-game .seesaw__verdict')) === 'Benar!');
 await host.waitForFunction(() => /Ani/.test(document.querySelector('#live-players').textContent) && /[1-9]/.test(document.querySelector('#live-players li')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
 const liveTop = await text(host, '#live-players li');

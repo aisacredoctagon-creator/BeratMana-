@@ -23,6 +23,7 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 ## Perintah
 - `npm run dev:all` (server ruangan :8787 + Vite :5173; atau `npm run server` + `npm run dev`) · `npm run build` (lint token + tsc klien/server/Worker + vite) · `npm run build:root` (base `/`) · `npm test` (lint token + vitest, termasuk tes ruangan dan integrasi WebSocket) · `npm run typecheck`
 - Server internal: `npm run build:root && npm start` (`PORT`, `HOST`, `STATIC_DIR`). Cloudflare: `npm run cf:dev` / `npm run cf:deploy` (butuh `wrangler login` oleh pemilik akun).
+- Avatar siswa (hewan + aksesori, Fluent Emoji Flat): `node scripts/build-avatars.mjs` (SVG mentah di `assets/avatar/src/`; keluaran `src/assets/avatar/avatars.sprite.svg` + `avatars.meta.json`), `npm run check:avatars` (ikut `npm test`; `--sheet` untuk lembar kontak). Lihat README, "Karakter siswa (avatar)", dan CREDITS.md.
 - Objek jungkat-jungkit: `FLUENT_DIR=<clone fluentui-emoji> node scripts/build-objects.mjs` (lihat README, "Menambah atau mengganti objek"). Penumpu/tanah/awan = SVG inline di `src/ui/components/seesaw-art.ts` (tanpa aset).
 - Verifikasi: `npm run e2e` (butuh `npm run dev:all` berjalan + Chrome; 1 guru + 3 siswa, ±3 menit), `node scripts/visual/shot.mjs <nama> <lebar> <tinggi> <skenario>` untuk screenshot piksel-akurat ke `.shots/`. Setelah mengubah UI, tangkap layar di 1280×992 dan 360×740 dan bandingkan dengan `references/Figma_17-248_game.png` (berkas lokal, tidak di-commit; ambil ulang dari Figma `17:248` bila tidak ada).
 
@@ -30,7 +31,7 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 - `src/config/` — `difficulty.ts` (DIFFICULTY_CONFIG, semua tuning), `items.ts` (benda).
 - `src/generator/` — pembuat soal murni (tanpa DOM), aritmetika rasional eksak, tes Vitest.
 - `src/generator/sequence.ts` — urutan soal ber-seed: soal ke-n sama untuk semua siswa; level dari nomor soal.
-- `src/game/` — engine (skor, combo, `applyAnswer` dipakai klien DAN server; tanpa timer), settings (`RoomSettings`).
+- `src/game/` — engine (skor, combo, `applyAnswer` dipakai klien DAN server; tanpa timer), settings (`RoomSettings`), `avatar.ts` (id hewan/aksesori + validasi, dipakai klien DAN server).
 - `src/net/` — `protocol.ts` (tipe pesan bersama klien/server), `client.ts` (WebSocket + sambung ulang), `session-store.ts` (token guru/siswa).
 - `src/services/` — storage, audio (Web Audio), haptics, clipboard.
 - `src/ui/` — `host-controller.ts` (alur guru), `student-controller.ts` (alur siswa), `game-view.ts`, `screens/`, `components/` (pabrik DOM yang dapat dipakai ulang).

@@ -41,7 +41,7 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 
 1. Beranda hanya berisi tombol **Buat Ruangan**.
 2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (centang satu atau lebih: Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal; bila lebih dari satu, soal diacak di antara jenis yang dicentang), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
-3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan daftar siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
+3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan kisi avatar + nama siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
 4. Setelah hitung mundur 3 detik, layar pantau menampilkan sisa waktu dan peringkat langsung. **Akhiri** menghentikan permainan kapan saja.
 5. Layar hasil menampilkan peringkat akhir, dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
 
@@ -51,11 +51,27 @@ Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali 
 
 1. Pindai QR atau buka link (`?room=KODE` mengisi kode otomatis), atau buka `?join` dan ketik kode.
 2. Isi **nama panggilan** lalu **Gabung**. Pesan error tampil di kolomnya: kode tidak ditemukan, permainan sudah dimulai, nama sudah dipakai (tidak membedakan huruf besar/kecil), atau nama tidak pantas.
-3. Ruang tunggu: sapaan, jumlah siswa, ringkasan pengaturan, Cara Main. Lalu hitung mundur.
+3. Ruang tunggu: siswa langsung mendapat karakter acak (hewan + aksesori di atas kepala) dan boleh menggantinya lewat tab **Hewan** (8 pilihan) dan **Aksesori** (tanpa aksesori + 7), lengkap dengan kode ruangan, sapaan, teman yang sudah masuk, ringkasan pengaturan, dan Cara Main. Karakter terakhir disimpan di perangkat (`localStorage` `bm:avatar`) sebagai bawaan saat masuk ruangan berikutnya, dan terkunci begitu guru menekan Mulai. Lalu hitung mundur.
 4. Bermain dengan urutan soal yang sama dengan teman sekelas, dengan kecepatan masing-masing. Tombol menu (`P`/`Esc`) berisi Musik, SFX, dan **Keluar dari Ruangan**; waktu tetap berjalan.
 5. Layar selesai: skor, peringkat (`n / N`), akurasi, combo maks, benar / dijawab, dan papan hasil.
 
 Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama.
+
+## Karakter siswa (avatar)
+
+Karakter hanya dua parameter: `animal` (kucing, anjing, beruang, panda, harimau, monyet, babi, koala) dan `accessory` (`none`, topi wisuda, mahkota, topi tinggi, topi baseball, topi wanita, pita, bunga). Yang dikirim lewat jaringan hanya dua id pendek itu (`{animal, accessory}`); server memvalidasinya (`src/game/avatar.ts`), memberi avatar acak saat siswa masuk tanpa pilihan, dan mengunci perubahan setelah permainan dimulai (`student:avatar` → `avatar-locked`).
+
+Gambar: sprite SVG tunggal + metadata penempatan, dibangun dari SVG mentah Microsoft Fluent Emoji (`assets/avatar/src/`, lihat [CREDITS.md](CREDITS.md)):
+
+```
+npm run build:avatars   # → src/assets/avatar/avatars.sprite.svg + avatars.meta.json
+npm run check:avatars   # semua 8×7 kombinasi: aksesori di dalam kanvas, menempel di kepala, ukuran hewan konsisten
+node scripts/check-avatars.mjs --sheet   # + lembar kontak ke .shots/_avatars.png untuk dilihat mata
+```
+
+`scripts/build-avatars.mjs` merasterisasi tiap SVG, mengukur kotak ketat, lalu menormalkan semua hewan ke lebar 64 pada kanvas 100×100 (dasar y=98) dan menempatkan aksesori dengan aturan: lebar = `ratio` × lebar kepala, pusat x = pusat kepala + `offsetX` × lebar kepala, garis dasar aksesori = puncak tengkorak + `overlap` × tinggi aksesori (menempel, bukan melayang), lalu rotasi. Angka per aksesori ada di `ACCESSORIES` (setel di sana), penyesuaian khusus pasangan di `OVERRIDES`. Komponen `createAvatar` (`src/ui/components/avatar.ts`) hanya memuat dua berkas hasil build itu dan menggambar lewat `<use>` (tanpa permintaan jaringan per avatar).
+
+**Menambah hewan/aksesori:** tambahkan baris di `ANIMALS`/`ACCESSORIES` (`build-avatars.mjs`) dan id-nya di `src/game/avatar.ts` (+ label Indonesia), jalankan `node scripts/build-avatars.mjs --extract`, lalu `npm run check:avatars -- --sheet`. Grid pemilih berisi 8 sel; mengubah jumlah pilihan berarti menyesuaikan UI pemilih juga. Tidak ada kacamata/headphone/kelinci/katak.
 
 ## Bot siswa
 
@@ -134,14 +150,14 @@ src/
   generator/             PURE, tanpa DOM, dipakai klien DAN server
     sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
     rational.ts  expression.ts  types/  index.ts  *.test.ts
-  game/                  engine.ts (skor, combo, applyAnswer), scoring.ts, settings.ts (RoomSettings)
+  game/                  engine.ts (skor, combo, applyAnswer), scoring.ts, settings.ts (RoomSettings), avatar.ts (id hewan/aksesori)
   net/                   protocol.ts (tipe pesan bersama), client.ts (WebSocket + sambung ulang), session-store.ts, name-filter.ts
   services/              storage.ts (pengaturan, audio), audio.ts, haptics.ts, clipboard.ts
   ui/
     host-controller.ts     alur guru (beranda → pengaturan → lobi → pantau → hasil)
     student-controller.ts  alur siswa (gabung → tunggu → bermain → selesai)
     game-view.ts hud.ts seesaw.ts effects.ts
-    components/            button, pill, controls, text-field, qr, player-list, expression-card, modal, toast, icons
+    components/            button, pill, controls, text-field, qr, avatar, player-list, expression-card, modal, toast, icons
     screens/               host-screens, student-screens, game-screen, over-screen, overlays, router
   styles/                tokens.css (SATU-SATUNYA sumber nilai), components/, screens/, motion.css
 server/
@@ -149,7 +165,8 @@ server/
   node/                  server.ts (HTTP + ws + static), index.ts, integration.test.ts
   cloudflare/            worker.ts (Worker + Durable Object)
 public/                  favicon, manifest, ikon, sw.js, fonts/, assets/objects/
-scripts/                 build-objects.mjs, make-icons.mjs, check-tokens.mjs, visual/ (e2e, shot, deploy-check)
+scripts/                 build-objects.mjs, build-avatars.mjs, check-avatars.mjs, make-icons.mjs, check-tokens.mjs, visual/ (e2e, shot, deploy-check)
+assets/avatar/src/       SVG mentah Fluent Emoji untuk avatar (tidak ikut bundel; lihat CREDITS.md)
 DESIGN.md                dokumentasi design system  ·  CLAUDE.md  aturan kerja
 ```
 
@@ -241,6 +258,7 @@ Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan.
 | Jungkat-jungkit (papan, penumpu, tanah, awan, bintang), ikon suara dan jeda | digambar untuk proyek ini (SVG inline, `src/ui/components/seesaw-art.ts`) | © pemilik proyek |
 | ikon lain (centang, silang, piala, dll.), ikon aplikasi, gambar OG | digambar untuk proyek ini | © pemilik proyek |
 | **Musik dan efek suara** | **tidak ada berkas audio**; semuanya disintesis oleh kode (Web Audio API) di `src/services/audio.ts` | © pemilik proyek |
+| Avatar siswa (8 hewan + 7 aksesori, gaya Flat; disusun jadi sprite oleh `scripts/build-avatars.mjs`) | **[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)** (MIT, © Microsoft Corporation), lihat [CREDITS.md](CREDITS.md) | MIT |
 | QR code (lobi guru) | paket npm `qrcode-generator` | MIT |
 | Server ruangan: `ws`, `tsx` | npm | MIT |
 | Alat pengembangan (tidak ikut ke situs): Vite, Vitest (MIT), TypeScript, sharp, playwright-core (Apache-2.0), wrangler, concurrently | npm | lihat masing-masing paket |

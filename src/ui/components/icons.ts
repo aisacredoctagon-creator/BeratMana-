@@ -24,7 +24,8 @@ export type IconName =
   | 'streak'
   | 'clock'
   | 'close'
-  | 'strike';
+  | 'strike'
+  | 'ban';
 
 interface IconDef {
   viewBox: string;
@@ -132,6 +133,11 @@ const ICONS: Record<IconName, IconDef> = {
     viewBox: '0 0 24 24',
     body: `<path class="strike__halo" d="M4.5 4.5l15 15" fill="none" stroke-linecap="round" stroke-width="5.6"/><path d="M4.5 4.5l15 15" ${STROKE} stroke-width="2.4"/>`,
     className: 'icon--strike',
+  },
+  /** Lingkaran dicoret: "tanpa aksesori". */
+  ban: {
+    viewBox: '0 0 24 24',
+    body: `<circle cx="12" cy="12" r="8" ${STROKE} stroke-width="2.2"/><path d="M6.3 17.7L17.7 6.3" ${STROKE} stroke-width="2.2"/>`,
   },
   clock: {
     viewBox: '0 0 24 24',

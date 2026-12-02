@@ -148,7 +148,7 @@ export function createLobbyScreen(): LobbyScreen {
   const summary = h('p', { id: 'lobby-summary', class: 'muted' });
   const count = h('span', { id: 'lobby-count' }, '0');
   const rejected = h('p', { id: 'lobby-rejected', class: 'muted', hidden: true });
-  const list = createPlayerList({ id: 'lobby-players', label: 'Siswa di ruangan', empty: 'Belum ada siswa. Minta siswa memindai QR atau membuka link.' });
+  const list = createPlayerList({ id: 'lobby-players', label: 'Siswa di ruangan', layout: 'grid', empty: 'Belum ada siswa. Minta siswa memindai QR atau membuka link.' });
   const startBtn = createButton({ id: 'btn-start', label: 'Mulai', variant: 'primary', block: true, disabled: true });
   const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', block: true });
 
@@ -202,7 +202,7 @@ export function createLobbyScreen(): LobbyScreen {
       rejected.hidden = state.rejected === 0;
       setText(rejected, `${state.rejected} percobaan masuk ditolak karena permainan sudah dimulai.`);
       list.render(
-        [...active].sort((a, b) => a.id - b.id).map((p) => ({ key: p.id, name: p.name, rank: null, away: playerDetail(p) })),
+        [...active].sort((a, b) => a.id - b.id).map((p) => ({ key: p.id, name: p.name, avatar: p.avatar, rank: null, away: playerDetail(p) })),
       );
     },
   };
@@ -221,6 +221,7 @@ const scoreRows = (players: PublicPlayer[]): PlayerRow[] =>
   players.map((p) => ({
     key: p.id,
     name: p.name,
+    avatar: p.avatar,
     rank: p.rank,
     value: fmt(p.score),
     detail: `${p.correct} benar · ${p.wrong} salah`,

@@ -482,6 +482,28 @@
   --host-max-w: calc(1100 * var(--u));
   --setup-max-w: calc(640 * var(--u));
 
+  /* avatar & ruang tunggu siswa (turunan; DESIGN.md §4.19–4.20). Di HP --u mengecil, jadi ukuran sentuh/visual dikunci dengan max(px, …) */
+  --avatar-xs: max(32px, calc(32 * var(--u)));
+  --avatar-sm: max(40px, calc(40 * var(--u)));
+  --avatar-md: max(56px, calc(56 * var(--u)));
+  --avatar-hero: max(176px, calc(208 * var(--u)));
+  --avatar-stack-overlap: calc(-1 * var(--space-8));
+  --avatar-hero-bg: var(--color-sky-100);
+  --avatar-hero-line: var(--color-sky-200);
+  --avatar-pop-from: 0.86;
+  --avatar-pop-peak: 1.06;
+  --pick-cell: max(72px, calc(72 * var(--u)));
+  --pick-bg: var(--surface-card);
+  --pick-line: var(--line-control);
+  --pick-selected-bg: var(--color-indigo-50);
+  --pick-selected-line: var(--color-indigo-500);
+  --pick-check-size: max(20px, calc(20 * var(--u)));
+  --pick-check-bg: var(--color-indigo-600);
+  --wait-max-w: calc(880 * var(--u));
+  --wait-picker-max-w: calc(400 * var(--u));
+  --room-chip-bg: var(--surface-card);
+  --room-chip-line: var(--line-bar);
+
   /* jarak vertikal tata letak layar game (mengikuti Figma) */
   --gap-title-cards: calc(40 * var(--u));
   --gap-seesaw-answers: calc(50 * var(--u));

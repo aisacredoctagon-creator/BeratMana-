@@ -1,0 +1,232 @@
+/* ===== Avatar siswa (.avatar), pemilih karakter (.pick), tumpukan teman (.avatar-stack), chip kode ruangan =====
+   Semua nilai dari tokens.css (DESIGN.md §4.19–4.20). Sprite SVG disisipkan sekali oleh components/avatar.ts. */
+
+/* sprite tersembunyi tapi tetap bisa dirujuk <use> (bukan display:none) */
+.avatar-sprite {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.avatar {
+  --_size: var(--avatar-sm);
+  display: block;
+  flex: none;
+  inline-size: var(--_size);
+  block-size: var(--_size);
+}
+
+.avatar > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.avatar--xs {
+  --_size: var(--avatar-xs);
+}
+
+.avatar--sm {
+  --_size: var(--avatar-sm);
+}
+
+.avatar--thumb {
+  --_size: var(--avatar-md);
+}
+
+.avatar--hero {
+  --_size: var(--avatar-hero);
+}
+
+/* ---------- tumpukan teman di ruang tunggu ---------- */
+.avatar-stack {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--avatar-xs);
+}
+
+.avatar-stack > * + * {
+  margin-inline-start: var(--avatar-stack-overlap);
+}
+
+.avatar-stack .avatar {
+  border-radius: var(--radius-full);
+  background: var(--avatar-hero-bg);
+}
+
+.avatar-stack__more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: var(--avatar-xs);
+  block-size: var(--avatar-xs);
+  padding-inline: var(--space-8);
+  border: var(--border-2) solid var(--room-chip-line);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-body);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tag);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- chip kode ruangan ---------- */
+.room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-6) var(--space-16);
+  border: var(--border-2) solid var(--room-chip-line);
+  border-radius: var(--radius-full);
+  background: var(--room-chip-bg);
+  color: var(--text-body);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+  box-shadow: var(--shadow-pill);
+}
+
+.room-chip b {
+  color: var(--room-code-text);
+  letter-spacing: var(--ls-code);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- pemilih karakter: 4 kolom × 2 baris ---------- */
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, var(--pick-cell));
+  justify-content: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--pick-cell);
+  block-size: var(--pick-cell);
+  padding: 0;
+  border: var(--border-2) solid var(--pick-line);
+  border-radius: var(--radius-lg);
+  background: var(--pick-bg);
+  color: var(--icon-neutral);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.pick:active:not(:disabled) {
+  transform: scale(var(--avatar-pop-from));
+}
+
+.pick:focus-visible {
+  outline: var(--ring-width) solid var(--focus-ring);
+  outline-offset: var(--ring-offset);
+}
+
+.pick[aria-pressed='true'] {
+  border-color: var(--pick-selected-line);
+  background: var(--pick-selected-bg);
+}
+
+.pick:disabled {
+  cursor: default;
+  opacity: var(--opacity-faded);
+}
+
+.pick .icon {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.pick__check {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline-end: calc(-1 * var(--space-6));
+  display: none;
+  place-items: center;
+  inline-size: var(--pick-check-size);
+  block-size: var(--pick-check-size);
+  border-radius: var(--radius-full);
+  background: var(--pick-check-bg);
+  color: var(--text-on-accent);
+}
+
+.pick[aria-pressed='true'] .pick__check {
+  display: grid;
+}
+
+.pick__check .icon {
+  inline-size: 70%;
+  block-size: 70%;
+}
+
+/* ---------- avatar utama di ruang tunggu ---------- */
+.wait__hero {
+  display: grid;
+  place-items: center;
+  inline-size: var(--avatar-hero);
+  block-size: var(--avatar-hero);
+  border: var(--border-2) solid var(--avatar-hero-line);
+  border-radius: var(--radius-full);
+  background: var(--avatar-hero-bg);
+}
+
+.wait__hero[data-pop='true'] {
+  animation: avatar-pop var(--dur-pop) var(--ease-pop);
+}
+
+/* ---------- avatar di daftar pemain ---------- */
+.plist__row .avatar {
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.plist--grid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--pick-cell), 1fr));
+  align-items: start;
+  gap: var(--space-8);
+  max-block-size: var(--plist-max-h);
+}
+
+.plist__tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-8) var(--space-4);
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  text-align: center;
+}
+
+.plist__tile[data-away='true'] {
+  opacity: var(--opacity-faded);
+}
+
+.plist__tile-name {
+  inline-size: 100%;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plist__tile-note {
+  color: var(--text-muted);
+  font-size: var(--fs-tag);
+  line-height: var(--lh-tag);
+}

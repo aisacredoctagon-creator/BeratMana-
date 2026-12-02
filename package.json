@@ -13,10 +13,12 @@
     "start": "tsx server/node/index.ts",
     "bots": "tsx server/tools/bots.ts",
     "preview": "vite preview",
-    "test": "node scripts/check-tokens.mjs && vitest run",
+    "test": "node scripts/check-tokens.mjs && node scripts/check-avatars.mjs && vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server && tsc --noEmit -p server/cloudflare",
     "lint:tokens": "node scripts/check-tokens.mjs",
+    "build:avatars": "node scripts/build-avatars.mjs",
+    "check:avatars": "node scripts/check-avatars.mjs",
     "e2e": "node scripts/visual/e2e.mjs",
     "cf:dev": "npm run build:root && wrangler dev",
     "cf:deploy": "npm run build:root && wrangler deploy"
@@ -26,6 +28,7 @@
     "@fontsource/montserrat": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@fontsource/titan-one": "^5.3.0",
+    "@iconify-json/fluent-emoji-flat": "^1.2.6",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
     "concurrently": "^10.1.0",
@@ -40,7 +43,7 @@
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.0",
     "qrcode-generator": "^2.0.4",
-    "ws": "^8.23.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "ws": "^8.23.1"
   }
 }

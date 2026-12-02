@@ -8,6 +8,7 @@
  *  - Siswa: WS /ws?room=KODE lalu kirim 'student:join' {code, name, token?} (token = sambung ulang).
  */
 import type { EndReason, PlayerStats } from '../game/engine';
+import type { AvatarSpec } from '../game/avatar';
 import type { RoomSettings } from '../game/settings';
 import type { Side } from '../generator';
 
@@ -24,11 +25,15 @@ export function normalizeCode(raw: unknown): string {
 export const isCode = (code: string): boolean =>
   code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c));
 
+/** Jumlah avatar teman yang dikirim ke ruang tunggu siswa (cukup untuk tumpukan 5 + "+N"). */
+export const FRIENDS_MAX = 5;
+
 export type RoomStatus = 'lobby' | 'countdown' | 'playing' | 'ended';
 
 export interface PublicPlayer {
   id: number;
   name: string;
+  avatar: AvatarSpec;
   /** Sedang terhubung. */
   online: boolean;
   /** Sudah menekan Keluar (tetap tercatat di hasil bila permainan sudah berjalan). */
@@ -57,6 +62,7 @@ export interface HostState {
 export interface BoardRow {
   rank: number;
   name: string;
+  avatar: AvatarSpec;
   score: number;
 }
 
@@ -65,7 +71,9 @@ export interface StudentState {
   status: RoomStatus;
   /** Token sambung ulang (simpan per tab). */
   token: string;
-  me: { id: number; name: string };
+  me: { id: number; name: string; avatar: AvatarSpec };
+  /** Avatar teman di ruangan (selain aku), paling baru bergabung dulu, paling banyak FRIENDS_MAX. */
+  friends: AvatarSpec[];
   settings: RoomSettings;
   /** Seed urutan soal ronde ini (0 di lobi). */
   seed: number;
@@ -96,7 +104,9 @@ export interface Requests {
   'host:end': { req: Record<string, never>; res: Record<string, never> };
   'host:again': { req: Record<string, never>; res: Record<string, never> };
   'host:close': { req: Record<string, never>; res: Record<string, never> };
-  'student:join': { req: { code: string; name: string; token?: string }; res: StudentState };
+  'student:join': { req: { code: string; name: string; token?: string; avatar?: AvatarSpec }; res: StudentState };
+  /** Ganti karakter; hanya saat lobi (setelah permainan mulai terkunci). */
+  'student:avatar': { req: AvatarSpec; res: AvatarSpec };
   'student:answer': { req: { no: number; side: Side }; res: AnswerReply };
   'student:leave': { req: Record<string, never>; res: Record<string, never> };
 }
@@ -123,6 +133,7 @@ export type ErrorCode =
   | 'name-empty'
   | 'name-rude'
   | 'name-taken'
+  | 'avatar-locked'
   | 'full'
   | 'not-host'
   | 'no-players'
@@ -139,6 +150,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   'name-empty': 'Tulis nama panggilanmu dulu ya.',
   'name-rude': 'Nama tidak boleh mengandung kata kasar. Pakai nama panggilan yang sopan ya!',
   'name-taken': 'Nama ini sudah dipakai teman di ruangan. Coba nama lain ya.',
+  'avatar-locked': 'Karakter tidak bisa diganti setelah permainan dimulai.',
   full: 'Ruangan sudah penuh.',
   'not-host': 'Kamu bukan guru ruangan ini.',
   'no-players': 'Belum ada siswa yang bergabung. Tunggu minimal satu siswa dulu ya.',
