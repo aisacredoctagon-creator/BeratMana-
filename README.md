@@ -31,6 +31,7 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 | `npm start` | server ruangan + menyajikan `dist/` (produksi di server internal) |
 | `npm test` | lint token + seluruh unit test, termasuk tes ruangan dan tes integrasi WebSocket (1 guru + 3 siswa) |
 | `npm run e2e` | uji end-to-end di Chrome headless: 1 guru + 3 siswa + tampilan gameplay (jalankan `npm run dev:all` dulu; ±3 menit) |
+| `npm run bots -- KODE` | 30 bot siswa untuk uji beban/demo (lihat *Bot siswa*) |
 | `npm run cf:dev` / `npm run cf:deploy` | Worker Cloudflare lokal / deploy |
 | `npm run typecheck` | hanya cek tipe |
 
@@ -55,6 +56,19 @@ Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali 
 5. Layar selesai: skor, peringkat (`n / N`), akurasi, combo maks, benar / dijawab, dan papan hasil.
 
 Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama.
+
+## Bot siswa
+
+Untuk uji beban atau demo tanpa 30 HP: `server/tools/bots.ts`. Tiap bot membuka WebSocket sendiri, masuk dengan nama unik, lalu menjawab dengan ketepatan dan kecepatan acak (jawaban benar dihitung dari seed ruangan, sama seperti klien).
+
+```bash
+npm run bots -- ABC234                    # 30 bot masuk ke ruangan guru yang sudah dibuka
+npm run bots -- ABC234 -n 30 -a 0.7       # jumlah bot dan rata-rata ketepatan (0–1)
+npm run bots -- --create --start          # bot membuat ruangan sendiri, jadi guru, dan memulai otomatis
+npm run bots -- --help                    # semua opsi
+```
+
+Server ruangan harus berjalan (`npm run dev:all`). Bot mencetak ringkasan tiap 2 detik (jumlah jawaban, benar/salah, galat, sambung ulang, tiga teratas) dan papan akhir dari server. Opsi lain: `--min`/`--max` (jeda antar jawaban, detik), `-u` (alamat server), `--prefix`, dan untuk `--create`: `-d` (kesulitan), `-t` (jenis soal), `--duration`. Maksimal 60 bot per ruangan.
 
 ## Aturan permainan
 

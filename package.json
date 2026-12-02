@@ -11,6 +11,7 @@
     "build": "node scripts/check-tokens.mjs && npm run typecheck && vite build",
     "build:root": "node scripts/check-tokens.mjs && npm run typecheck && vite build --base /",
     "start": "tsx server/node/index.ts",
+    "bots": "tsx server/tools/bots.ts",
     "preview": "vite preview",
     "test": "node scripts/check-tokens.mjs && vitest run",
     "test:watch": "vitest",
