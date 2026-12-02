@@ -1,18 +1,18 @@
-import { DIFFICULTIES, DIFFICULTY_CONFIG, QCHOICES, QCHOICE_INFO, QTYPES, ROOM } from '../config/difficulty';
-import type { Difficulty, QChoice } from '../config/difficulty';
+import { DIFFICULTIES, DIFFICULTY_CONFIG, QTYPES, QTYPE_INFO, ROOM } from '../config/difficulty';
+import type { Difficulty, QType } from '../config/difficulty';
 
 /** Pengaturan ruangan yang dipilih guru. Satu sumber untuk klien dan server. */
 export interface RoomSettings {
   difficulty: Difficulty;
-  /** Jenis soal: satu tipe atau 'mix' (Campuran). */
-  qtype: QChoice;
+  /** Jenis soal: satu atau lebih tipe (urutan baku = urutan QTYPES, tanpa duplikat, tidak kosong). Banyak tipe = soal diacak di antaranya. */
+  types: QType[];
   /** Durasi permainan (detik), salah satu dari ROOM.durations. */
   duration: number;
 }
 
 export const DEFAULT_SETTINGS: RoomSettings = {
   difficulty: 'medium',
-  qtype: 'mix',
+  types: ['add', 'mul'],
   duration: ROOM.defaultDuration,
 };
 
@@ -21,34 +21,51 @@ export function durationLabel(seconds: number): string {
   return `${Math.round(seconds / 60)} menit`;
 }
 
-/** Contoh: "Medium • Perkalian • 2 menit". */
+/** Nama jenis soal untuk ringkasan: "Perkalian", "Tambah, Kali", atau "Semua jenis". */
+export function typesLabel(types: readonly QType[]): string {
+  if (types.length === QTYPES.length) return 'Semua jenis';
+  return types.length === 1 ? QTYPE_INFO[types[0] as QType].name : types.map((t) => QTYPE_INFO[t].short).join(', ');
+}
+
+/** Contoh: "Medium • Tambah, Kali • 2 menit". */
 export function settingsSummary(s: RoomSettings): string {
-  return [DIFFICULTY_CONFIG[s.difficulty].label, QCHOICE_INFO[s.qtype].name, durationLabel(s.duration)].join(' • ');
+  return [DIFFICULTY_CONFIG[s.difficulty].label, typesLabel(s.types), durationLabel(s.duration)].join(' • ');
+}
+
+/** Tipe yang dikenal, tanpa duplikat, dalam urutan baku. */
+const canonicalTypes = (list: readonly unknown[]): QType[] => QTYPES.filter((t) => list.includes(t));
+
+/** Salinan pengaturan dengan urutan tipe baku (klien dan server membangkitkan soal dari daftar yang persis sama). */
+export function canonicalSettings(s: RoomSettings): RoomSettings {
+  return { difficulty: s.difficulty, types: canonicalTypes(s.types), duration: s.duration };
 }
 
 /**
  * Membersihkan pengaturan dari storage atau dari jaringan supaya selalu valid.
- * Data versi lama (`types: [...]`, `mode`) dipetakan: satu tipe → tipe itu, lebih dari satu → Campuran.
+ * Data versi lama dipetakan: `qtype` tunggal → [tipe itu], 'mix' → semua tipe.
  */
 export function sanitizeSettings(raw: unknown): RoomSettings {
   const o = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const difficulty = DIFFICULTIES.find((d) => d === o.difficulty) ?? DEFAULT_SETTINGS.difficulty;
-  let qtype = QCHOICES.find((q) => q === o.qtype);
-  if (!qtype && Array.isArray(o.types)) {
-    const legacy = QTYPES.filter((t) => (o.types as unknown[]).includes(t));
-    qtype = legacy.length === 1 ? legacy[0] : legacy.length > 1 ? 'mix' : undefined;
-  }
+  let types = Array.isArray(o.types) ? canonicalTypes(o.types) : [];
+  if (types.length === 0 && o.qtype === 'mix') types = [...QTYPES];
+  if (types.length === 0) types = canonicalTypes([o.qtype]);
+  if (types.length === 0) types = [...DEFAULT_SETTINGS.types];
   const duration = ROOM.durations.find((d) => d === o.duration) ?? DEFAULT_SETTINGS.duration;
-  return { difficulty, qtype: qtype ?? DEFAULT_SETTINGS.qtype, duration };
+  return { difficulty, types, duration };
 }
 
 /** Validasi ketat untuk server: hanya nilai yang persis dikenal, tanpa nilai bawaan diam-diam. */
 export function isValidSettings(raw: unknown): raw is RoomSettings {
   if (typeof raw !== 'object' || raw === null) return false;
   const o = raw as Record<string, unknown>;
+  const types = o.types;
   return (
     DIFFICULTIES.some((d) => d === o.difficulty) &&
-    QCHOICES.some((q) => q === o.qtype) &&
+    Array.isArray(types) &&
+    types.length >= 1 &&
+    types.every((t) => QTYPES.some((q) => q === t)) &&
+    new Set(types).size === types.length &&
     ROOM.durations.some((d) => d === o.duration)
   );
 }

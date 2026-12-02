@@ -79,11 +79,16 @@ check('tidak ada sisa nyawa / pilihan mode / rekor di halaman', await host.evalu
 
 await host.click('#btn-create');
 await onScreen(host, 'screen-setup');
-check('pengaturan: Kesulitan 3, Jenis soal 7, Durasi 4 pilihan', await host.evaluate(() => ['difficulty', 'qtype', 'duration'].map((n) => document.querySelectorAll(`#screen-setup input[name="${n}"]`).length).join() === '3,7,4'));
-check('pengaturan bawaan: Medium • Campuran • 2 menit', await host.evaluate(() => ['difficulty', 'qtype', 'duration'].map((n) => document.querySelector(`#screen-setup input[name="${n}"]:checked`)?.value).join() === 'medium,mix,120'));
+check('pengaturan: Kesulitan 3, Jenis soal 6 (kotak centang, tanpa "Campuran"), Durasi 4 pilihan', await host.evaluate(() => document.querySelectorAll('#screen-setup input[name="difficulty"]').length === 3 && document.querySelectorAll('#screen-setup .chips input[type="checkbox"]').length === 6 && document.querySelectorAll('#screen-setup input[name="duration"]').length === 4 && !/campuran/i.test(document.querySelector('#screen-setup').textContent)));
+check('pengaturan bawaan: Medium, Penjumlahan + Perkalian, 2 menit', await host.evaluate(() => ['difficulty', 'duration'].map((n) => document.querySelector(`#screen-setup input[name="${n}"]:checked`)?.value).join() === 'medium,120' && [...document.querySelectorAll('#screen-setup .chips input:checked')].map((i) => i.value).join() === 'add,mul'));
 check('label durasi 1/2/3/5 menit', /1 menit.*2 menit.*3 menit.*5 menit/s.test(await text(host, '#screen-setup')));
 await host.click('#screen-setup label:has(input[name="difficulty"][value="easy"])');
-await host.click('#screen-setup label:has(input[name="qtype"][value="add"])');
+// jenis soal: pilih beberapa; jenis terakhir tidak bisa dimatikan
+await host.click('#screen-setup .chip:has(input[value="mul"])');
+await host.click('#screen-setup .chip:has(input[value="add"])');
+check('jenis soal terakhir tidak bisa dimatikan + toast pesan', (await host.$$eval('#screen-setup .chips input:checked', (e) => e.length)) === 1 && (await text(host, '.toast')) === 'Pilih minimal 1 jenis soal');
+await host.click('#screen-setup .chip:has(input[value="sub"])');
+check('jenis soal bisa lebih dari satu (Penjumlahan + Pengurangan)', (await host.$$eval('#screen-setup .chips input:checked', (e) => e.map((i) => i.value).join())) === 'add,sub');
 await host.click('#screen-setup label:has(input[name="duration"][value="180"])');
 await host.click('#btn-open-room');
 await onScreen(host, 'screen-lobby');
@@ -91,7 +96,7 @@ await host.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#l
 const code = await text(host, '#lobby-code');
 check('lobi: kode 6 karakter tampil besar', /^[A-Z2-9]{6}$/.test(code) && parseFloat(await host.$eval('#lobby-code', (e) => getComputedStyle(e).fontSize)) >= 40, code);
 check('lobi: QR, link ?room=KODE, tombol Salin', (await host.$('#screen-lobby .qr svg, #screen-lobby .qr img, #screen-lobby .qr canvas')) !== null && (await text(host, '#lobby-link')).includes(`?room=${code}`) && (await host.isVisible('#btn-copy-link')));
-check('lobi: ringkasan pengaturan sesuai pilihan', (await text(host, '#lobby-summary')) === 'Easy • Penjumlahan • 3 menit');
+check('lobi: ringkasan pengaturan sesuai pilihan', (await text(host, '#lobby-summary')) === 'Easy • Tambah, Kurang • 3 menit');
 check('lobi: Mulai nonaktif selama belum ada siswa', await host.isDisabled('#btn-start'));
 
 /* ================= siswa: gabung (error + sukses) ================= */
@@ -131,7 +136,7 @@ await host.waitForFunction(() => document.querySelectorAll('#lobby-players li').
 check('guru melihat 3 siswa secara live', /Citra/.test(await text(host, '#lobby-players')) && /Ani/.test(await text(host, '#lobby-players')) && /Budi/.test(await text(host, '#lobby-players')) && (await host.$$eval('#lobby-players li', (e) => e.length)) === 3);
 await s3.waitForFunction(() => /3 siswa/.test(document.querySelector('#wait-room').textContent), null, { timeout: 4000 }).catch(() => {});
 check('ruang tunggu siswa yang masuk lebih dulu ikut menghitung "3 siswa"', /3 siswa/.test(await text(s3, '#wait-room')), await text(s3, '#wait-room'));
-check('ruang tunggu: sapaan nama + ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && (await text(s1, '#wait-summary')) === 'Easy • Penjumlahan • 3 menit');
+check('ruang tunggu: sapaan nama + ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && (await text(s1, '#wait-summary')) === 'Easy • Tambah, Kurang • 3 menit');
 check('Mulai aktif setelah ada siswa', !(await host.isDisabled('#btn-start')));
 
 /* ================= Cara Main (ruang tunggu) ================= */
@@ -323,8 +328,8 @@ for (const p of [host, s1, s2, s3]) await p.context().close();
 
 /* ================= tata letak (satu ruangan bersama: hemat batas buat ruangan) ================= */
 section('tata letak');
-const layoutRoom = await apiHost({ difficulty: 'medium', qtype: 'mix', duration: 300 });
-const timeRoom = await apiHost({ difficulty: 'easy', qtype: 'add', duration: 60 });
+const layoutRoom = await apiHost({ difficulty: 'medium', types: ['add', 'sub', 'mul', 'div', 'fraction', 'decimal'], duration: 300 });
+const timeRoom = await apiHost({ difficulty: 'easy', types: ['add'], duration: 60 });
 const timePage = await newPage('waktu');
 await joinRoom(timePage, timeRoom.code, 'Waktu');
 await timeRoom.start();

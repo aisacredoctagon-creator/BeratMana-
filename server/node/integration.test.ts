@@ -4,14 +4,13 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { typesFor } from '../../src/config/difficulty';
 import type { RoomSettings } from '../../src/game/settings';
 import { QuestionSequence } from '../../src/generator/sequence';
 import type { CreateRoomResponse, HostState, ServerMessage, StudentState } from '../../src/net/protocol';
 import { startServer } from './server';
 import type { RunningServer } from './server';
 
-const SETTINGS: RoomSettings = { difficulty: 'medium', qtype: 'mix', duration: 60 };
+const SETTINGS: RoomSettings = { difficulty: 'medium', types: ['add', 'sub', 'mul'], duration: 60 };
 
 class Client {
   private seq = 1;
@@ -105,7 +104,7 @@ describe('server Node: 1 guru + 3 siswa', () => {
     const playing = await Promise.all(students.map((s) => s.c.waitFor<StudentState>('student:state', (d) => d.status === 'playing')));
     const seeds = new Set(playing.map((p) => p.seed));
     expect(seeds.size).toBe(1); // semua siswa mendapat urutan soal yang sama
-    const seq = new QuestionSequence({ seed: playing[0]!.seed, difficulty: SETTINGS.difficulty, types: typesFor(SETTINGS.qtype) });
+    const seq = new QuestionSequence({ seed: playing[0]!.seed, difficulty: SETTINGS.difficulty, types: SETTINGS.types });
 
     // Ani menjawab 3 benar, Budi 1 benar, Citra 1 salah
     const answer = async (i: number, no: number, right: boolean) => {

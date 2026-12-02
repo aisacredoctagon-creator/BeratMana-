@@ -7,7 +7,7 @@
  *  - GET  /api/info, /healthz
  *  - selain itu: berkas statis dist/ (Workers Static Assets, lihat wrangler.toml)
  */
-import { isValidSettings } from '../../src/game/settings';
+import { canonicalSettings, isValidSettings } from '../../src/game/settings';
 import { ERROR_TEXT, normalizeCode } from '../../src/net/protocol';
 import type { CreateRoomResponse, ServerMessage } from '../../src/net/protocol';
 import { roomCode } from '../core/random';
@@ -81,7 +81,7 @@ export class RoomObject {
       if (this.room && !this.room.closed) return new Response('dipakai', { status: 409 });
       const { code, settings } = (await request.json()) as { code: string; settings: unknown };
       if (!isValidSettings(settings)) return new Response('pengaturan', { status: 400 });
-      this.room = new Room(code, { ...settings });
+      this.room = new Room(code, canonicalSettings(settings));
       this.startTimer();
       const out: CreateRoomResponse = { code, hostToken: this.room.hostToken };
       return Response.json(out);

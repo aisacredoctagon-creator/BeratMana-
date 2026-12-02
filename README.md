@@ -39,7 +39,7 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 **Guru**
 
 1. Beranda hanya berisi tombol **Buat Ruangan**.
-2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal, atau Campuran), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
+2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (centang satu atau lebih: Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal; bila lebih dari satu, soal diacak di antara jenis yang dicentang), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
 3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan daftar siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
 4. Setelah hitung mundur 3 detik, layar pantau menampilkan sisa waktu dan peringkat langsung. **Akhiri** menghentikan permainan kapan saja.
 5. Layar hasil menampilkan peringkat akhir, dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
@@ -113,7 +113,7 @@ GitHub Pages hanya menyajikan berkas statis, jadi butuh server ruangan terpisah.
 
 ```
 src/
-  config/difficulty.ts   DIFFICULTY_CONFIG, jenis soal (QCHOICES), durasi ruangan (ROOM)
+  config/difficulty.ts   DIFFICULTY_CONFIG, jenis soal (QTYPES), durasi ruangan (ROOM)
   config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pasangan ber-seed, preload
   generator/             PURE, tanpa DOM, dipakai klien DAN server
     sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
@@ -179,7 +179,7 @@ Contoh: tipe "persen". Ada empat langkah.
    };
    ```
    `build` harus **selalu** mengembalikan ekspresi (jepit target ke jangkauan tipe), dan nilai harus berupa `Rat` (`rat(n, d)`) agar perbandingan eksak.
-4. **Daftarkan** di `src/generator/types/registry.ts` (`TYPE_DEFS`). Pilihan Jenis soal di layar pengaturan guru dan ringkasan otomatis mengikuti `QCHOICES`/`QCHOICE_INFO`; Campuran otomatis ikut memuat tipe baru.
+4. **Daftarkan** di `src/generator/types/registry.ts` (`TYPE_DEFS`). Kotak centang Jenis soal di layar pengaturan guru dan ringkasan otomatis mengikuti `QTYPES`/`QTYPE_INFO` (tambahkan juga ikonnya di `QTYPE_ICON`, `src/ui/screens/host-screens.ts`, dan SVG-nya di `icons.ts`).
 
 Lalu tambahkan `percent` ke daftar di `TYPE_SETS` pada `generator.test.ts`; semua tes aturan wajib (tidak pernah sama, hasil benar, selisih sesuai kesulitan, dst.) langsung berlaku untuk tipe baru. Bila ada label baru, perluas parser kecil `evaluate()` di file tes tersebut.
 
@@ -207,7 +207,7 @@ Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan.
 ## Catatan teknis
 
 - Perbandingan nilai memakai `Rat` (pecahan integer): `0,1 + 0,2` sama persis dengan `0,3`, `1/3 + 1/6` dengan `1/2`.
-- Generator memilih nilai target bersama untuk kedua sisi, membangun ekspresi A ≈ target dan B ≈ target·(1 ± selisih), lalu memvalidasi eksak. Pada Campuran, bila tipe yang terpilih rentang nilainya jauh berbeda (mis. pecahan + perkalian Hard), generator memilih pasangan tipe yang rentangnya beririsan lebih dulu; bila tak ada, soal tetap valid tetapi lebih mudah.
+- Generator memilih nilai target bersama untuk kedua sisi, membangun ekspresi A ≈ target dan B ≈ target·(1 ± selisih), lalu memvalidasi eksak. Bila guru mencentang beberapa jenis, bila tipe yang terpilih rentang nilainya jauh berbeda (mis. pecahan + perkalian Hard), generator memilih pasangan tipe yang rentangnya beririsan lebih dulu; bila tak ada, soal tetap valid tetapi lebih mudah.
 - `prefers-reduced-motion` dihormati: shake dan partikel dimatikan, transisi dipersingkat.
 - Font Fredoka (lisensi OFL) di-self-host lewat paket `@fontsource-variable`, Montserrat 900 dan Poppins 600 (judul saja, OFL), dan Titan One 400 (notifikasi combo saja, OFL) sebagai berkas woff2 di `public/fonts/` (dari paket `@fontsource/montserrat`), semuanya hanya subset latin.
 - Double-tap zoom, seleksi teks, dan scroll bounce dicegah lewat CSS (`touch-action: manipulation`, `overscroll-behavior: none`); pinch-zoom tetap boleh demi aksesibilitas.

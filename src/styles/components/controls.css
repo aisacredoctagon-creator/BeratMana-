@@ -315,13 +315,10 @@
   --seg-cols: 4;
 }
 
-/* Jenis soal (7 pilihan): 4 kolom di layar lebar, 2 kolom di HP */
-.seg--7 {
-  --seg-cols: 4;
-}
 
+/* HP: durasi 2 × 2 supaya "✓ 2 menit" tidak terpotong jadi dua baris */
 @media (max-width: 720px) {
-  .seg--7 {
+  .seg--4 {
     --seg-cols: 2;
   }
 }

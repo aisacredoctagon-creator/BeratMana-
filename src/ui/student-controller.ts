@@ -3,7 +3,6 @@
  * Token siswa disimpan per tab (sessionStorage): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang
  * sama (pola Pacuan-Kuda). Waktu dan skor resmi dari server; layar hanya menampilkan.
  */
-import { typesFor } from '../config/difficulty';
 import { summarize } from '../game/engine';
 import type { AnswerResult } from '../game/engine';
 import { QuestionSequence } from '../generator/sequence';
@@ -214,7 +213,7 @@ export class StudentController {
         showScreen('game');
         this.game.start({
           difficulty: st.settings.difficulty,
-          sequence: new QuestionSequence({ seed: st.seed, difficulty: st.settings.difficulty, types: typesFor(st.settings.qtype) }),
+          sequence: new QuestionSequence({ seed: st.seed, difficulty: st.settings.difficulty, types: st.settings.types }),
           seed: st.seed,
           stats: st.stats,
           remainingMs: this.remainingMs,

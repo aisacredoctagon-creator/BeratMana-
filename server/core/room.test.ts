@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { typesFor } from '../../src/config/difficulty';
 import { QuestionSequence } from '../../src/generator/sequence';
 import type { RoomSettings } from '../../src/game/settings';
 import type { HostState, ServerMessage, StudentState } from '../../src/net/protocol';
 import { Room } from './room';
 import type { Conn } from './room';
 
-const SETTINGS: RoomSettings = { difficulty: 'easy', qtype: 'add', duration: 60 };
+const SETTINGS: RoomSettings = { difficulty: 'easy', types: ['add'], duration: 60 };
 
 /** Koneksi palsu: mencatat semua pesan yang dikirim server. */
 class FakeConn implements Conn {
@@ -147,7 +146,7 @@ describe('Room: alur permainan', () => {
     clock.advance(3000);
     room.tick();
     const st = a.c.last<StudentState>('student:state');
-    const seq = new QuestionSequence({ seed: st.seed, difficulty: SETTINGS.difficulty, types: typesFor(SETTINGS.qtype) });
+    const seq = new QuestionSequence({ seed: st.seed, difficulty: SETTINGS.difficulty, types: SETTINGS.types });
 
     // soal 0 benar, soal 1 salah, soal 2 benar
     const q0 = seq.at(0);

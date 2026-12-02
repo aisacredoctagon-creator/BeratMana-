@@ -7,7 +7,6 @@
  * memeriksa tiap jawaban, menghitung skor (applyAnswer), dan memegang timer.
  */
 import { ROOM } from '../../src/config/difficulty';
-import { typesFor } from '../../src/config/difficulty';
 import { EMPTY_STATS, applyAnswer } from '../../src/game/engine';
 import type { EndReason, PlayerStats } from '../../src/game/engine';
 import type { RoomSettings } from '../../src/game/settings';
@@ -244,7 +243,7 @@ export class Room {
     const active = [...this.players.values()].filter((p) => !p.left);
     if (active.length === 0) throw new RoomError('no-players');
     this.seed = newSeed();
-    this.sequence = new QuestionSequence({ seed: this.seed, difficulty: this.settings.difficulty, types: typesFor(this.settings.qtype) });
+    this.sequence = new QuestionSequence({ seed: this.seed, difficulty: this.settings.difficulty, types: this.settings.types });
     for (const p of this.players.values()) {
       p.stats = { ...EMPTY_STATS };
       p.lastAnswerAt = 0;

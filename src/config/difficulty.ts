@@ -18,20 +18,6 @@ export const QTYPE_INFO: Record<QType, { name: string; short: string }> = {
   decimal: { name: 'Desimal', short: 'Desimal' },
 };
 
-/** Pilihan "Jenis soal" guru: satu tipe, atau Campuran (keenam tipe diacak). */
-export type QChoice = QType | 'mix';
-export const QCHOICES: readonly QChoice[] = [...QTYPES, 'mix'];
-
-export const QCHOICE_INFO: Record<QChoice, { name: string; short: string }> = {
-  ...QTYPE_INFO,
-  mix: { name: 'Campuran', short: 'Campuran' },
-};
-
-/** Tipe soal yang dipakai generator untuk satu pilihan guru. */
-export function typesFor(choice: QChoice): QType[] {
-  return choice === 'mix' ? [...QTYPES] : [choice];
-}
-
 export interface Range {
   min: number;
   max: number;

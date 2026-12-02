@@ -38,7 +38,7 @@ async function socket(code) {
   const req = (op, data = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, op, data })); });
   return { req, close: () => ws.close() };
 }
-async function apiRoom(settings = { difficulty: 'medium', qtype: 'mix', duration: 120 }) {
+async function apiRoom(settings = { difficulty: 'medium', types: ['add', 'sub', 'mul', 'div'], duration: 120 }) {
   const res = await fetch(`${ORIGIN}/api/rooms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }) });
   return res.json();
 }

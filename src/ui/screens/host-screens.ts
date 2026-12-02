@@ -3,15 +3,17 @@
  * Layar bermain dan hasil guru masih placeholder fungsional (UI final di tahap berikutnya).
  * Hanya pabrik DOM: alur dan jaringan ada di host-controller.ts.
  */
-import { DIFFICULTIES, DIFFICULTY_CONFIG, QCHOICES, QCHOICE_INFO, ROOM } from '../../config/difficulty';
-import type { Difficulty, QChoice } from '../../config/difficulty';
+import { DIFFICULTIES, DIFFICULTY_CONFIG, QTYPES, QTYPE_INFO, ROOM } from '../../config/difficulty';
+import type { Difficulty, QType } from '../../config/difficulty';
 import { durationLabel, settingsSummary } from '../../game/settings';
 import type { RoomSettings } from '../../game/settings';
 import type { HostState, PublicPlayer } from '../../net/protocol';
 import { ITEMS } from '../../config/items';
 import type { Item } from '../../config/items';
 import { createButton } from '../components/button';
-import { createSegmented } from '../components/controls';
+import { createChip, createSegmented } from '../components/controls';
+import type { IconName } from '../components/icons';
+import { toast } from '../components/toast';
 import { createPlayerList } from '../components/player-list';
 import type { PlayerRow } from '../components/player-list';
 import { createQr } from '../components/qr';
@@ -55,17 +57,36 @@ export interface SetupScreen {
   set(s: RoomSettings): void;
 }
 
-/** Guru memilih Tingkat kesulitan, Jenis soal (satu dari 7), dan Durasi. */
+const QTYPE_ICON: Record<QType, IconName> = {
+  add: 'plus',
+  sub: 'minus',
+  mul: 'times',
+  div: 'divide',
+  fraction: 'fraction',
+  decimal: 'decimal',
+};
+
+/** Guru memilih Tingkat kesulitan, Jenis soal (satu atau lebih; banyak jenis = soal diacak), dan Durasi. */
 export function createSetupScreen(): SetupScreen {
   const diff = createSegmented({
     name: 'difficulty',
     legend: 'Tingkat kesulitan',
     options: DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_CONFIG[d].label })),
   });
-  const qtype = createSegmented({
-    name: 'qtype',
-    legend: 'Jenis soal',
-    options: QCHOICES.map((q) => ({ value: q, label: QCHOICE_INFO[q].name })),
+  const chipInputs = new Map<QType, HTMLInputElement>();
+  const chips = h('div', { class: 'chips' });
+  for (const t of QTYPES) {
+    const c = createChip({ value: t, label: QTYPE_INFO[t].name, icon: QTYPE_ICON[t] });
+    chipInputs.set(t, c.input);
+    chips.append(c.el);
+  }
+  const types = h('fieldset', { class: 'field' }, h('legend', { class: 'field__legend' }, 'Jenis soal (boleh lebih dari satu)'), chips);
+  // minimal satu jenis soal harus tetap terpilih
+  chips.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if ([...chipInputs.values()].some((i) => i.checked)) return;
+    input.checked = true;
+    toast('Pilih minimal 1 jenis soal');
   });
   const duration = createSegmented({
     name: 'duration',
@@ -82,7 +103,7 @@ export function createSetupScreen(): SetupScreen {
       { class: 'panel setup' },
       h('h2', { id: 'setup-title', class: 'h2' }, 'Atur Permainan'),
       diff.el,
-      qtype.el,
+      types,
       duration.el,
       h('div', { class: 'setup__actions' }, openBtn, backBtn),
     ),
@@ -94,12 +115,12 @@ export function createSetupScreen(): SetupScreen {
     backBtn,
     value: () => ({
       difficulty: checked(diff.inputs) as Difficulty,
-      qtype: checked(qtype.inputs) as QChoice,
+      types: QTYPES.filter((t) => chipInputs.get(t)?.checked),
       duration: Number(checked(duration.inputs)),
     }),
     set(s) {
       for (const i of diff.inputs) i.checked = i.value === s.difficulty;
-      for (const i of qtype.inputs) i.checked = i.value === s.qtype;
+      for (const [t, i] of chipInputs) i.checked = s.types.includes(t);
       for (const i of duration.inputs) i.checked = i.value === String(s.duration);
     },
   };

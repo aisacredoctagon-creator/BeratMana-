@@ -2,8 +2,7 @@
  * Kumpulan ruangan dalam satu proses (adaptor Node / server internal). Di Cloudflare tiap ruangan adalah
  * Durable Object tersendiri, jadi kelas ini tidak dipakai di sana.
  */
-import { isValidSettings } from '../../src/game/settings';
-import type { RoomSettings } from '../../src/game/settings';
+import { canonicalSettings, isValidSettings } from '../../src/game/settings';
 import { normalizeCode } from '../../src/net/protocol';
 import { roomCode } from './random';
 import { Room } from './room';
@@ -23,7 +22,7 @@ export class RoomManager {
     if (!isValidSettings(settings)) return null;
     if (this.rooms.size >= (this.opts.maxRooms ?? MAX_ROOMS)) return null;
     const code = roomCode((c) => this.rooms.has(c));
-    const room = new Room(code, { ...(settings as RoomSettings) }, this.opts);
+    const room = new Room(code, canonicalSettings(settings), this.opts);
     this.rooms.set(code, room);
     return room;
   }
