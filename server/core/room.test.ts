@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QuestionSequence } from '../../src/generator/sequence';
 import type { RoomSettings } from '../../src/game/settings';
+import { ERROR_TEXT } from '../../src/net/protocol';
 import type { HostState, ServerMessage, StudentState } from '../../src/net/protocol';
 import { Room } from './room';
 import type { Conn } from './room';
@@ -266,6 +267,64 @@ describe('Room: putus dan sambung ulang', () => {
     clock.advance(300);
     room.tick();
     expect(host.last<HostState>('host:state').players[0]?.online).toBe(true);
+  });
+
+  it('token hilang: nama yang sama mengambil alih siswa yang terputus (juga saat bermain), tetapi tidak yang masih online', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    join(room, 'Budi');
+    expect(join(room, 'ani').r).toMatchObject({ ok: false, error: 'name-taken' }); // Ani masih online
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    expect(join(room, 'Ani').r).toMatchObject({ ok: false, error: 'locked' }); // online + sudah mulai
+    room.disconnect(a.c);
+    clock.advance(5000);
+    room.tick();
+    const back = join(room, 'ANI'); // tanpa token, huruf beda
+    expect(back.r.ok).toBe(true);
+    expect(back.state).toMatchObject({ status: 'playing', me: { name: 'Ani' } });
+    expect(host.last<HostState>('host:state').players).toHaveLength(2); // tidak membuat siswa kembar
+    expect(join(room, 'Citra').r).toMatchObject({ ok: false, error: 'locked' }); // siswa baru tetap ditolak
+  });
+
+  it('ruangan penuh: siswa baru ditolak dengan pesan singkat, tetapi siswa yang terputus tetap bisa kembali', () => {
+    const room = new Room('ABC234', { ...SETTINGS }, { now: () => 1_000_000, countdownMs: 3000, lobbyDropMs: 30_000, offlineEndMs: 60_000, maxPlayers: 2 });
+    const a = join(room, 'Ani');
+    join(room, 'Budi');
+    const full = join(room, 'Citra');
+    expect(full.r).toMatchObject({ ok: false, error: 'full' });
+    expect(ERROR_TEXT.full.length).toBeLessThanOrEqual(40);
+    room.disconnect(a.c);
+    expect(join(room, 'Ani').r.ok).toBe(true); // mengambil alih kursinya sendiri, tidak menambah pemain
+  });
+
+  it('siswa yang menekan Keluar tidak bisa mengambil alih nama setelah permainan dimulai', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    join(room, 'Budi');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    a.c.req('student:leave');
+    expect(join(room, 'Ani').r).toMatchObject({ ok: false, error: 'locked' });
+  });
+
+  it('guru menerima hanya 5 teratas saat bermain (muatan kecil), semua saat lobi dan hasil', () => {
+    const { room, host, clock } = setup();
+    const kids = Array.from({ length: 12 }, (_, i) => join(room, `S${i}`));
+    clock.advance(300);
+    room.tick();
+    expect(host.last<HostState>('host:state').players).toHaveLength(12);
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    clock.advance(1000);
+    room.tick();
+    expect(host.last<HostState>('host:state').players).toHaveLength(5);
+    expect(kids[0]?.c.closed).toBe(false);
+    host.req('host:end');
+    expect(host.last<HostState>('host:state').players).toHaveLength(12);
   });
 
   it('koneksi lama ditutup bila token yang sama masuk dari tab baru', () => {

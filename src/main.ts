@@ -15,7 +15,6 @@ import './styles/components/avatar.css';
 import './styles/components/stage.css';
 import './styles/screens/title.css';
 import './styles/screens/game.css';
-import './styles/screens/over.css';
 import './styles/screens/room.css';
 import './styles/motion.css';
 

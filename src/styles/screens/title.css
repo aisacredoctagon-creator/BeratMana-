@@ -31,15 +31,6 @@
   margin-block-start: var(--space-10);
 }
 
-.title__panel {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--space-14);
-  inline-size: min(100%, var(--panel-max-w));
-  margin-inline: auto;
-}
-
 .play-block {
   display: grid;
   justify-items: center;
@@ -73,20 +64,5 @@
     align-items: center;
     gap: var(--space-64);
   }
-
-  .title__panel {
-    margin-inline: 0;
-  }
 }
 
-/* landscape pendek: panel dirapatkan supaya seluruh pengaturan hampir muat tanpa scroll */
-@media (max-height: 520px) and (orientation: landscape) {
-  .title__panel {
-    gap: var(--space-10);
-  }
-
-  .title__panel .panel {
-    gap: var(--space-10);
-    padding: var(--space-16);
-  }
-}

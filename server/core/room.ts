@@ -14,7 +14,7 @@ import { QuestionSequence } from '../../src/generator/sequence';
 import { cleanName, isRudeName } from '../../src/net/name-filter';
 import { parseAvatar, randomAvatar } from '../../src/game/avatar';
 import type { AvatarSpec } from '../../src/game/avatar';
-import { ERROR_TEXT, FRIENDS_MAX, normalizeCode } from '../../src/net/protocol';
+import { ERROR_TEXT, FRIENDS_MAX, LIVE_BOARD_ROWS, normalizeCode } from '../../src/net/protocol';
 import type {
   AnswerReply,
   BoardRow,
@@ -318,6 +318,15 @@ export class Room {
       if (p) return this.studentState(p);
     }
 
+    // token hilang (tab ditutup / HP diganti): nama yang sama mengambil alih siswa yang SEDANG TERPUTUS, di status apa pun
+    // selain selesai. Siswa yang masih online tidak bisa diambil alih (nama sudah dipakai).
+    const key0 = cleanName(data.name).toLowerCase();
+    const dropped = key0 && this.status !== 'ended' ? [...this.players.values()].find((p) => p.key === key0 && !p.online && !p.left) : undefined;
+    if (dropped) {
+      this.bind(dropped, conn);
+      return this.studentState(dropped);
+    }
+
     // KUNCI RUANGAN: siswa baru hanya boleh masuk saat lobi (satu-satunya jalur masuk, dicek di server)
     if (this.status !== 'lobby') {
       this.rejected++;
@@ -503,7 +512,9 @@ export class Room {
       status: this.status,
       settings: this.settings,
       remainingMs: this.remainingMs(now),
-      players: this.ranked().map(({ p, rank }) => this.publicPlayer(p, rank)),
+      players: this.ranked()
+        .slice(0, this.status === 'countdown' || this.status === 'playing' ? LIVE_BOARD_ROWS : undefined)
+        .map(({ p, rank }) => this.publicPlayer(p, rank)),
       endReason: this.endReason,
       rejected: this.rejected,
     };

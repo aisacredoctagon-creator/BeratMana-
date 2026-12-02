@@ -47,12 +47,16 @@ export interface PublicPlayer {
   rank: number;
 }
 
+/** Saat hitung mundur dan bermain, guru hanya menerima peringkat teratas sebanyak ini (papan skor menampilkan 5 baris). */
+export const LIVE_BOARD_ROWS = 5;
+
 export interface HostState {
   code: string;
   status: RoomStatus;
   settings: RoomSettings;
   /** Hitung mundur: sisa hitung mundur. Bermain: sisa waktu permainan. Lainnya: durasi penuh / 0. */
   remainingMs: number;
+  /** Lobi dan hasil: semua siswa. Hitung mundur dan bermain: hanya `LIVE_BOARD_ROWS` teratas (muatan kecil untuk kelas besar). */
   players: PublicPlayer[];
   endReason: EndReason | null;
   /** Jumlah percobaan masuk yang ditolak karena permainan sudah mulai. */
@@ -145,20 +149,20 @@ export type ErrorCode =
 
 /** Pesan error berbahasa Indonesia (dipakai server; klien menampilkan apa adanya). */
 export const ERROR_TEXT: Record<ErrorCode, string> = {
-  'not-found': 'Kode ruangan tidak ditemukan atau sudah ditutup. Cek lagi kodenya ya.',
-  locked: 'Permainan sudah dimulai. Tunggu permainan berikutnya ya!',
-  'name-empty': 'Tulis nama panggilanmu dulu ya.',
-  'name-rude': 'Nama tidak boleh mengandung kata kasar. Pakai nama panggilan yang sopan ya!',
-  'name-taken': 'Nama ini sudah dipakai teman di ruangan. Coba nama lain ya.',
+  'not-found': 'Kode tidak ditemukan atau ruangan sudah ditutup.',
+  locked: 'Permainan sudah dimulai. Tunggu permainan berikutnya.',
+  'name-empty': 'Tulis nama panggilanmu dulu.',
+  'name-rude': 'Pakai nama panggilan yang sopan.',
+  'name-taken': 'Nama ini sudah dipakai. Coba nama lain.',
   'avatar-locked': 'Karakter tidak bisa diganti setelah permainan dimulai.',
   full: 'Ruangan sudah penuh.',
   'not-host': 'Kamu bukan guru ruangan ini.',
-  'no-players': 'Belum ada siswa yang bergabung. Tunggu minimal satu siswa dulu ya.',
+  'no-players': 'Belum ada siswa. Tunggu minimal satu siswa.',
   'not-playing': 'Permainan tidak sedang berjalan.',
   stale: 'Soal sudah berganti.',
   'bad-request': 'Permintaan tidak sah.',
-  rate: 'Terlalu cepat. Tunggu sebentar ya.',
-  server: 'Terjadi gangguan di server. Coba lagi ya.',
+  rate: 'Terlalu cepat. Tunggu sebentar.',
+  server: 'Gangguan di server. Coba lagi.',
 };
 
 /* ---------- bentuk pesan di kabel ---------- */

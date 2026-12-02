@@ -4,7 +4,7 @@
 /* ---------- .tfield ---------- */
 .tfield {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8);
   inline-size: 100%;
   text-align: start;
 }
@@ -109,7 +109,7 @@
 
 .plist {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8);
   max-block-size: var(--plist-max-h);
   margin: 0;
   padding: 0;
@@ -121,9 +121,9 @@
 .plist__row {
   display: flex;
   align-items: center;
-  gap: var(--space-10);
+  gap: var(--space-12);
   min-block-size: var(--tap-min);
-  padding: var(--space-6) var(--space-12);
+  padding: var(--space-8) var(--space-12);
   border: var(--border-2) solid var(--line-bar);
   border-radius: var(--radius-md);
   background: var(--surface-card);

@@ -66,7 +66,7 @@ export function createOverScreen(): OverScreen {
       const s = d.summary;
       setText(title, OVER_TITLE[d.reason]);
       setText(rank, d.rank > 0 ? String(d.rank) : '-');
-      setText(total, d.rank > 0 ? `dari ${d.count} siswa` : '');
+      setText(total, d.rank > 0 ? ` dari ${d.count} siswa` : '');
       setText(score, fmt(s.score));
       setText(summary, statsText(s));
       board.render(d.board.map((b) => ({ rank: b.rank, name: b.name, avatar: b.avatar, score: b.score, self: b.name === d.me })));

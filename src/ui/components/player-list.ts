@@ -57,12 +57,40 @@ export function createPlayerList(o: { id: string; label: string; empty: string; 
       r.value !== undefined ? h('span', { class: 'plist__value' }, r.value) : null,
     );
 
+  // pembaruan bertahap: baris dengan isi yang sama dipertahankan (simpul DOM tidak dibuat ulang), hanya yang berubah diganti
+  const nodes = new Map<string | number, { sig: string; el: HTMLElement }>();
+  const signature = (r: PlayerRow): string =>
+    [r.name, r.avatar ? `${r.avatar.animal}|${r.avatar.accessory}` : '', r.rank, r.value, r.detail, r.self, r.away].join('');
+
   return {
     el,
     render(rows) {
       empty.hidden = rows.length > 0;
       list.hidden = rows.length === 0;
-      list.replaceChildren(...rows.map(grid ? tile : row));
+      const seen = new Set<string | number>();
+      const ordered: HTMLElement[] = [];
+      for (const r of rows) {
+        seen.add(r.key);
+        const sig = signature(r);
+        let n = nodes.get(r.key);
+        if (!n || n.sig !== sig) {
+          n?.el.remove();
+          const el = (grid ? tile : row)(r);
+          n = { sig, el };
+          nodes.set(r.key, n);
+        }
+        ordered.push(n.el);
+      }
+      for (const [key, n] of nodes) {
+        if (!seen.has(key)) {
+          n.el.remove();
+          nodes.delete(key);
+        }
+      }
+      // urutan DOM = urutan baris; simpul yang sudah di tempatnya tidak disentuh
+      ordered.forEach((el, i) => {
+        if (list.children[i] !== el) list.insertBefore(el, list.children[i] ?? null);
+      });
     },
   };
 }

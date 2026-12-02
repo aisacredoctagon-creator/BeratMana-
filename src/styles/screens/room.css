@@ -66,6 +66,9 @@
 }
 
 .lobby__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min); /* area sentuh ≥ 44px di HP */
   color: var(--side-left-solid);
   font-weight: var(--fw-semibold);
   text-decoration: underline;
@@ -81,15 +84,6 @@
   .host {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-
-/* ---------- papan skor / hasil guru (placeholder fungsional) ---------- */
-.host__board {
-  flex: none;
-  justify-items: center;
-  inline-size: min(100%, var(--setup-max-w));
-  margin: auto;
-  text-align: center;
 }
 
 /* ---------- gabung (siswa) ---------- */

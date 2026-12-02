@@ -21,6 +21,9 @@
     "check:avatars": "node scripts/check-avatars.mjs",
     "e2e": "node scripts/visual/e2e.mjs",
     "e2e:stage": "node scripts/visual/stage.mjs",
+    "e2e:resilience": "node scripts/visual/resilience.mjs",
+    "e2e:load": "node scripts/visual/load.mjs",
+    "audit": "node scripts/visual/audit.mjs",
     "cf:dev": "npm run build:root && wrangler dev",
     "cf:deploy": "npm run build:root && wrangler deploy"
   },

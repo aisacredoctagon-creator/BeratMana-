@@ -216,6 +216,7 @@ async function main() {
   // koreksi: layout dihitung dari kotak ketat; tambahkan padding agar pusat tetap sama (pusat kotak tidak berubah)
   const svg = optimize(buildSpriteRaw(an), {
     multipass: true,
+    floatPrecision: 2, // 2 desimal cukup di kanvas 100×100 yang tampil ≤ 200px
     plugins: [
       { name: 'preset-default', params: { overrides: { cleanupIds: false, removeHiddenElems: false, removeUselessDefs: false, collapseGroups: false } } },
     ],

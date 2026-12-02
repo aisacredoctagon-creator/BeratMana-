@@ -31,6 +31,10 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 | `npm start` | server ruangan + menyajikan `dist/` (produksi di server internal) |
 | `npm test` | lint token + seluruh unit test, termasuk tes ruangan dan tes integrasi WebSocket (1 guru + 3 siswa) |
 | `npm run e2e` | uji end-to-end di Chrome headless: 1 guru + 3 siswa + tampilan gameplay (jalankan `npm run dev:all` dulu; ±3 menit) |
+| `npm run e2e:stage` | papan skor live + podium (guru dan siswa) dengan 8 siswa, di 4 lebar layar |
+| `npm run e2e:resilience` | refresh/putus siswa dan guru, ambil alih nama, pesan error (kode salah, nama kembar, sudah mulai) |
+| `npm run e2e:load` | simulasi kelas penuh: 1 guru + 30 siswa (1 browser + 29 bot): frekuensi pesan, kelancaran, tata letak lobi |
+| `npm run audit` | audit tata letak semua layar di 360/768/1280/1920: overflow, teks terpotong, tumpang tindih, target sentuh, skala 4px |
 | `npm run bots -- KODE` | 30 bot siswa untuk uji beban/demo (lihat *Bot siswa*) |
 | `npm run cf:dev` / `npm run cf:deploy` | Worker Cloudflare lokal / deploy |
 | `npm run typecheck` | hanya cek tipe |
@@ -55,7 +59,9 @@ Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali 
 4. Bermain dengan urutan soal yang sama dengan teman sekelas, dengan kecepatan masing-masing. Tombol menu (`P`/`Esc`) berisi Musik, SFX, dan **Keluar dari Ruangan**; waktu tetap berjalan.
 5. Layar selesai: "Kamu peringkat N dari M" + skor di atas podium 3 besar, daftar peringkat 4 dst., dan satu baris akurasi / combo maks / benar. Tampilan podium yang sama dipakai guru.
 
-Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama.
+Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama. Bila tab ditutup (token hilang), **nama yang sama mengambil alih siswa yang sedang terputus** di status apa pun selain selesai, termasuk saat permainan berjalan; siswa yang masih online tidak bisa diambil alih ("nama sudah dipakai"), dan siswa yang menekan Keluar tidak bisa kembali setelah permainan dimulai.
+
+**Pesan error** (satu kalimat pendek di bawah kolom): kode tidak ditemukan / ruangan ditutup, permainan sudah dimulai, ruangan penuh, nama sudah dipakai, nama tidak pantas. Teksnya ada di `ERROR_TEXT` (`src/net/protocol.ts`).
 
 ## Karakter siswa (avatar)
 
@@ -107,9 +113,11 @@ Logika ruangan ada di [`server/core/room.ts`](server/core/room.ts) dan tidak ber
 | Node (`ws` + HTTP + `dist/`) | `server/node/` | dev lokal, tes, **server internal** |
 | Cloudflare Worker + Durable Object (satu objek per kode ruangan) | `server/cloudflare/worker.ts`, `wrangler.toml` | produksi gratis |
 
+Pesan ke guru dibatasi: server menggabungkan perubahan dan mengirim `host:state` paling sering tiap 250 md (≤ 4/detik), dan selama hitung mundur/bermain hanya membawa **5 siswa teratas** (`LIVE_BOARD_ROWS`); lobi dan hasil membawa semua. Papan skor guru memakai baris tetap yang berpindah dengan `transform`, dan kisi lobi diperbarui per baris (hanya kartu yang berubah yang diganti).
+
 Protokol: `POST /api/rooms {settings}` → `{code, hostToken}`; WebSocket `/ws?room=KODE` dengan pesan JSON `{id, op, data}` → `{t:'res', id, ok, data | error}` dan event `{t:'ev', ev, data}`. Lain-lain: `GET /api/info` (IP LAN), `GET /healthz`.
 
-Batas dan pengaman: kode 6 karakter tanpa huruf/angka yang mirip (O/0/I/1), ruangan terkunci setelah **Mulai**, maksimal 60 siswa per ruangan, pembuatan ruangan dibatasi per IP, jawaban yang terlalu rapat ditolak, nama disaring (maks 15 karakter, kata kasar ditolak), dan ruangan yang menganggur 2 jam ditutup otomatis.
+Batas dan pengaman: kode 6 karakter tanpa huruf/angka yang mirip (O/0/I/1), ruangan terkunci setelah **Mulai**, maksimal 200 siswa per ruangan, pembuatan ruangan dibatasi per IP, jawaban yang terlalu rapat ditolak, nama disaring (maks 15 karakter, kata kasar ditolak), dan ruangan yang menganggur 2 jam ditutup otomatis.
 
 ### Deploy ke Cloudflare
 
@@ -165,7 +173,8 @@ server/
   node/                  server.ts (HTTP + ws + static), index.ts, integration.test.ts
   cloudflare/            worker.ts (Worker + Durable Object)
 public/                  favicon, manifest, ikon, sw.js, fonts/, assets/objects/
-scripts/                 build-objects.mjs, build-avatars.mjs, check-avatars.mjs, make-icons.mjs, check-tokens.mjs, visual/ (e2e, shot, deploy-check)
+scripts/                 build-objects.mjs, build-avatars.mjs, check-avatars.mjs, make-icons.mjs, check-tokens.mjs,
+                         visual/ (e2e, stage, resilience, load, audit, shot, deploy-check)
 assets/avatar/src/       SVG mentah Fluent Emoji untuk avatar (tidak ikut bundel; lihat CREDITS.md)
 DESIGN.md                dokumentasi design system  ·  CLAUDE.md  aturan kerja
 ```
@@ -232,6 +241,15 @@ Langkah menambah objek baru:
 4. `npm test` (memeriksa jumlah objek 28–36, id unik, berkas ada, total di bawah 150 KB, konten terlarang, dan aturan pasangan) lalu cek visual. Skrip tidak ikut build.
 
 Aturan pasangan: kedua sisi tidak boleh objek yang sama, dan objek tidak boleh sama dengan objek di sisi yang sama pada ronde sebelumnya. Pemilihan murni acak: kategori objek tidak pernah memengaruhi sisi yang menang. Hanya pasangan ronde berikutnya yang di-decode lebih dulu (bukan seluruh daftar). Konten yang **dikecualikan**: orang dan bagian tubuh, bendera, simbol agama atau politik, senjata, bom, alkohol, rokok, tengkorak, simbol bahaya, dan apa pun yang tidak ramah anak. Detail gaya dan ukuran di DESIGN.md §9.
+
+## Ketahanan dan performa
+
+Hasil uji terakhir (Chrome headless di laptop pengembangan, server Node lokal):
+
+- **30 siswa** (`npm run e2e:load`): semua masuk lobi ≈ 2 dtk; kisi 30 kartu rapi di 360/768/1280/1920 tanpa overflow atau tumpang tindih; saat bermain guru menerima ≈ 3,6 pesan/dtk (≈ 1 KB/pesan, ≈ 3,7 KB/dtk); layar guru dan siswa 0% frame lambat (p95 8,4 md/frame), nol tugas panjang, nol error console.
+- **Ketahanan** (`npm run e2e:resilience`): refresh siswa di lobi dan saat bermain mempertahankan skor; tab baru dengan nama yang sama mengambil alih siswa terputus tanpa membuat siswa kembar; refresh guru di lobi, saat bermain (waktu terus berjalan, papan skor kembali), dan di layar hasil memulihkan layar yang sama.
+- **Tata letak** (`npm run audit`): 0 temuan overflow/terpotong/tumpang tindih di semua layar dan 4 lebar; target sentuh ≥ 44 px di HP (tombol ikon memperluas area sentuh lewat `::after`).
+- **Aset:** sprite avatar ±17 KB (presisi path 2 desimal); animasi hanya `transform`/`opacity`, kecuali satu: pembukaan baris nilai kartu setelah menjawab (`grid-template-rows`, 200 md, lihat DESIGN.md §10).
 
 ## Audio
 

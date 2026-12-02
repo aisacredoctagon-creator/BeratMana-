@@ -32,9 +32,3 @@ export function createPill(o: PillOptions): PillParts {
 
 /** Lencana bintang untuk pil skor. */
 export const createStarTile = (): HTMLElement => h('span', { class: 'star-tile' }, icon('star'));
-
-/** Ikon dalam pil (dibungkus agar warnanya mengikuti keluarga pil). */
-export const pillIcon = (node: Node): HTMLElement => h('span', { class: 'pill__icon' }, node);
-
-/** Badge kecil bergaya pil (mis. ringkasan kesulitan). */
-export const createBadge = (text: string): HTMLElement => h('span', { class: 'eyebrow badge' }, text);

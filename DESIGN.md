@@ -51,7 +51,7 @@ Warna berlabel **"turunan"** di `tokens.css` tidak ada di Figma (lihat §10).
 | Teks soal | `--color-question-text` (satu warna untuk semua teks soal; = sky-950 `#082f49`, kontras 13,9:1 di putih, 13,2:1 di kartu menang) |
 | Tombol | `--btn-primary-*` `--btn-secondary-*` `--btn-off-*` |
 | Pil | `--pill-{score,level,combo,time}-*` `--star-tile-*` (HUD memakai skor dan waktu; level/combo hanya di layar selesai) |
-| Segmented / badge | `--seg-selected-{bg,line,text}` (opsi terpilih, ungu) `--badge-bg` |
+| Segmented | `--seg-selected-{bg,line,text}` (opsi terpilih, ungu) |
 | Kolom teks *(turunan)* | `--field-h` `--field-pad-x` `--field-bg` `--field-line` `--field-text` `--field-placeholder` `--field-error` `--fs-field` |
 | Kode ruangan & hitung mundur *(turunan)* | `--fs-room-code` `--ls-code` `--room-code-text` `--fs-countdown` |
 | QR *(turunan)* | `--qr-size` `--qr-pad` `--qr-bg` `--qr-ink` |
@@ -67,7 +67,6 @@ Warna berlabel **"turunan"** di `tokens.css` tidak ada di Figma (lihat §10).
 | Judul game (satu baris) | **Poppins** (normal) + **Montserrat** (tekanan) | normal 600, tekanan 900 | tekanan **72** *(turunan)*; normal 0,6 × tekanan (in-game) / 0,5 × (menu); lh 1 | `--font-title-secondary` `--font-title` `--fs-title-heavy` `--fs-title-plain` `--fs-title-plain-menu` `--lh-title` |
 | H2 (judul modal/game over) | Fredoka | 600 | 40 *(turunan)* | `--fs-h2` `--lh-h1` `--ls-h1` |
 | Ekspresi kartu | Fredoka | 600 | 48 / 48, tracking 0,02em | `--fs-expr` `--lh-expr` `--ls-expr` |
-| Skor besar (game over) | Fredoka | 600 | 64 *(turunan)* | `--fs-score-hero` |
 | Nilai HUD | Fredoka | 600 | **24** (Figma 20) / 1,2 | `--fs-value` `--lh-value` |
 | Tombol utama | Fredoka | 600 | **28** *(turunan)* | `--fs-button` |
 | Teks pil / badan | Fredoka | 500–600 | **16** (Figma 14) / 1,4 | `--fs-body` `--lh-body` |
@@ -149,7 +148,7 @@ Box putih bersudut `--radius-xl` dengan **ekor kecil membulat di tengah bawah** 
 | `data-result="lose"` | box yang tidak dipilih dan tidak benar (hanya muncul saat jawaban benar; tidak ikut `faded`): baris "= N" tampil, teks soal dan tag agak pudar (opacity .6) |
 | Antar ronde | ikut animasi masuk/keluar objek (opacity + scale); posisi absolut → tanpa layout shift; tinggi kembali ke keadaan awal (tanpa baris nilai) seketika |
 
-### 4.5 Pil — `.pill` (+ `--score`, `--time` di HUD; `--level`, `--combo` di statistik game over)
+### 4.5 Pil — `.pill` (`--score` di HUD) dan ubin bintang `.star-tile`
 Latar & garis 2px per keluarga warna, radius 16, `--shadow-pill`, padding 8 × 16. Bagian: `.pill__icon`, `.pill__text` > `.pill__label` (eyebrow) + `.pill__value`. Lencana bintang skor = `.star-tile`.
 **Skor (HUD):** hanya lencana bintang + angka (tanpa kata "SKOR"); teks tersembunyi "Skor" untuk pembaca layar, tanpa `aria-live` (tidak berisik). Lebar stabil: `tabular-nums` + `--score-min-w`.
 **Waktu (HUD, `.hud-time`):** tanpa kotak dan tanpa tulisan; ikon jam (`clock`, garis 2,2, `--hud-time-icon`, tinggi `1em` = tinggi angka) di kiri angka (`--hud-time-text`), jarak `--space-8`. `role="timer"`, `aria-live="off"`, teks tersembunyi "Sisa waktu"; lebar stabil (`tabular-nums` + `--hud-time-min-w`). Layar game over tetap memakai `.pill--time` berkotak untuk "Akurasi".
@@ -166,8 +165,8 @@ Opsi sejajar; terpilih = keluarga `--seg-selected-*` (ungu) + ✓ + bayangan 3D 
 ### 4.8 Chip/checkbox — `.chip` (checkbox asli) — dipakai untuk **Jenis soal** di pengaturan ruangan (boleh lebih dari satu; tidak ada "Campuran": memilih beberapa jenis = campuran buatan guru; minimal satu, toast "Pilih minimal 1 jenis soal")
 Kartu kecil min 48px dengan kotak centang 24px berisi ✓. Tercentang = latar `--pill-time-bg`, garis `--pill-time-line`, bayangan 3D hilang, kotak terisi biru + ✓ (posisi tidak bergeser). **Mode ringkas** (HP: ≤ 720px, dan landscape pendek) memakai chip berupa ikon: grid 3 kolom × 2 baris; ikon SVG satu keluarga (+, −, ×, ÷, pecahan bersusun 1 di atas 2 dengan garis pecahan (A64), 0,5; garis 2,1–2,4, `--chip-icon`); teks tetap ada tetapi tersembunyi secara visual (`.chip__label`) dan input punya `aria-label` nama lengkap; kotak ✓ disembunyikan (permintaan pemilik proyek); garis chip tercentang sama tebal dengan versi web; status dibaca dari bentuk, bukan hanya warna: chip tercentang "rata" (bayangan 3D hilang) + latar biru muda, sedangkan chip mati terangkat (3D) dan putih; semantik checkbox asli tetap untuk pembaca layar. Desktop/tablet (> 720px) tetap bertuliskan teks dalam grid dua kolom (tiga baris); tidak ada chip "Mix", tombol "Pilih semua", maupun "Hapus semua" (A46). Tipe terakhir tidak bisa dimatikan: toast "Pilih minimal 1 tipe soal".
 
-### 4.10 Badge — `.badge`
-Pil info kecil (mis. lencana kesulitan di game over/ringkasan) memakai keluarga pil level.
+### 4.10 *(dihapus)*
+Komponen Badge dan pil statistik game over (`--level`, `--combo`, `--time`) dihapus karena tidak lagi dipakai; layar hasil kini podium (§4.23).
 
 ### 4.11 Modal / bottom sheet — `.overlay` + `.sheet`
 Scrim `--surface-scrim` + blur. Desktop: kartu tengah (radius 24, `--shadow-sheet`). Layar sempit: **bottom sheet** menempel di bawah (radius atas 24, area aman bawah). Fokus terkunci di dalam dialog, Esc menutup. **Tombol X (Tutup)** opsional (`createModal({ closeButton })`, `.sheet__close`): `.sym-btn` 48px di pojok kanan atas, elemen lengket sehingga tetap terlihat walau isi panel di-scroll; judul diberi ruang di kedua sisi. Panel lebih tinggi dari layar scroll di dalam (`.sheet`, `overflow-y: auto`). Pop-up **Menu** siswa (`#overlay-pause`): judul "Menu", catatan `.sheet__note` "Waktu tetap berjalan." (waktu ruangan tidak bisa dijeda), dua toggle Musik/SFX (`.sym-btn--audio`, §4.6), lalu `.sheet__actions` (Lanjut / Keluar dari Ruangan; di landscape pendek sejajar dalam kolom agar tidak melebihi tinggi layar). Teks tebal di daftar "Cara Main" (`.sheet__list b`) memakai `--fw-semibold` (600), bukan Bold 700; Fredoka Variable menyediakan bobot 600 secara asli.
@@ -224,7 +223,7 @@ Kode 6 karakter besar (`--fs-room-code`, `--ls-code`, `--room-code-text`, `tabul
 SVG dari `qrcode-generator` (koreksi galat M) dalam kotak putih `--qr-bg` dengan padding `--qr-pad` (zona tenang), modul `--qr-ink`, sisi `--qr-size`. `role="img"` + `aria-label` berisi link lengkap. Link teks dan tombol **Salin Link** selalu ada di sampingnya (QR bukan satu-satunya jalan).
 
 ### 4.18 Daftar siswa / peringkat — `.plist` (`createPlayerList`, `src/ui/components/player-list.ts`)
-Satu komponen untuk lobi guru (kisi avatar + nama, `layout: 'grid'`, kolom otomatis `--pick-cell` min., tanpa tumpang tindih), layar pantau dan hasil guru (peringkat + skor + benar/salah), dan papan hasil siswa. Baris: lencana peringkat (`--plist-rank*`, seri berbagi nomor), nama, nilai `tabular-nums`. Baris milik siswa sendiri ditandai `--plist-self-*` **dan** tag teks "kamu" (bukan hanya warna). Siswa terputus/keluar diredupkan + keterangan teks. Tinggi maks `--plist-max-h`, scroll di dalam; daftar kosong menampilkan teks penjelas.
+Satu komponen untuk lobi guru (kisi avatar + nama, `layout: 'grid'`, kolom otomatis `--pick-cell` min., tanpa tumpang tindih), layar pantau dan hasil guru (peringkat + skor + benar/salah), dan papan hasil siswa. Baris: lencana peringkat (`--plist-rank*`, seri berbagi nomor), nama, nilai `tabular-nums`. Baris milik siswa sendiri ditandai `--plist-self-*` **dan** tag teks "kamu" (bukan hanya warna). Siswa terputus/keluar diredupkan + keterangan teks. Tinggi maks `--plist-max-h`, scroll di dalam; daftar kosong menampilkan teks penjelas. Render **inkremental**: tiap baris punya kunci (id pemain) dan tanda tangan isi; hanya baris yang berubah yang diganti dan urutan diperbaiki dengan `insertBefore`, jadi kelas 30 siswa yang masuk/keluar tidak membangun ulang seluruh kisi. `tone: 'stage'` = varian panggung gelap (daftar hasil 4+).
 
 ### 4.19 Avatar — `.avatar` (`createAvatar`, `src/ui/components/avatar.ts`)
 Karakter siswa: hewan + aksesori di atas kepala, digambar dari sprite SVG tunggal (`<symbol>` disisipkan sekali, avatar = `<svg viewBox="0 0 100 100">` dengan `<use>`; penempatan aksesori per kombinasi dari `avatars.meta.json`). Props `{animal, accessory}` + ukuran: `xs` (`--avatar-xs`, tumpukan teman), `sm` (`--avatar-sm`, baris daftar), `thumb` (`--avatar-md`, kotak pemilih dan kisi lobi guru), `hero` (`--avatar-hero`, ruang tunggu). Dekoratif (`aria-hidden`) bila ada nama di sampingnya; berdiri sendiri memakai `role="img"` + nama ("Kucing memakai Mahkota"). Dipakai di ruang tunggu siswa, lobi dan papan skor guru (`.plist`), dan papan hasil siswa.
@@ -286,7 +285,7 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 - Area sentuh di bawah 48px.
 
 ## 7. Aksesibilitas
-- Kontras teks ≥ 4,5:1 (token "turunan" untuk teks kecil: `--pill-combo-label` (game over), `--pill-time-label`, `--side-right-tag-text`, `--text-emphasis`). Ikon besar ≥ 3:1.
+- Kontras teks ≥ 4,5:1 (token "turunan" untuk teks kecil: `--pill-time-label`, `--side-right-tag-text`, `--text-emphasis`; teks di panggung gelap memakai `--stage-text` / `--stage-text-muted`). Ikon besar ≥ 3:1.
 - Fokus selalu terlihat (`--focus-ring`). Radio/checkbox memakai elemen asli, toggle suara memakai `aria-pressed`.
 - `prefers-reduced-motion`: animasi dipangkas ke `--dur-instant`, tanpa goyang/partikel, wobble papan dimatikan.
 - Hasil dibacakan lewat `role="status"`.
@@ -320,7 +319,7 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 | A11 | Judul layar judul memakai gaya H1; H2 (40) dan skor besar (64) adalah ukuran turunan | layar tidak ada di Figma |
 | A12 | Tombol "Main" memakai gaya tombol koral 3D, tombol sekunder memakai gaya tombol ikon | konsisten dengan tombol Figma |
 | A13 | Panel pengaturan = kartu putih 24px; segmented terpilih = gradasi pil mode; chip tercentang = keluarga biru langit; toggle suara nyala = keluarga hijau | memakai keluarga warna yang sudah ada |
-| A14 | Game over: kartu putih tengah, pita "REKOR BARU!" gradasi kuning, statistik berupa pil per keluarga warna | konsisten dengan pil HUD |
+| A14 | Game over: kartu putih tengah, pita "REKOR BARU!" gradasi kuning, statistik berupa pil per keluarga warna | konsisten dengan pil HUD | *(digantikan oleh podium, §4.23)*
 | A15 | Pause/Cara Main = modal; di layar sempit = bottom sheet | pola mobile umum |
 | A17 | Tombol ikon 40px diperluas ke 48px lewat area transparan | aturan area sentuh 48px |
 | A18 | Spasi menjeda game hanya bila fokus tidak di tombol/input | footer Figma menyebut "Spasi / P"; tidak merusak keyboard standar |
@@ -334,7 +333,7 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 | A26 | Layout landscape pendek dua kolom (kartu+papan kiri, tombol jawab kanan) | Figma hanya 1280 × 992 |
 | A27 | (A54: tagline di beranda juga dihapus; kalimatnya tetap ada di pop-up Cara Main) Tagline "Berat = hasil hitungan…" hanya di beranda; dihapus dari layar game (A40) | permintaan pemilik proyek |
 | A28 | Kartu menang: cincin hijau + latar hijau muda; kalah: ekspresi memudar; nilai "= N" sebagai pil gelap menempel di tepi bawah (ikon ✓ dihapus oleh A52) | diganti A52 |
-| A30 | Pil statistik game over memakai keluarga warna pil HUD (rekor=kuning, akurasi=biru langit, combo maks=merah muda, benar=hijau; lihat A63) | konsisten dengan HUD |
+| A30 | Pil statistik game over memakai keluarga warna pil HUD (rekor=kuning, akurasi=biru langit, combo maks=merah muda, benar=hijau; lihat A63) | konsisten dengan HUD | *(digantikan oleh podium, §4.23)*
 | A31 | Tombol jawab: yang tidak dipilih menjadi abu-abu saat hasil ditampilkan; yang dipilih tetap berwarna dan beranimasi (pop / goyang), tanpa lencana (A52) | diganti A52 |
 | A34 | Layar judul: tombol Main + rekor berada di kolom kiri di bawah jungkat-jungkit; kolom kanan hanya pengaturan dan satu baris Musik · SFX · "?" (dua kolom seimbang; landscape pendek juga dua kolom). Pesan "Pilih minimal 1 tipe soal" memakai toast (A46) | rapi, tanpa baris kosong |
 | A35 | Orientasi portrait: papan, kartu, dan tombol jawab memakai lebar penuh isi (bukan 576/672/473 satuan) | terlihat kecil di tablet portrait |
@@ -378,10 +377,16 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 | A71 | Layar guru saat bermain dan layar hasil (guru + siswa) memakai panggung gelap ungu (`--stage-*`) meski aplikasi berlatar terang: untuk proyektor kelas dan sesuai permintaan pemilik proyek (gradien ungu gelap ala papan skor Kahoot). Warnanya dari palet yang sudah ada (indigo-900, purple-950, indigo-200, amber), bukan warna baru; gameplay siswa tetap terang | tidak ada di Figma; permintaan pemilik proyek, token BeratMana diutamakan |
 | A72 | Papan skor guru hanya 5 baris teratas; siswa di bawah peringkat 5 tidak ditampilkan (permintaan pemilik proyek). Seri mengikuti urutan server (skor, lalu jumlah benar, lalu urutan masuk) agar baris tidak bolak-balik | tidak ada di Figma |
 | A73 | Tombol ghost + kecil (`btn--ghost btn--sm`) untuk aksi yang tidak boleh mencolok (Akhiri): datar, tanpa kedalaman 3D, transparan dengan garis tipis; tetap `--radius-button` dan ≥ 48px | tidak ada di Figma |
+| A74 | Skala jarak: semua padding/margin/gap yang bukan dari Figma memakai kelipatan 4px (`--space-4/8/12/…`; 2px hanya untuk garis/celah optis). Nilai **turunan Figma** dibiarkan apa adanya karena Figma menang (padding tombol 14/10, jarak pil 10/6, font 14/18/22, kapsul 9999, dsb.); pengecualian itu didaftar otomatis oleh `npm run audit` bagian "NILAI DI LUAR SKALA 4px" | Figma menang atas skala 4px |
+| A75 | Satu-satunya transisi non-`transform`/`opacity`: pembukaan baris nilai kartu setelah menjawab (`.expr-card__value`, `grid-template-rows` 0fr → 1fr, `--dur-base`, hanya sekali per soal dan hanya pada dua kartu). Membuat kotak melebar sebesar baris nilai persis seperti Figma; mengubahnya ke transform akan mengubah tinggi kotak, jadi dibiarkan menunggu keputusan pemilik proyek | tidak mengubah gerak yang sudah disetujui |
+| A76 | Pesan ke guru dibatasi (≤ 4/detik, 5 siswa teratas saat bermain) dan siswa terputus bisa diambil alih dengan nama yang sama (lihat README, "Alur guru dan siswa") | aturan produk, bukan visual |
 
 ## 11. Verifikasi visual & fungsional
 - `references/Figma_17-248_game.png` = screenshot sumber; `references/impl_game_1280x992.png` = hasil implementasi (folder `references/` hanya lokal, tidak di-commit) pada ukuran yang sama (selisih geometri ≤ 1–2px; selisih sisanya hanya data berbeda: skor, ekspresi, benda).
 - `node scripts/visual/shot.mjs <nama> <lebar> <tinggi> <skenario>` menangkap layar piksel-akurat (Chrome headless, hasil ke `.shots/`); butuh `npm run dev:all`; skenario guru `home setup lobby live result`, siswa `join wait game game-correct game-wrong menu howto over`.
 - `npm run e2e` (butuh `npm run dev:all`) menjalankan ±100 pemeriksaan: alur 1 guru + 3 siswa (kode salah, nama kembar, ruangan terkunci, soal sama, skor realtime, sambung ulang, Akhiri, Main Lagi, semua keluar, waktu habis), umpan balik jawaban, combo, menu (P/Esc), Cara Main, tata letak desktop/HP, reduced-motion, area sentuh ≥ 48px, tanpa error konsol.
 - `npm run e2e:stage` (butuh `npm run dev:all`): 1 guru + 7 bot yang saling menyalip untuk papan skor live (maks 5 baris, tidak menumpuk, pindah mulus, tinggi baris 72–80px), lalu layar hasil dengan 1, 2, 3, dan 8 pemain, dan hasil siswa di 360px; tangkapan ke `.shots/stage-*.png`; gagal bila ada error console.
+- `npm run e2e:resilience` (butuh `npm run dev:all`): refresh/putus siswa dan guru (lobi, bermain, hasil), ambil alih nama, pesan error singkat (kode salah, nama kembar, sudah dimulai); nol error console.
+- `npm run e2e:load [jumlah=30] [detik=40]` (butuh `npm run dev:all`): 1 guru + 1 siswa browser + bot; mengukur frekuensi dan ukuran `host:state`, frame lambat/tugas panjang (rAF dan `longtask`), tata letak kisi lobi di 360/768/1280/1920, papan skor 5 baris terurut, dan hasil akhir.
+- `npm run audit` (butuh `npm run dev:all`): melewati semua layar guru dan siswa di 360/768/1280/1920 dan melaporkan overflow, teks terpotong, tumpang tindih, target sentuh < 44px di HP (area `::after` dihitung), serta nilai spasi di luar skala 4px pada 1280.
 - `npm run lint:tokens` memastikan tidak ada warna/ukuran yang di-hardcode di luar `tokens.css`.

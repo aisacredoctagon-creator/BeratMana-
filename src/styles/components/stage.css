@@ -240,7 +240,7 @@
 
 .over-me {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-8);
   justify-items: center;
 }
 
@@ -258,6 +258,7 @@
 
 .over-me__of {
   display: block;
+  margin-block-start: var(--space-8); /* kotak huruf besar peringkat lebih tinggi dari tinggi barisnya */
   color: var(--stage-text-muted);
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-semibold);
@@ -390,7 +391,7 @@
   display: none;
   order: -1;
   margin-block-end: var(--space-4);
-  padding: var(--space-2) var(--space-8);
+  padding: var(--space-4) var(--space-8);
   border: var(--border-2) solid var(--stage-self-line);
   border-radius: var(--radius-full);
   color: var(--stage-self-line);

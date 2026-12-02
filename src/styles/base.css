@@ -105,11 +105,6 @@ button:disabled {
   block-size: var(--icon-sm);
 }
 
-.icon--md {
-  inline-size: var(--icon-md);
-  block-size: var(--icon-md);
-}
-
 /* ---------- utilitas aksesibilitas ---------- */
 .sr-only {
   position: absolute;

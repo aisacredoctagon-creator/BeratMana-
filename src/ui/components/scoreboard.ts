@@ -4,10 +4,11 @@
  * bertukar baris meluncur mulus tanpa mengukur DOM. Skor naik dengan hitung-naik singkat. Lihat DESIGN.md §4.22.
  */
 import type { AvatarSpec } from '../../game/avatar';
+import { LIVE_BOARD_ROWS } from '../../net/protocol';
 import { h, prefersReducedMotion } from '../dom';
 import { createAvatar, setAvatar } from './avatar';
 
-export const BOARD_SLOTS = 5;
+export const BOARD_SLOTS = LIVE_BOARD_ROWS;
 const MOVE_MS = 400; // = --dur-board-move (menunda penghapusan baris yang turun dari 5 besar)
 const COUNT_MS = 500; // = --dur-board-count
 
@@ -113,7 +114,7 @@ export function createScoreboard(o: { id: string; label: string; empty: string }
         }
         r.el.style.setProperty('--_i', String(i));
         if (fresh) list.append(r.el);
-        r.el.dataset.first = String(e.rank === 1);
+        r.el.dataset.first = String(i === 0); // hanya baris teratas yang disorot (seri/skor 0 tidak membuat semua baris emas)
         r.el.dataset.away = e.away ? 'true' : 'false';
         r.rank.textContent = String(e.rank);
         r.name.textContent = e.name;
