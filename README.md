@@ -68,6 +68,8 @@ npm run bots -- --create --start          # bot membuat ruangan sendiri, jadi gu
 npm run bots -- --help                    # semua opsi
 ```
 
+**Klik dua kali (Windows):** [`scripts/Bot-Kelas.cmd`](scripts/Bot-Kelas.cmd) menanyakan kode ruangan (kosong = bot membuat ruangan sendiri), jumlah bot (bawaan 30), dan alamat server, menyalakan server lokal bila belum jalan, lalu menjalankan bot. Buat shortcut Desktop ke berkas itu supaya cukup satu klik.
+
 Server ruangan harus berjalan (`npm run dev:all`). Bot mencetak ringkasan tiap 2 detik (jumlah jawaban, benar/salah, galat, sambung ulang, tiga teratas) dan papan akhir dari server. Opsi lain: `--min`/`--max` (jeda antar jawaban, detik), `-u` (alamat server), `--prefix`, dan untuk `--create`: `-d` (kesulitan), `-t` (jenis soal), `--duration`. Maksimal 60 bot per ruangan.
 
 ## Aturan permainan
