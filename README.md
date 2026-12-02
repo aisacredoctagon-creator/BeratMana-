@@ -1,91 +1,139 @@
 # Berat Mana?
 
-Minigame browser: dua benda di jungkat-jungkit, masing-masing diberi **hitungan**. **Berat = hasil hitungan, bukan ukuran gambar.** Tekan tombol biru (panah kiri) bila sisi kiri lebih berat, tombol merah (panah kanan) bila sisi kanan.
+Kuis hitung cepat untuk kelas. Dua benda di jungkat-jungkit, masing-masing diberi **hitungan**. **Berat = hasil hitungan, bukan ukuran gambar.** Tekan tombol biru (panah kiri) bila sisi kiri lebih berat, tombol merah (panah kanan) bila sisi kanan.
 
-Vite + TypeScript (strict) tanpa framework. UI dibangun dari komponen DOM + CSS bertoken (design system dari Figma, lihat [DESIGN.md](DESIGN.md)), animasi hanya `transform`/`opacity`, audio disintesis dengan Web Audio API (tanpa file audio). JS ±21 kB gzip, CSS ±10 kB, font ±56 kB (self-host).
+**Mode ruangan:** guru membuat ruangan, siswa bergabung lewat QR, link, atau kode, semua mengerjakan urutan soal yang sama dalam satu waktu bersama, dan skor masuk ke layar guru secara langsung.
 
-## Menjalankan
+Klien: Vite + TypeScript (strict) tanpa framework. UI dibangun dari komponen DOM + CSS bertoken (design system dari Figma, lihat [DESIGN.md](DESIGN.md)), animasi hanya `transform`/`opacity`, audio disintesis dengan Web Audio API (tanpa file audio). Server ruangan: TypeScript, WebSocket polos, satu logika ruangan dengan dua adaptor (Node dan Cloudflare).
+
+## Menjalankan secara lokal
 
 Butuh Node.js 20+.
 
 ```bash
 npm install
-npm run dev        # server dev di http://localhost:5173/BeratMana-/ (base path ikut dipakai)
+npm run dev:all    # server ruangan (port 8787) + dev server (http://localhost:5173/BeratMana-/)
 ```
+
+Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan `/api` dan `/ws` ke server ruangan, jadi cukup buka satu alamat.
+
+- **Guru:** buka `http://localhost:5173/BeratMana-/`.
+- **Siswa di komputer yang sama:** buka link dari lobi di tab lain. Sesi siswa tersimpan per tab, jadi beberapa tab = beberapa siswa.
+- **Siswa di HP (WiFi yang sama):** lobi otomatis memakai IP LAN komputer guru pada QR dan link (`http://192.168.x.x:5173/BeratMana-/?room=KODE`). Izinkan Node.js di firewall bila HP tidak bisa membukanya.
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run dev` | server pengembangan (hot reload) |
-| `npm run build` | lint token + cek tipe (`tsc`) + build produksi ke `dist/` |
-| `npm run preview` | menyajikan hasil build untuk dicoba lokal |
-| `npm test` | lint token + seluruh unit test (Vitest) |
-| `npm run lint:tokens` | menolak warna/ukuran yang di-hardcode di luar `src/styles/tokens.css` |
-| `npm run e2e` | uji fungsional di Chrome headless (jalankan `npm run dev` dulu) |
+| `npm run dev:all` | server ruangan + dev server sekaligus |
+| `npm run server` | server ruangan saja (Node, hot reload, port `PORT` atau 8787) |
+| `npm run dev` | dev server klien (hot reload) |
+| `npm run build` | lint token + cek tipe (klien, server, Worker) + build ke `dist/` dengan base `/BeratMana-/` |
+| `npm run build:root` | sama, dengan base `/` (untuk Cloudflare dan server internal) |
+| `npm start` | server ruangan + menyajikan `dist/` (produksi di server internal) |
+| `npm test` | lint token + seluruh unit test, termasuk tes ruangan dan tes integrasi WebSocket (1 guru + 3 siswa) |
+| `npm run e2e` | uji end-to-end di Chrome headless: 1 guru + 3 siswa + tampilan gameplay (jalankan `npm run dev:all` dulu; ±3 menit) |
+| `npm run cf:dev` / `npm run cf:deploy` | Worker Cloudflare lokal / deploy |
 | `npm run typecheck` | hanya cek tipe |
 
-## Deploy (GitHub Pages)
+## Alur guru dan siswa
 
-**Main di: https://aisacredoctagon-creator.github.io/BeratMana-/**
+**Guru**
 
-Repo: https://github.com/aisacredoctagon-creator/BeratMana- (nama repo diakhiri tanda hubung; itu bagian dari nama dan ikut di URL dan `base`).
+1. Beranda hanya berisi tombol **Buat Ruangan**.
+2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal, atau Campuran), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
+3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan daftar siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
+4. Setelah hitung mundur 3 detik, layar pantau menampilkan sisa waktu dan peringkat langsung. **Akhiri** menghentikan permainan kapan saja.
+5. Layar hasil menampilkan peringkat akhir, dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
 
-- **Otomatis:** workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan pada setiap push ke `main` (atau manual lewat tab *Actions → Deploy to GitHub Pages → Run workflow*): `npm ci` → `npm test` → `npm run build` → publikasi `dist/`.
-- **Cara update:** edit → `npm test && npm run build` → `git commit` → `git push origin main` → live dalam ±1–2 menit. **Push ke `main` = deploy ke produksi.**
-- **Rollback:** `git revert <commit>` lalu `git push` (live kembali otomatis). Alternatif: tab *Actions*, pilih run lama yang sukses, *Re-run all jobs*.
-- **Syarat:** di akun GitHub Free, GitHub Pages hanya untuk repo **publik**. Jangan commit rahasia (`.env`), `references/`, atau `feedback/` (sudah ada di `.gitignore`).
-- **Base path:** `vite.config.ts` memakai `base: '/BeratMana-/'`. Semua path aset memakai `import.meta.env.BASE_URL` (atau `%BASE_URL%` di `index.html`). Untuk hosting di root domain (Netlify/Vercel/lokal): `BASE_PATH=/ npm run build`.
-- **Cek hasil deploy:** `APP_URL=https://aisacredoctagon-creator.github.io/BeratMana-/ node scripts/visual/deploy-check.mjs` (tanpa 404, tanpa error konsol, manifest/ikon/service worker, tag Open Graph). Lokal: `npm run build && npm run preview` lalu `node scripts/visual/deploy-check.mjs`.
-- **Cache:** GitHub Pages mengatur cache sendiri (±10 menit). `public/sw.js` memuat halaman dari jaringan dulu, jadi versi baru langsung dipakai; naikkan `VERSION` di `sw.js` bila perlu membuang cache lama.
-- **Routing:** game satu halaman tanpa routing, jadi tidak perlu `404.html`. `public/.nojekyll` memastikan Jekyll tidak memproses berkas.
-- **Pratinjau tautan:** gambar OG ada di `public/og-image.png` (1200 × 630). WhatsApp menyimpan pratinjau di cache; untuk menguji ulang tempel tautan dengan parameter baru, mis. `...BeratMana-/?v=2`, atau pakai https://developers.facebook.com/tools/debug/ (Facebook Sharing Debugger) untuk menyegarkan cache.
+Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali ke ruangan yang sama.
+
+**Siswa**
+
+1. Pindai QR atau buka link (`?room=KODE` mengisi kode otomatis), atau buka `?join` dan ketik kode.
+2. Isi **nama panggilan** lalu **Gabung**. Pesan error tampil di kolomnya: kode tidak ditemukan, permainan sudah dimulai, nama sudah dipakai (tidak membedakan huruf besar/kecil), atau nama tidak pantas.
+3. Ruang tunggu: sapaan, jumlah siswa, ringkasan pengaturan, Cara Main. Lalu hitung mundur.
+4. Bermain dengan urutan soal yang sama dengan teman sekelas, dengan kecepatan masing-masing. Tombol menu (`P`/`Esc`) berisi Musik, SFX, dan **Keluar dari Ruangan**; waktu tetap berjalan.
+5. Layar selesai: skor, peringkat (`n / N`), akurasi, combo maks, benar / dijawab, dan papan hasil.
+
+Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama.
 
 ## Aturan permainan
 
-- **Mode**: *Time Attack* (60 detik; salah = penalti waktu dan combo reset; streak 5, 10, 15, … = +2 detik) dan *Normal* (tanpa timer, nyawa terbatas). Timer Time Attack hanya berjalan saat menunggu jawaban, tidak saat animasi hasil.
-- **Skor** = 10 × combo × pengali kesulitan (Easy ×1, Medium ×1,5, Hard ×2), dibulatkan. Combo: ×2 di streak 5, ×3 di 10, ×4 di 15, ×5 di 20 (maksimum). Notifikasi combo (teks, api/bintang, partikel, arpeggio) muncul di streak 3 dan tiap kelipatan 5; jawaban salah tidak menampilkannya.
-- **Rekor** terpisah per kombinasi mode × kesulitan (6 rekor); pilihan tipe soal tidak memecah rekor. Lihat bagian *Penyimpanan rekor*.
-- **Level intensitas** naik tiap 5 jawaban benar: angka makin besar dan selisih makin tipis, dibatasi `levelMax` kesulitan.
-- Kontrol: `←` `→` atau `A` `D` menjawab, `P`/`Esc` jeda. Musik dan SFX diatur lewat toggle di beranda dan di pop-up Dijeda. Game otomatis dijeda saat tab disembunyikan.
+- **Satu waktu bersama** per ruangan, dipegang server. Permainan selesai bila waktu habis, guru menekan **Akhiri**, atau semua siswa keluar / terputus lebih dari 60 detik.
+- **Salah** hanya mereset combo (tanpa penalti poin atau waktu).
+- **Skor** = 10 × combo × pengali kesulitan (Easy ×1, Medium ×1,5, Hard ×2), dibulatkan. Combo: ×2 di streak 5, ×3 di 10, ×4 di 15, ×5 di 20 (maksimum). Notifikasi combo muncul di streak 3 dan tiap kelipatan 5.
+- **Soal sama untuk semua siswa:** server membuat seed acak saat **Mulai**; klien dan server membangkitkan urutan yang sama (`src/generator/sequence.ts`). Level intensitas naik tiap `LEVEL_EVERY` **nomor soal** (bukan jumlah benar), jadi soal ke-n identik untuk semua.
+- **Server yang menilai:** klien menilai jawaban secara lokal untuk umpan balik instan, lalu mengirim `{no, side}`; server menilai ulang dengan fungsi yang sama (`applyAnswer`), dan skor resmi selalu dari server.
+- **Peringkat:** skor, lalu jumlah benar, lalu salah paling sedikit. Seri penuh (skor dan benar sama) berbagi nomor.
+- Kontrol: `←` `→` atau `A` `D` menjawab, `P`/`Esc` membuka menu.
 
-## Penyimpanan rekor
+## Server ruangan
 
-Satu-satunya pintu: `src/services/records.ts` (`getBest`, `submitScore`) dan `src/game/session.ts` (`GameSession`).
+Logika ruangan ada di [`server/core/room.ts`](server/core/room.ts) dan tidak bergantung pada transport. Dua adaptor tipis memakai protokol yang sama ([`src/net/protocol.ts`](src/net/protocol.ts)):
 
-- **Key per kombinasi:** `bm:best:v2:{mode}:{difficulty}` berisi satu bilangan bulat (mis. `bm:best:v2:time:hard` = `400`). Data rusak di satu key tidak memengaruhi kombinasi lain.
-- **Membaca tidak pernah menulis.** Kombinasi tanpa data = `null` ("belum ada rekor"; di UI tampil 0), tidak pernah disimpan sebagai 0.
-- **Rekor hanya naik.** Skor harus bilangan bulat ≥ 1; skor 0 tidak direkam. Nilai berlaku = maksimum dari memori sesi dan localStorage, jadi gagal-tulis (kuota, mode privat) atau tab lain tidak membuat rekor hilang atau turun. Tanpa localStorage, rekor bertahan di memori selama sesi.
-- **Kombinasi = pengaturan saat sesi dimulai.** `GameSession` mengambil snapshot beku `{mode, difficulty}` di awal; mengubah pilihan di beranda sesudahnya tidak memengaruhi sesi yang berjalan.
-- **Merekam saat keluar.** `endSession(reason)` idempoten (`gameover`, `quit`, `restart`): game over, "Keluar ke Menu" dan "Ulangi" di jeda merekam skor terakhir. Saat tab disembunyikan atau ditutup (`visibilitychange: hidden`, `pagehide`) dilakukan *checkpoint*: skor saat itu direkam tanpa menutup sesi (pemain bisa kembali). "REKOR BARU!" hanya tampil di layar game over.
-- **Migrasi:** data lama `bm.best` (satu JSON untuk semua kombinasi) dimigrasikan sekali jalan, hanya entri berbentuk `mode:kesulitan` dengan bilangan bulat valid. Entri yang tidak pasti diabaikan (peringatan di konsol), JSON lama yang rusak dilewati, dan key lama dibiarkan sebagai arsip.
-- **Origin bersama:** semua situs `aisacredoctagon-creator.github.io/*` berbagi localStorage. Semua key game ini berawalan `bm:`; jangan pakai awalan itu di proyek lain.
+| Adaptor | Berkas | Dipakai untuk |
+| --- | --- | --- |
+| Node (`ws` + HTTP + `dist/`) | `server/node/` | dev lokal, tes, **server internal** |
+| Cloudflare Worker + Durable Object (satu objek per kode ruangan) | `server/cloudflare/worker.ts`, `wrangler.toml` | produksi gratis |
+
+Protokol: `POST /api/rooms {settings}` → `{code, hostToken}`; WebSocket `/ws?room=KODE` dengan pesan JSON `{id, op, data}` → `{t:'res', id, ok, data | error}` dan event `{t:'ev', ev, data}`. Lain-lain: `GET /api/info` (IP LAN), `GET /healthz`.
+
+Batas dan pengaman: kode 6 karakter tanpa huruf/angka yang mirip (O/0/I/1), ruangan terkunci setelah **Mulai**, maksimal 60 siswa per ruangan, pembuatan ruangan dibatasi per IP, jawaban yang terlalu rapat ditolak, nama disaring (maks 15 karakter, kata kasar ditolak), dan ruangan yang menganggur 2 jam ditutup otomatis.
+
+### Deploy ke Cloudflare
+
+Butuh akun Cloudflare. Paket gratis cukup, karena Durable Object berbasis SQLite tersedia di paket gratis.
+
+```bash
+npx wrangler login
+npm run cf:deploy          # build dengan base / lalu deploy Worker + aset statis
+```
+
+Hasilnya satu alamat `https://berat-mana.<akun>.workers.dev` yang menyajikan game sekaligus server ruangan. Uji lokal tanpa akun: `npm run cf:dev`.
+
+### Server internal
+
+```bash
+npm ci
+npm run build:root
+PORT=8080 npm start        # menyajikan dist/ + /api + /ws di satu port
+```
+
+Variabel: `PORT` (bawaan 8787), `HOST` (bawaan semua antarmuka), `STATIC_DIR` (bawaan `dist`, `none` = hanya API). Pasang di belakang reverse proxy (nginx, Caddy) yang mendukung WebSocket (`Upgrade`/`Connection`), dan pakai HTTPS bila diakses dari luar LAN. Semua ruangan disimpan di memori proses, jadi restart server menutup ruangan yang sedang berjalan.
+
+### GitHub Pages (opsional)
+
+GitHub Pages hanya menyajikan berkas statis, jadi butuh server ruangan terpisah. Isi variabel repo `VITE_SERVER_URL` (mis. alamat Worker Cloudflare) di *Settings → Secrets and variables → Actions → Variables*; workflow [`deploy.yml`](.github/workflows/deploy.yml) memakainya saat build. **Push ke `main` = deploy ke produksi** (https://aisacredoctagon-creator.github.io/BeratMana-/). Cek hasilnya dengan `APP_URL=https://aisacredoctagon-creator.github.io/BeratMana-/ node scripts/visual/deploy-check.mjs`. Rollback: `git revert <commit>` lalu push.
+
+- Jangan commit rahasia (`.env`), `references/`, atau `feedback/` (repo publik, sudah di `.gitignore`).
+- Semua path aset memakai `import.meta.env.BASE_URL` (atau `%BASE_URL%` di `index.html`).
+- `public/sw.js` memuat halaman dari jaringan dulu dan tidak pernah menyimpan `/api`, `/ws`, atau `/healthz`. Naikkan `VERSION` bila perlu membuang cache lama.
+- Gambar OG: `public/og-image.png` (1200 × 630).
 
 ## Struktur
 
 ```
 src/
-  config/difficulty.ts   DIFFICULTY_CONFIG + semua konstanta tuning
-  config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pemasangan pasangan acak, preload
-  config/items.data.ts   data per objek (DIHASILKAN scripts/build-objects.mjs)
-  generator/             PURE, tanpa DOM, mudah diuji
-    rational.ts            aritmetika pecahan eksak (tanpa float)
-    expression.ts          Expr, token label, format angka gaya Indonesia
-    types/                 satu file per tipe soal + registry.ts
-    index.ts               generateQuestion(...)
-    generator.test.ts      Vitest, ribuan iterasi acak
-  game/                  engine.ts (skor, combo, timer, nyawa), scoring.ts, settings.ts
-  services/              records.ts (rekor), storage.ts (pengaturan, audio), audio.ts, haptics.ts, share.ts
+  config/difficulty.ts   DIFFICULTY_CONFIG, jenis soal (QCHOICES), durasi ruangan (ROOM)
+  config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pasangan ber-seed, preload
+  generator/             PURE, tanpa DOM, dipakai klien DAN server
+    sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
+    rational.ts  expression.ts  types/  index.ts  *.test.ts
+  game/                  engine.ts (skor, combo, applyAnswer), scoring.ts, settings.ts (RoomSettings)
+  net/                   protocol.ts (tipe pesan bersama), client.ts (WebSocket + sambung ulang), session-store.ts, name-filter.ts
+  services/              storage.ts (pengaturan, audio), audio.ts, haptics.ts, clipboard.ts
   ui/
-    components/            komponen reusable: button, pill, controls, expression-card, modal, toast, icons
-    screens/               title-screen, game-screen, over-screen, overlays, router
-    game-view.ts hud.ts seesaw.ts settings-panel.ts effects.ts   controller
-  styles/
-    tokens.css             SATU-SATUNYA sumber warna/ukuran/tipografi/bayangan/gerak
-    base.css  motion.css  fonts.css
-    components/            button, card, pill, controls, hud, seesaw, overlay
-    screens/               title, game, over
+    host-controller.ts     alur guru (beranda → pengaturan → lobi → pantau → hasil)
+    student-controller.ts  alur siswa (gabung → tunggu → bermain → selesai)
+    game-view.ts hud.ts seesaw.ts effects.ts
+    components/            button, pill, controls, text-field, qr, player-list, expression-card, modal, toast, icons
+    screens/               host-screens, student-screens, game-screen, over-screen, overlays, router
+  styles/                tokens.css (SATU-SATUNYA sumber nilai), components/, screens/, motion.css
+server/
+  core/                  room.ts (logika ruangan), room-manager.ts, random.ts, room.test.ts
+  node/                  server.ts (HTTP + ws + static), index.ts, integration.test.ts
+  cloudflare/            worker.ts (Worker + Durable Object)
 public/                  favicon, manifest, ikon, sw.js, fonts/, assets/objects/
-scripts/                 build-objects.mjs, make-icons.mjs, check-tokens.mjs, visual/ (e2e, screenshot)
-references/              screenshot Figma sumber + hasil implementasi
+scripts/                 build-objects.mjs, make-icons.mjs, check-tokens.mjs, visual/ (e2e, shot, deploy-check)
 DESIGN.md                dokumentasi design system  ·  CLAUDE.md  aturan kerja
 ```
 
@@ -101,8 +149,6 @@ Semua parameter ada di [`src/config/difficulty.ts`](src/config/difficulty.ts); t
 medium: {
   minDiffRatio: 0.1,      // selisih relatif minimum: |a-b| / max(a,b)
   minDiffAbs: 1,          // selisih absolut minimum (untuk dua sisi bernilai bulat)
-  timePenalty: 3,         // detik yang hilang saat salah (Time Attack)
-  lives: 3,               // nyawa (Normal)
   scoreMultiplier: 1.5,
   levelMax: 10,           // level intensitas tertinggi
   gap: { start: 0.5, end: 0.2 },  // batas ATAS selisih relatif: level 0 → levelMax
@@ -111,7 +157,7 @@ medium: {
 }
 ```
 
-Contoh: agar Hard lebih manusiawi, naikkan `minDiffRatio` ke `0.05`, perbesar `gap.end` ke `0.12`, atau naikkan `timePenalty`. Durasi Time Attack, bonus streak, dan tangga combo ada di `TIME_ATTACK` dan `SCORING` pada file yang sama. `LEVEL_EVERY` mengatur seberapa cepat level naik.
+Contoh: agar Hard lebih manusiawi, naikkan `minDiffRatio` ke `0.05` atau perbesar `gap.end` ke `0.12`. Pilihan durasi dan hitung mundur ada di `ROOM`, tangga combo di `SCORING` pada file yang sama. `LEVEL_EVERY` mengatur tiap berapa nomor soal level naik.
 
 Catatan tentang "selisih absolut minimal 1": syarat ini hanya berlaku bila **kedua sisi bilangan bulat**. Untuk pecahan/desimal syaratnya relatif saja (mis. 3/4 vs 5/8 selisihnya 0,125, yang mustahil bila harus ≥ 1). Nilai kedua sisi tidak pernah sama.
 
@@ -133,7 +179,7 @@ Contoh: tipe "persen". Ada empat langkah.
    };
    ```
    `build` harus **selalu** mengembalikan ekspresi (jepit target ke jangkauan tipe), dan nilai harus berupa `Rat` (`rat(n, d)`) agar perbandingan eksak.
-4. **Daftarkan** di `src/generator/types/registry.ts` (`TYPE_DEFS`). Chip di panel pengaturan dan ringkasan otomatis mengikuti `QTYPES` (tambahkan juga ikon chip HP di `QTYPE_ICON`, `src/ui/settings-panel.ts`, dan SVG-nya di `icons.ts`); mencentang beberapa tipe otomatis menghasilkan soal campuran.
+4. **Daftarkan** di `src/generator/types/registry.ts` (`TYPE_DEFS`). Pilihan Jenis soal di layar pengaturan guru dan ringkasan otomatis mengikuti `QCHOICES`/`QCHOICE_INFO`; Campuran otomatis ikut memuat tipe baru.
 
 Lalu tambahkan `percent` ke daftar di `TYPE_SETS` pada `generator.test.ts`; semua tes aturan wajib (tidak pernah sama, hasil benar, selisih sesuai kesulitan, dst.) langsung berlaku untuk tipe baru. Bila ada label baru, perluas parser kecil `evaluate()` di file tes tersebut.
 
@@ -156,12 +202,12 @@ Aturan pasangan: kedua sisi tidak boleh objek yang sama, dan objek tidak boleh s
 
 ## Audio
 
-Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan. Semua suara disintesis di `src/services/audio.ts` (benar, salah, combo, game over, klik, tick 10 detik terakhir; nada arpeggio combo di `src/services/combo-sfx.ts`, volume di `src/config/combo.ts`). **Default Musik ON dan SFX ON** (key `bm.audio` yang belum ada = ON; hanya pilihan mute eksplisit yang disimpan, membaca tidak menulis, dan bila `localStorage` tidak tersedia dipakai memori dengan default ON). Browser memblokir audio sebelum interaksi, jadi `AudioContext` dibuat dan di-`resume()` DI DALAM handler gestur pertama (tap/klik/tombol apa pun, termasuk Main; `click`, `touchend`, dan `keydown` — `touchend` wajib untuk iOS Safari): musik fade-in ±1,2 detik dan SFX berfungsi tanpa menyentuh toggle. Bila gestur belum dianggap browser, pembuka tetap terpasang dan mencoba lagi di gestur berikutnya. Audio ditangguhkan saat jeda atau tab disembunyikan.
+Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan. Semua suara disintesis di `src/services/audio.ts` (benar, salah, combo, game over, klik, tick 10 detik terakhir; nada arpeggio combo di `src/services/combo-sfx.ts`, volume di `src/config/combo.ts`). **Default Musik ON dan SFX ON** (key `bm.audio` yang belum ada = ON; hanya pilihan mute eksplisit yang disimpan, membaca tidak menulis, dan bila `localStorage` tidak tersedia dipakai memori dengan default ON). Browser memblokir audio sebelum interaksi, jadi `AudioContext` dibuat dan di-`resume()` DI DALAM handler gestur pertama (tap/klik/tombol apa pun; `click`, `touchend`, dan `keydown` — `touchend` wajib untuk iOS Safari): musik fade-in ±1,2 detik dan SFX berfungsi tanpa menyentuh toggle. Bila gestur belum dianggap browser, pembuka tetap terpasang dan mencoba lagi di gestur berikutnya. Audio ditangguhkan saat tab disembunyikan.
 
 ## Catatan teknis
 
 - Perbandingan nilai memakai `Rat` (pecahan integer): `0,1 + 0,2` sama persis dengan `0,3`, `1/3 + 1/6` dengan `1/2`.
-- Generator memilih nilai target bersama untuk kedua sisi, membangun ekspresi A ≈ target dan B ≈ target·(1 ± selisih), lalu memvalidasi eksak. Jika pemain mencentang tipe dengan rentang nilai jauh berbeda (mis. pecahan + perkalian Hard), generator memilih pasangan tipe yang rentangnya beririsan lebih dulu; bila tak ada, soal tetap valid tetapi lebih mudah.
+- Generator memilih nilai target bersama untuk kedua sisi, membangun ekspresi A ≈ target dan B ≈ target·(1 ± selisih), lalu memvalidasi eksak. Pada Campuran, bila tipe yang terpilih rentang nilainya jauh berbeda (mis. pecahan + perkalian Hard), generator memilih pasangan tipe yang rentangnya beririsan lebih dulu; bila tak ada, soal tetap valid tetapi lebih mudah.
 - `prefers-reduced-motion` dihormati: shake dan partikel dimatikan, transisi dipersingkat.
 - Font Fredoka (lisensi OFL) di-self-host lewat paket `@fontsource-variable`, Montserrat 900 dan Poppins 600 (judul saja, OFL), dan Titan One 400 (notifikasi combo saja, OFL) sebagai berkas woff2 di `public/fonts/` (dari paket `@fontsource/montserrat`), semuanya hanya subset latin.
 - Double-tap zoom, seleksi teks, dan scroll bounce dicegah lewat CSS (`touch-action: manipulation`, `overscroll-behavior: none`); pinch-zoom tetap boleh demi aksesibilitas.
@@ -177,8 +223,10 @@ Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan.
 | Objek jungkat-jungkit (36, gaya Flat; diwarnai ulang ke palet game dan diberi kontur oleh `scripts/build-objects.mjs`) | **[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)** (MIT, © Microsoft Corporation), teks lisensi di `public/assets/objects/LICENSE-fluent-emoji.txt` | MIT |
 | Ikon api (notifikasi combo) | Ant Design Icons (`ant-design:fire-filled`), via desain Figma | MIT |
 | Jungkat-jungkit (papan, penumpu, tanah, awan, bintang), ikon suara dan jeda | digambar untuk proyek ini (SVG inline, `src/ui/components/seesaw-art.ts`) | © pemilik proyek |
-| ikon lain (centang, silang, hati, piala, bagikan, dll.), ikon aplikasi, gambar OG | digambar untuk proyek ini | © pemilik proyek |
+| ikon lain (centang, silang, piala, dll.), ikon aplikasi, gambar OG | digambar untuk proyek ini | © pemilik proyek |
 | **Musik dan efek suara** | **tidak ada berkas audio**; semuanya disintesis oleh kode (Web Audio API) di `src/services/audio.ts` | © pemilik proyek |
-| Alat pengembangan (tidak ikut ke situs): Vite, Vitest (MIT), TypeScript, sharp, playwright-core (Apache-2.0) | npm | lihat masing-masing paket |
+| QR code (lobi guru) | paket npm `qrcode-generator` | MIT |
+| Server ruangan: `ws`, `tsx` | npm | MIT |
+| Alat pengembangan (tidak ikut ke situs): Vite, Vitest (MIT), TypeScript, sharp, playwright-core (Apache-2.0), wrangler, concurrently | npm | lihat masing-masing paket |
 
-Tidak ada library JavaScript runtime pihak ketiga yang dikirim ke browser selain font di atas.
+Selain font di atas, satu-satunya library JavaScript pihak ketiga yang dikirim ke browser adalah `qrcode-generator` (lobi guru).

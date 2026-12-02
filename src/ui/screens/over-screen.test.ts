@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { countsText, shareMessage } from './over-screen';
+import { OVER_TITLE, countsText } from './over-screen';
 
-describe('panel akhir: teks hitungan dan Bagikan', () => {
+describe('panel akhir siswa', () => {
   it('countsText = benar / dijawab; 0 / 0 aman; kiri selalu ≤ kanan', () => {
     expect(countsText({ correct: 12, answered: 15 })).toBe('12 / 15');
     expect(countsText({ correct: 0, answered: 0 })).toBe('0 / 0');
@@ -14,14 +14,9 @@ describe('panel akhir: teks hitungan dan Bagikan', () => {
     }
   });
 
-  it('teks Bagikan memakai "combo terpanjang", bukan "streak"', () => {
-    const msg = shareMessage({
-      summary: { score: 1200, correct: 12, wrong: 3, answered: 15, accuracy: 80, maxStreak: 9, reason: 'time' },
-      settings: { mode: 'time', difficulty: 'medium', types: ['add'] },
-      best: 1200,
-      isRecord: false,
-    });
-    expect(msg).toContain('combo terpanjang 9');
-    expect(msg.toLowerCase()).not.toContain('streak');
+  it('judul sesuai alasan selesai', () => {
+    expect(OVER_TITLE.time).toBe('Waktu Habis!');
+    expect(OVER_TITLE.host).toBe('Permainan Selesai');
+    expect(OVER_TITLE['all-left']).toBe('Permainan Selesai');
   });
 });

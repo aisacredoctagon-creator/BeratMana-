@@ -172,16 +172,16 @@
   box-shadow: var(--shadow-key-pressed);
 }
 
-/* terpilih = datar (bayangan 3D hilang) + gradasi mode + ✓; posisi tidak bergeser agar baris tetap sejajar */
+/* terpilih = datar (bayangan 3D hilang) + gradasi ungu + ✓; posisi tidak bergeser agar baris tetap sejajar */
 .seg__opt input:checked + .seg__face {
-  border-color: var(--pill-mode-line);
-  background: var(--pill-mode-bg);
-  color: var(--pill-mode-text);
+  border-color: var(--seg-selected-line);
+  background: var(--seg-selected-bg);
+  color: var(--seg-selected-text);
   box-shadow: var(--shadow-key-pressed);
 }
 
 .seg__opt input:checked + .seg__face small {
-  color: var(--pill-mode-text);
+  color: var(--seg-selected-text);
 }
 
 .seg__opt input:checked + .seg__face b::before {
@@ -307,5 +307,21 @@
   /* tanpa kotak centang; garis chip tercentang sama tebal dengan versi web (aturan .chip input:checked di atas) */
   .chip__box {
     display: none;
+  }
+}
+
+/* ---------- segmented dengan banyak pilihan (pengaturan ruangan) ---------- */
+.seg--4 {
+  --seg-cols: 4;
+}
+
+/* Jenis soal (7 pilihan): 4 kolom di layar lebar, 2 kolom di HP */
+.seg--7 {
+  --seg-cols: 4;
+}
+
+@media (max-width: 720px) {
+  .seg--7 {
+    --seg-cols: 2;
   }
 }

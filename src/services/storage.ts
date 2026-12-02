@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, sanitizeSettings } from '../game/settings';
-import type { GameSettings } from '../game/settings';
+import type { RoomSettings } from '../game/settings';
 
 /**
  * Pembungkus localStorage. Bila tidak tersedia (mode privat, diblokir, quota penuh)
@@ -55,12 +55,13 @@ const KEY = {
   audio: 'bm.audio',
 } as const;
 
-export function loadSettings(): GameSettings {
+/** Pengaturan ruangan terakhir yang dipilih guru (dipakai lagi saat membuat ruangan berikutnya). */
+export function loadSettings(): RoomSettings {
   const raw = readJSON<unknown>(KEY.settings);
-  return raw === null ? { ...DEFAULT_SETTINGS, types: [...DEFAULT_SETTINGS.types] } : sanitizeSettings(raw);
+  return raw === null ? { ...DEFAULT_SETTINGS } : sanitizeSettings(raw);
 }
 
-export function saveSettings(s: GameSettings): void {
+export function saveSettings(s: RoomSettings): void {
   write(KEY.settings, JSON.stringify(s));
 }
 

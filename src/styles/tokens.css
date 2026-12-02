@@ -161,6 +161,12 @@
   --btn-off-line: var(--color-slate-200);
   --btn-off-solid: var(--color-slate-400);
 
+  /* pilihan segmented yang terpilih + lencana (gradasi ungu dari Figma) */
+  --seg-selected-bg: linear-gradient(90deg, var(--color-violet-100) 0%, var(--color-indigo-50) 50%, var(--color-purple-100) 100%);
+  --seg-selected-line: var(--color-indigo-200);
+  --seg-selected-text: var(--color-indigo-900);
+  --badge-bg: var(--color-indigo-600);
+
   /* pil HUD (tiap pil punya satu keluarga warna) */
   --pill-score-bg: var(--color-amber-50);
   --pill-score-line: var(--color-amber-300);
@@ -170,10 +176,6 @@
   --pill-level-line: var(--color-emerald-300);
   --pill-level-text: var(--color-emerald-800);
   --pill-level-dot: var(--color-emerald-500);
-  --pill-mode-bg: linear-gradient(90deg, var(--color-violet-100) 0%, var(--color-indigo-50) 50%, var(--color-purple-100) 100%);
-  --pill-mode-line: var(--color-indigo-200);
-  --pill-mode-text: var(--color-indigo-900);
-  --pill-mode-badge-bg: var(--color-indigo-600);
   --pill-combo-bg: var(--color-rose-50);
   --pill-combo-line: var(--color-rose-300);
   --pill-combo-label: var(--color-rose-700); /* turunan: Figma #f43f5e */
@@ -185,9 +187,6 @@
   --pill-time-value: var(--color-sky-900);
   --pill-time-ring: var(--color-sky-500);
   --pill-time-ring-track: var(--color-sky-200);
-  /* nyawa = hanya ikon hati (turunan): penuh = isi merah, hilang = outline abu (beda bentuk, bukan hanya warna) */
-  --heart-full: var(--color-rose-500);
-  --heart-lost: var(--color-slate-500);
   /* notifikasi combo arcade (turunan; DESIGN.md §4.12): teks besar tanpa wadah. Isi = gradasi atas→bawah per "panas":
      A = tingkat 1–2 (kuning), B = tingkat 3 (oranye), C = tingkat 4–5 (merah-oranye); kontur + bayangan keras gelap */
   --combo-fill-a-top: var(--color-amber-200);
@@ -347,7 +346,6 @@
   --shadow-inset-tile: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) var(--alpha-ink-05);
   --shadow-card: 0 calc(1 * var(--u)) calc(1 * var(--u)) var(--alpha-ink-05);
   --shadow-sheet: 0 calc(8 * var(--u)) 0 var(--color-slate-200), 0 calc(16 * var(--u)) calc(24 * var(--u)) var(--alpha-ink-07);
-  --shadow-ribbon: 0 calc(4 * var(--u)) 0 var(--beam-solid);
   --shadow-toast: 0 calc(4 * var(--u)) 0 var(--color-slate-900);
   --shadow-answer-left: 0 var(--depth-3d-lg) 0 var(--side-left-solid), 0 calc(16 * var(--u)) calc(20 * var(--u)) var(--side-left-glow);
   --shadow-answer-left-pressed: 0 0 0 var(--side-left-solid), 0 calc(4 * var(--u)) calc(8 * var(--u)) var(--side-left-glow);
@@ -411,8 +409,6 @@
   --hit-outset-icon: calc(-1 * max(0px, calc((var(--tap-min) - var(--icon-btn)) / 2)));
   --sr-size: 1px;
   --star-tile: calc(31 * var(--u));
-  --heart-size: max(20px, calc(28 * var(--u))); /* tidak lebih kecil dari 20px di layar kecil/landscape */
-  --heart-gap: calc(6 * var(--u));
   --keycap-h: calc(36 * var(--u));
   --score-min-w: 5.5ch; /* angka skor sampai "12.345" tidak menggeser bar atas */
   --hud-time-min-w: 4ch; /* "m:ss" */
@@ -459,6 +455,32 @@
   --sheet-wide-max-w: calc(560 * var(--u));
   --check-box: calc(24 * var(--u));
   --chip-icon: max(24px, calc(30 * var(--u))); /* ikon tipe soal di mode ringkas (HP) */
+
+  /* ruangan multiplayer (turunan; DESIGN.md §4.15–4.18): kolom teks, kode ruangan, QR, daftar pemain, layar guru */
+  --field-h: max(var(--tap-min), calc(56 * var(--u)));
+  --field-pad-x: var(--space-16);
+  --field-bg: var(--surface-card);
+  --field-line: var(--line-control);
+  --field-text: var(--text-strong);
+  --field-placeholder: var(--text-muted);
+  --field-error: var(--bad-bg); /* rose-700 di atas putih: 6,4:1 */
+  --fs-field: max(1.125rem, calc(22 * var(--u)));
+  --ls-code: 0.18em; /* kode ruangan berjarak lebar supaya mudah dibaca dan didikte */
+  --fs-room-code: max(2.5rem, calc(80 * var(--u)));
+  --fs-countdown: max(4rem, calc(160 * var(--u)));
+  --room-code-text: var(--color-question-text);
+  --qr-size: clamp(160px, calc(240 * var(--u)), 280px);
+  --qr-pad: var(--space-12);
+  --qr-bg: var(--color-white);
+  --qr-ink: var(--color-slate-900);
+  --plist-max-h: max(220px, calc(440 * var(--u)));
+  --plist-rank: calc(32 * var(--u));
+  --plist-rank-bg: var(--surface-sunken);
+  --plist-rank-text: var(--text-body);
+  --plist-self-bg: var(--pill-score-bg);
+  --plist-self-line: var(--pill-score-line);
+  --host-max-w: calc(1100 * var(--u));
+  --setup-max-w: calc(640 * var(--u));
 
   /* jarak vertikal tata letak layar game (mengikuti Figma) */
   --gap-title-cards: calc(40 * var(--u));

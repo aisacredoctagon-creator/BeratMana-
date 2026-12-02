@@ -1,11 +1,14 @@
-// Menangkap screenshot piksel-akurat dari dev server (npm run dev) memakai Chrome yang terpasang.
+// Menangkap screenshot piksel-akurat dari dev server memakai Chrome yang terpasang. Butuh `npm run dev:all`.
 // Hasil ke .shots/ (diabaikan git). CHROME_PATH=... untuk Chrome/Edge di lokasi lain; REDUCED=1 untuk reduced-motion.
 // Pemakaian: node shot.mjs <nama> <lebar> <tinggi> [skenario]
-//   skenario: title | game | game-wrong | over | pause | howto | settings
-import { chromium } from 'playwright-core';
-const APP_URL = process.env.APP_URL ?? 'http://localhost:5173/BeratMana-/';
+//   guru : home | setup | lobby | live | result
+//   siswa: join | wait | game | game-correct | game-wrong | menu | howto | over
 import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import WebSocket from 'ws';
 
+const APP_URL = process.env.APP_URL ?? 'http://localhost:5173/BeratMana-/';
+const ORIGIN = new URL(APP_URL).origin;
 const [name = 'shot', w = '1280', h = '992', scenario = 'game'] = process.argv.slice(2);
 const OUT = new URL('../../.shots/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 mkdirSync(OUT, { recursive: true });
@@ -24,82 +27,108 @@ const ctx = await browser.newContext({
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text()));
-await page.goto(APP_URL);
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-await page.waitForSelector('#btn-play');
-await page.evaluate(() => document.fonts.ready);
 
-const evalLabel = (s) =>
-  Function(
-    'return ' +
-      s
-        .replace(/×/g, '*')
-        .replace(/÷/g, '/')
-        .replace(/−/g, '-')
-        .replace(/,/g, '.'),
-  )();
+/** Koneksi WebSocket mentah (guru atau siswa tiruan). */
+async function socket(code) {
+  const ws = new WebSocket(`${ORIGIN.replace(/^http/, 'ws')}/ws?room=${code}`);
+  await new Promise((ok, bad) => { ws.once('open', ok); ws.once('error', bad); });
+  let id = 0;
+  const pending = new Map();
+  ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.t === 'res') pending.get(m.id)?.(m); });
+  const req = (op, data = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, op, data })); });
+  return { req, close: () => ws.close() };
+}
+async function apiRoom(settings = { difficulty: 'medium', qtype: 'mix', duration: 120 }) {
+  const res = await fetch(`${ORIGIN}/api/rooms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }) });
+  return res.json();
+}
+/** Siswa tiruan: masuk lalu (opsional) menjawab beberapa soal agar papan skor berisi. */
+async function fakeStudents(code, names) {
+  const out = [];
+  for (const n of names) {
+    const s = await socket(code);
+    await s.req('student:join', { code, name: n });
+    out.push(s);
+  }
+  return out;
+}
 
+const evalLabel = (s) => Function('return ' + s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/(\d+)\/(\d+)/g, '($1/$2)'))();
 async function answer(wrong = false) {
-  const labels = await page.evaluate(() => [
-    document.querySelector('#card-left').dataset.expr,
-    document.querySelector('#card-right').dataset.expr,
-  ]);
-  const l = evalLabel(labels[0]);
-  const r = evalLabel(labels[1]);
-  const left = (l > r) !== wrong;
+  const [l, r] = await page.evaluate(() => ['#card-left', '#card-right'].map((s) => document.querySelector(s).dataset.expr));
+  const left = (evalLabel(l) > evalLabel(r)) !== wrong;
   await page.click(left ? '#btn-left' : '#btn-right');
 }
+const ready = () => page.waitForFunction(() => { const b = document.querySelector('#btn-left'); return b && !b.disabled && !document.querySelector('#screen-game').hidden; }, null, { timeout: 9000 });
 
-if (scenario === 'settings') {
-  // gulir sampai dasar supaya jarak tombol terakhir ke tepi layar terlihat
-  await page.evaluate(() => { const t = document.getElementById('screen-title'); t.scrollTop = t.scrollHeight; });
-} else if (scenario !== 'title' && scenario !== 'howto' && scenario !== 'normal' && scenario !== 'streak') {
-  await page.click('#btn-play');
-  await page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-  if (scenario === 'verdict-ok' || scenario === 'verdict-bad') {
-    await answer(scenario === 'verdict-bad');
-    await page.waitForTimeout(330);
-    await page.screenshot({ path: `${OUT}${name}.png` });
-    console.log('ok', name);
-    await browser.close();
-    process.exit(0);
-  } else if (scenario === 'game-correct' || scenario === 'game-wrong') {
-    await answer(scenario === 'game-wrong');
-    await page.waitForTimeout(500);
-  } else if (scenario === 'pause') {
-    await page.keyboard.press('p');
-    await page.waitForTimeout(400);
-  } else if (scenario === 'over') {
-    // Normal + Hard + 2 nyawa: jawab salah dua kali
-    await page.evaluate(() => {
-      localStorage.setItem('bm.settings', JSON.stringify({ mode: 'normal', difficulty: 'hard', types: ['add', 'mul', 'fraction'] }));
-    });
-    await page.reload();
-    await page.click('#btn-play');
-    for (let i = 0; i < 3; i++) {
-      await page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-      await answer(i > 0);
-      await page.waitForTimeout(i === 0 ? 1200 : 400);
-    }
-    await page.waitForSelector('#screen-over:not([hidden])', { timeout: 8000 });
-    await page.waitForTimeout(700);
-  }
-} else if (scenario === 'normal' || scenario === 'streak') {
-  await page.evaluate((sc) => localStorage.setItem('bm.settings', JSON.stringify({ mode: sc === 'normal' ? 'normal' : 'time', difficulty: sc === 'normal' ? 'hard' : 'easy', types: ['add', 'mul', 'div'] })), scenario);
+await page.goto(APP_URL);
+await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+
+const HOST = ['home', 'setup', 'lobby', 'live', 'result'];
+if (HOST.includes(scenario)) {
   await page.reload();
-  await page.click('#btn-play');
-  const n = scenario === 'streak' ? 11 : 1;
-  for (let i = 0; i < n; i++) {
-    await page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-    await answer(scenario === 'normal');
-    await page.waitForTimeout(i === n - 1 ? 450 : 1500);
+  await page.waitForSelector('#screen-home:not([hidden])');
+  if (scenario !== 'home') {
+    await page.click('#btn-create');
+    await page.waitForSelector('#screen-setup:not([hidden])');
   }
-} else if (scenario === 'howto') {
-  await page.click('#btn-howto');
-  await page.waitForTimeout(400);
+  if (scenario !== 'home' && scenario !== 'setup') {
+    await page.click('#btn-open-room');
+    await page.waitForSelector('#screen-lobby:not([hidden])');
+    await page.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobby-code').textContent.trim()));
+    const code = (await page.textContent('#lobby-code')).trim();
+    const kids = await fakeStudents(code, ['Ani', 'Budi', 'Citra', 'Dewi', 'Eko']);
+    await page.waitForTimeout(600);
+    if (scenario !== 'lobby') {
+      await page.click('#btn-start');
+      await page.waitForSelector('#screen-live:not([hidden])');
+      await page.waitForTimeout(3300);
+      // jawaban acak (tidak harus benar) supaya papan berisi skor berbeda
+      for (let i = 0; i < kids.length; i++) for (let no = 0; no < (5 - i) * 2; no++) { await kids[i].req('student:answer', { no, side: no % 3 ? 'left' : 'right' }); await new Promise((r) => setTimeout(r, 160)); }
+      await page.waitForTimeout(1200);
+      if (scenario === 'result') {
+        await page.click('#btn-end');
+        await page.waitForSelector('#screen-result:not([hidden])');
+      }
+    }
+  }
+} else {
+  const { code, hostToken } = await apiRoom();
+  const host = await socket(code);
+  await host.req('host:restore', { code, hostToken });
+  await fakeStudents(code, ['Ani', 'Budi']);
+  await page.goto(`${APP_URL}?room=${code}`);
+  await page.waitForSelector('#screen-join:not([hidden])');
+  if (scenario !== 'join') {
+    await page.fill('#join-name', 'Citra');
+    await page.click('#btn-join');
+    await page.waitForSelector('#screen-wait:not([hidden])');
+    if (scenario === 'howto') await page.click('#btn-howto');
+  }
+  if (!['join', 'wait', 'howto'].includes(scenario)) {
+    await host.req('host:start');
+    await ready();
+    if (scenario === 'game-correct' || scenario === 'game-wrong') {
+      await answer(scenario === 'game-wrong');
+      await page.waitForTimeout(500);
+    } else if (scenario === 'menu') {
+      await page.keyboard.press('p');
+      await page.waitForTimeout(400);
+    } else if (scenario === 'over') {
+      for (let i = 0; i < 4; i++) {
+        await ready();
+        await answer(i === 2);
+        await page.waitForTimeout(1500);
+      }
+      await host.req('host:end');
+      await page.waitForSelector('#screen-over:not([hidden])');
+      await page.waitForTimeout(700);
+    }
+  }
 }
+await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${OUT}${name}.png` });
 console.log('ok', `${OUT}${name}.png`);
 await browser.close();
+process.exit(0);

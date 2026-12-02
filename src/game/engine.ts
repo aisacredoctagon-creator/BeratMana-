@@ -1,194 +1,155 @@
-import { DIFFICULTY_CONFIG, LEVEL_EVERY, TIME_ATTACK } from '../config/difficulty';
-import { INITIAL_PACE, generateQuestion, nextPace } from '../generator';
-import type { Pace, Question, Side } from '../generator';
-import type { Rng } from '../generator/random';
+import type { Question, Side } from '../generator';
+import type { QuestionSequence } from '../generator/sequence';
+import type { Difficulty } from '../config/difficulty';
 import { comboMultiplier, pointsFor } from './scoring';
-import type { GameSettings } from './settings';
 
-export type EndReason = 'time' | 'lives' | 'quit';
+/** Alasan permainan ruangan berakhir (diputuskan server). */
+export type EndReason = 'time' | 'host' | 'all-left';
 
 export interface AnswerResult {
   question: Question;
+  /** Nomor soal yang dijawab (0 = soal pertama). */
+  no: number;
   picked: Side;
   correct: boolean;
   points: number;
   streak: number;
   /** Pengali combo yang berlaku untuk jawaban ini (1 bila salah). */
   multiplier: number;
-  /** Perubahan waktu (detik): negatif = penalti, positif = bonus streak. 0 di mode Normal. */
-  timeDelta: number;
-  streakBonus: boolean;
-  livesLeft: number;
-  gameOver: boolean;
-  reason: EndReason | null;
 }
+
+/** Statistik satu pemain. Server memegang versi resmi; klien menyalinnya saat (ulang) masuk. */
+export interface PlayerStats {
+  score: number;
+  streak: number;
+  maxStreak: number;
+  correct: number;
+  wrong: number;
+  /** Nomor soal berikutnya yang harus dijawab. */
+  next: number;
+}
+
+export const EMPTY_STATS: PlayerStats = { score: 0, streak: 0, maxStreak: 0, correct: 0, wrong: 0, next: 0 };
 
 export interface RunSummary {
   score: number;
   correct: number;
   wrong: number;
-  /** Soal yang DIJAWAB (benar + salah). Soal yang tampil tetapi belum dijawab (waktu habis di tengah ronde) tidak dihitung. */
+  /** Soal yang DIJAWAB (benar + salah). Soal yang tampil tetapi belum dijawab saat waktu habis tidak dihitung. */
   answered: number;
   /** 0–100, dibulatkan; benar / answered (0 bila belum ada yang dijawab). */
   accuracy: number;
   maxStreak: number;
-  reason: EndReason;
+}
+
+export function summarize(s: Pick<PlayerStats, 'score' | 'correct' | 'wrong' | 'maxStreak'>): RunSummary {
+  const answered = s.correct + s.wrong; // satu-satunya sumber hitungan: dipakai akurasi DAN panel akhir
+  return {
+    score: s.score,
+    correct: s.correct,
+    wrong: s.wrong,
+    answered,
+    accuracy: answered === 0 ? 0 : Math.round((s.correct / answered) * 100),
+    maxStreak: s.maxStreak,
+  };
 }
 
 /**
- * Logika satu permainan, tanpa DOM: skor, combo, level, timer, nyawa.
- * UI memanggil nextQuestion() → answer() / tick() dan menganimasikan hasilnya.
+ * Aturan skor satu jawaban, murni dan deterministik. Dipakai server (resmi) dan klien (tampilan instan),
+ * jadi keduanya selalu menghasilkan angka yang sama. Salah = combo kembali ke 0, tanpa penalti waktu/poin.
+ */
+export function applyAnswer(stats: PlayerStats, question: Question, picked: Side, difficulty: Difficulty): { stats: PlayerStats; result: AnswerResult } {
+  const correct = picked === question.heavier;
+  const s = { ...stats };
+  let points = 0;
+  let multiplier = 1;
+  if (correct) {
+    s.correct++;
+    s.streak++;
+    s.maxStreak = Math.max(s.maxStreak, s.streak);
+    multiplier = comboMultiplier(s.streak);
+    points = pointsFor(s.streak, difficulty);
+    s.score += points;
+  } else {
+    s.wrong++;
+    s.streak = 0;
+  }
+  const no = s.next;
+  s.next++;
+  return { stats: s, result: { question, no, picked, correct, points, streak: s.streak, multiplier } };
+}
+
+/**
+ * Logika permainan satu siswa, tanpa DOM: soal dari urutan ruangan, skor, combo. Timer TIDAK di sini (milik ruangan).
+ * UI memanggil nextQuestion() → beginAnswer() → answer() dan menganimasikan hasilnya.
  */
 export class GameEngine {
-  score = 0;
-  streak = 0;
-  maxStreak = 0;
-  correct = 0;
-  wrong = 0;
-  lives: number;
-  timeLeft: number;
+  stats: PlayerStats;
   question: Question | null = null;
   over = false;
-  paused = false;
-  reason: EndReason | null = null;
 
   private awaiting = false;
-  private pace: Pace = INITIAL_PACE;
 
   constructor(
-    readonly settings: GameSettings,
-    private readonly rng: Rng = Math.random,
+    readonly difficulty: Difficulty,
+    private readonly sequence: QuestionSequence,
+    initial: PlayerStats = EMPTY_STATS,
   ) {
-    const cfg = DIFFICULTY_CONFIG[settings.difficulty];
-    this.lives = cfg.lives;
-    this.timeLeft = TIME_ATTACK.startSeconds;
+    this.stats = { ...initial };
   }
 
-  get level(): number {
-    return Math.min(Math.floor(this.correct / LEVEL_EVERY), DIFFICULTY_CONFIG[this.settings.difficulty].levelMax);
+  get score(): number {
+    return this.stats.score;
+  }
+
+  get streak(): number {
+    return this.stats.streak;
   }
 
   get multiplier(): number {
-    return comboMultiplier(this.streak);
+    return comboMultiplier(this.stats.streak);
   }
 
   get isAwaitingAnswer(): boolean {
-    return this.awaiting && !this.over && !this.paused;
-  }
-
-  get maxLives(): number {
-    return DIFFICULTY_CONFIG[this.settings.difficulty].lives;
+    return this.awaiting && !this.over;
   }
 
   /**
-   * Membuat soal berikutnya. Dengan `openNow = false`, jawaban (dan timer) baru dibuka lewat
-   * beginAnswer() setelah animasi masuk selesai, supaya pemain tidak kehilangan waktu.
+   * Menampilkan soal bernomor stats.next. Dengan `openNow = false`, jawaban baru dibuka lewat beginAnswer()
+   * setelah animasi masuk selesai.
    */
   nextQuestion(openNow = true): Question {
-    const q = generateQuestion({
-      types: this.settings.types,
-      difficulty: this.settings.difficulty,
-      level: this.level,
-      rng: this.rng,
-      previous: this.question,
-      pace: this.pace,
-    });
-    this.pace = nextPace(this.pace, q.heavier);
+    const q = this.sequence.at(this.stats.next);
     this.question = q;
     this.awaiting = openNow;
     return q;
   }
 
-  /** Mulai menerima jawaban untuk soal yang sudah dibuat. */
+  /** Mulai menerima jawaban untuk soal yang sudah ditampilkan. */
   beginAnswer(): void {
     if (this.question && !this.over) this.awaiting = true;
   }
 
-  /** Mengevaluasi jawaban. Mengembalikan null bila tidak sedang menunggu jawaban (mis. dijeda). */
+  /** Mengevaluasi jawaban. Mengembalikan null bila tidak sedang menunggu jawaban. */
   answer(side: Side): AnswerResult | null {
     if (!this.isAwaitingAnswer || !this.question) return null;
     this.awaiting = false;
-    const cfg = DIFFICULTY_CONFIG[this.settings.difficulty];
-    const q = this.question;
-    const correct = side === q.heavier;
-    let points = 0;
-    let timeDelta = 0;
-    let streakBonus = false;
-    let multiplier = 1;
-
-    if (correct) {
-      this.correct++;
-      this.streak++;
-      this.maxStreak = Math.max(this.maxStreak, this.streak);
-      multiplier = comboMultiplier(this.streak);
-      points = pointsFor(this.streak, this.settings.difficulty);
-      this.score += points;
-      if (this.settings.mode === 'time' && this.streak % TIME_ATTACK.streakBonusEvery === 0) {
-        timeDelta = TIME_ATTACK.streakBonusSeconds;
-        this.timeLeft += timeDelta;
-        streakBonus = true;
-      }
-    } else {
-      this.wrong++;
-      this.streak = 0;
-      if (this.settings.mode === 'time') {
-        timeDelta = -Math.min(cfg.timePenalty, this.timeLeft);
-        this.timeLeft = Math.max(0, this.timeLeft - cfg.timePenalty);
-        if (this.timeLeft <= 0) this.end('time');
-      } else {
-        this.lives = Math.max(0, this.lives - 1);
-        if (this.lives <= 0) this.end('lives');
-      }
-    }
-
-    return {
-      question: q,
-      picked: side,
-      correct,
-      points,
-      streak: this.streak,
-      multiplier,
-      timeDelta,
-      streakBonus,
-      livesLeft: this.lives,
-      gameOver: this.over,
-      reason: this.reason,
-    };
+    const { stats, result } = applyAnswer(this.stats, this.question, side, this.difficulty);
+    this.stats = stats;
+    return result;
   }
 
-  /**
-   * Memajukan timer Time Attack. Hanya berjalan saat menunggu jawaban (tidak saat animasi hasil)
-   * dan tidak saat dijeda. Mengembalikan true bila waktu baru saja habis.
-   */
-  tick(dtSeconds: number): boolean {
-    if (this.settings.mode !== 'time' || !this.isAwaitingAnswer) return false;
-    this.timeLeft = Math.max(0, this.timeLeft - dtSeconds);
-    if (this.timeLeft <= 0) {
-      this.awaiting = false;
-      this.end('time');
-      return true;
-    }
-    return false;
+  /** Menyamakan statistik dengan versi resmi dari server (skor yang tampil selalu milik server). */
+  sync(official: PlayerStats): void {
+    this.stats = { ...official };
   }
 
-  /** Mengakhiri permainan secara paksa (mis. keluar ke menu). */
-  end(reason: EndReason): void {
-    if (this.over) return;
+  end(): void {
     this.over = true;
     this.awaiting = false;
-    this.reason = reason;
   }
 
   summary(): RunSummary {
-    const answered = this.correct + this.wrong; // satu-satunya sumber hitungan: dipakai akurasi DAN panel akhir
-    return {
-      score: this.score,
-      correct: this.correct,
-      wrong: this.wrong,
-      answered,
-      accuracy: answered === 0 ? 0 : Math.round((this.correct / answered) * 100),
-      maxStreak: this.maxStreak,
-      reason: this.reason ?? 'quit',
-    };
+    return summarize(this.stats);
   }
 }

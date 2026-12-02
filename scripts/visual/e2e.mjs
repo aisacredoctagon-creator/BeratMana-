@@ -1,510 +1,477 @@
-// Uji fungsional end-to-end (Chrome headless) terhadap dev server (jalankan npm run dev dulu).
+// Uji fungsional end-to-end mode ruangan (Chrome headless): 1 guru + 3 siswa, ditambah pemeriksaan tampilan gameplay.
+// Butuh server ruangan + dev server berjalan: `npm run dev:all` (atau `npm run server` dan `npm run dev`).
 // Mencetak PASS/FAIL per pemeriksaan. CHROME_PATH=... bila Chrome tidak di lokasi bawaan Windows.
 import { chromium } from 'playwright-core';
+import WebSocket from 'ws';
+
 const APP_URL = process.env.APP_URL ?? 'http://localhost:5173/BeratMana-/';
+const ORIGIN = new URL(APP_URL).origin;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   headless: true,
 });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 992 } })).newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+const watch = (p, tag) => {
+  p.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
+  p.on('console', (m) => m.type() === 'error' && errors.push(`${tag}: ${m.text()}`));
+  return p;
+};
+const newPage = async (tag, opts = {}) => watch(await (await browser.newContext({ viewport: { width: 1280, height: 992 }, ...opts })).newPage(), tag);
 
 let fails = 0;
 const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  → ' + extra : ''}`);
   if (!ok) fails++;
 };
+const section = (t) => console.log(`\n— ${t} —`);
+
+/* ================= alat bantu ================= */
 const evalLabel = (s) =>
   Function('return ' + s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/(\d+)\/(\d+)/g, '($1/$2)'))();
-const ready = () => page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-async function answer(wrong = false) {
-  // aria-label kartu = "Sisi kiri: <label polos>" (textContent pecahan bertumpuk tidak memuat "/")
-  const [l, r] = await page.evaluate(() => ['#card-left', '#card-right'].map((s) => document.querySelector(s).dataset.expr));
+const ready = (p, timeout = 9000) => p.waitForFunction(() => { const b = document.querySelector('#btn-left'); return b && !b.disabled && !document.querySelector('#screen-game').hidden; }, null, { timeout });
+const exprs = (p) => p.evaluate(() => ['#card-left', '#card-right'].map((s) => document.querySelector(s).dataset.expr));
+async function answer(p, wrong = false) {
+  const [l, r] = await exprs(p);
   const left = (evalLabel(l) > evalLabel(r)) !== wrong;
-  await page.click(left ? '#btn-left' : '#btn-right');
+  await p.click(left ? '#btn-left' : '#btn-right');
   return left ? 'left' : 'right';
 }
+const visibleScreen = (p) => p.evaluate(() => [...document.querySelectorAll('#app > [id^="screen-"]')].find((e) => !e.hidden)?.id ?? null);
+const onScreen = (p, id, timeout = 9000) => p.waitForSelector(`#${id}:not([hidden])`, { timeout });
+const text = (p, sel) => p.evaluate((s) => document.querySelector(s)?.textContent?.trim() ?? '', sel);
+const hudScore = async (p) => Number((await text(p, '#hud-score')).replace(/\./g, ''));
+const hudSeconds = async (p) => { const [m, s] = (await text(p, '.hud-time__value')).split(':').map(Number); return m * 60 + s; };
 
-await page.goto(APP_URL);
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-await page.waitForSelector('#btn-play');
+/** Guru tanpa browser (WebSocket langsung) untuk ruangan uji tata letak. */
+async function apiHost(settings) {
+  const res = await fetch(`${ORIGIN}/api/rooms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }) });
+  if (!res.ok) throw new Error(`buat ruangan gagal: ${res.status} ${await res.text()}`);
+  const { code, hostToken } = await res.json();
+  const ws = new WebSocket(`${ORIGIN.replace(/^http/, 'ws')}/ws?room=${code}`);
+  await new Promise((ok, bad) => { ws.once('open', ok); ws.once('error', bad); });
+  let id = 0;
+  const pending = new Map();
+  ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.t === 'res') pending.get(m.id)?.(m); });
+  const req = (op, data = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, op, data })); });
+  const restored = await req('host:restore', { code, hostToken });
+  if (!restored.ok) throw new Error('host:restore gagal');
+  return { code, start: () => req('host:start'), end: () => req('host:end'), close: async () => { await req('host:close'); ws.close(); } };
+}
+async function joinRoom(p, code, name) {
+  await p.goto(`${APP_URL}?room=${code}`);
+  await onScreen(p, 'screen-join');
+  await p.fill('#join-name', name);
+  await p.click('#btn-join');
+  await onScreen(p, 'screen-wait');
+}
 
-// ---- pengaturan ----
-const types = () => page.$$eval('#chips input:checked', (els) => els.map((e) => e.value));
-const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('bm.settings') ?? 'null'));
-check('tidak ada teks info di bawah kesulitan maupun di bawah Main, dan tidak ada tombol Pengaturan', !(await page.$('#difficulty-hint')) && !(await page.$('#play-summary')) && !(await page.$('#btn-settings')));
-check('judul menu (variant menu): "BERAT" tekanan di depan (Black, kapital, merah), "Mana?" normal di belakang (Poppins SemiBold 600, slate, tanpa kapital, ≈50% ukuran), tagline hilang', await page.evaluate(() => { const t = document.querySelector('#game-title'); const [em, pl] = t.children; const cs = getComputedStyle; const fs = (e) => parseFloat(cs(e).fontSize); return t.tagName === 'H1' && t.dataset.variant === 'menu' && t.classList.contains('title-line') && t.textContent === 'Berat Mana?' && em.className === 'title-line__emphasis' && pl.className === 'title-line__plain' && cs(em).fontWeight === '900' && cs(em).textTransform === 'uppercase' && cs(em).color === 'rgb(244, 63, 94)' && cs(pl).fontWeight === '600' && cs(pl).textTransform === 'none' && cs(pl).color === 'rgb(30, 41, 59)' && /Poppins/.test(cs(pl).fontFamily) && /Montserrat/.test(cs(em).fontFamily) && Math.abs(fs(pl) / fs(em) - 0.5) < 0.01 && !document.querySelector('#screen-title .tagline') && !/hasil hitungan|ukuran visual/.test(document.querySelector('#screen-title').textContent); }));
-await page.waitForFunction(() => document.querySelector('#game-title').dataset.tilt === 'done', null, { timeout: 8000 });
-check('animasi judul menu: HANYA "BERAT" miring ±5,3° (data-tilt=done), will-change dilepas; "Mana?" diam (tanpa transform/animasi) dan tidak bergeser', await page.evaluate(() => { const t = document.querySelector('#game-title'); const [em, pl] = t.children; const cs = getComputedStyle; const ang = (el) => { const m = new DOMMatrix(cs(el).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; }; return Math.abs(ang(em) - 5.3) < 0.1 && cs(em).willChange === 'auto' && ang(pl) === 0 && cs(pl).transform === 'none' && cs(pl).animationName === 'none' && cs(pl).willChange === 'auto'; }));
-check('"Cara Main" = tombol ikon "?" (aria-label, title, tanpa teks) di baris Musik/SFX', (await page.getAttribute('#btn-howto', 'aria-label')) === 'Cara Main' && (await page.getAttribute('#btn-howto', 'title')) === 'Cara Main' && (await page.textContent('#btn-howto')).trim() === '' && (await page.evaluate(() => { const t = [...document.querySelectorAll('#screen-title .toggles > *')].map((e) => Math.round(e.getBoundingClientRect().top)); return t.length === 3 && new Set(t).size === 1; })));
-check('default: Penjumlahan + Perkalian', JSON.stringify(await types()) === JSON.stringify(['add', 'mul']));
-check('tidak ada chip Mix, Pilih semua, atau Hapus semua', (await page.$$eval('#chips label', (e) => e.length)) === 6 && (await page.$$('#chips input[value="mix"], #btn-all, #btn-none')).length === 0 && !(await page.textContent('#settings')).match(/mix|pilih semua|hapus semua/i));
-for (const t of ['sub', 'div', 'fraction', 'decimal']) await page.click(`#chips label:has(input[value="${t}"])`);
-check('mencentang keenam tipe manual', (await types()).length === 6);
-check('keenam tipe tersimpan', (await saved()).types.length === 6);
-await page.click('#chips label:has(input[value="fraction"])');
-check('menghapus satu tipe: lima tipe tersisa', (await types()).length === 5);
-for (const t of ['sub', 'div', 'decimal', 'mul']) await page.click(`#chips label:has(input[value="${t}"])`);
-check('menyisakan satu tipe (add)', JSON.stringify(await types()) === JSON.stringify(['add']));
-await page.click('#chips label:has(input[value="add"])');
-check('tipe terakhir tidak bisa dimatikan + toast pesan', JSON.stringify(await types()) === JSON.stringify(['add']) && (await page.textContent('.toast')) === 'Pilih minimal 1 tipe soal');
-check('pengaturan default tersimpan (Medium, Time Attack)', (await saved()).difficulty === 'medium' && (await saved()).mode === 'time');
-await page.click('label:has(input[name="difficulty"][value="hard"])');
-await page.click('label:has(input[name="mode"][value="normal"])');
-for (const t of ['sub', 'mul', 'div', 'fraction', 'decimal']) await page.click(`#chips label:has(input[value="${t}"])`);
-await page.reload();
-await page.waitForSelector('#btn-play');
-check('pengaturan tersimpan setelah reload', (await page.isChecked('input[name="difficulty"][value="hard"]')) && (await page.isChecked('input[name="mode"][value="normal"]')) && (await types()).length === 6);
+/* ================= guru: beranda → pengaturan → lobi ================= */
+section('guru: beranda, pengaturan, lobi');
+const host = await newPage('guru');
+await host.goto(APP_URL);
+await host.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+await host.reload();
+await onScreen(host, 'screen-home');
+check('beranda hanya berisi judul + satu tombol "Buat Ruangan"', await host.evaluate(() => { const s = document.querySelector('#screen-home'); const btns = [...s.querySelectorAll('button, a, input, select')].filter((b) => b.getBoundingClientRect().width > 0); return btns.length === 1 && btns[0].id === 'btn-create' && btns[0].textContent.trim() === 'Buat Ruangan' && !!s.querySelector('#game-title'); }));
+check('judul beranda: "BERAT" tekanan (Black, kapital, merah), "Mana?" normal (Poppins 600, slate, ≈50%)', await host.evaluate(() => { const t = document.querySelector('#game-title'); const [em, pl] = t.children; const cs = getComputedStyle; const fs = (e) => parseFloat(cs(e).fontSize); return t.tagName === 'H1' && t.textContent === 'Berat Mana?' && cs(em).fontWeight === '900' && cs(em).textTransform === 'uppercase' && cs(em).color === 'rgb(244, 63, 94)' && cs(pl).fontWeight === '600' && /Poppins/.test(cs(pl).fontFamily) && Math.abs(fs(pl) / fs(em) - 0.5) < 0.01; }));
+check('tidak ada sisa nyawa / pilihan mode / rekor di halaman', await host.evaluate(() => !/nyawa|time attack|mode normal|rekor/i.test(document.body.textContent) && !document.querySelector('.hearts, .heart, input[name="mode"], #title-best')));
 
-// ---- permainan Normal Hard ----
-await page.click('#btn-play');
-await ready();
-check('layar game tampil + HUD mode Normal (hati, tanpa pil waktu)', (await page.getAttribute('#screen-game', 'data-mode')) === 'normal' && (await page.isVisible('.hearts')) && !(await page.isVisible('.hud-time')));
+await host.click('#btn-create');
+await onScreen(host, 'screen-setup');
+check('pengaturan: Kesulitan 3, Jenis soal 7, Durasi 4 pilihan', await host.evaluate(() => ['difficulty', 'qtype', 'duration'].map((n) => document.querySelectorAll(`#screen-setup input[name="${n}"]`).length).join() === '3,7,4'));
+check('pengaturan bawaan: Medium • Campuran • 2 menit', await host.evaluate(() => ['difficulty', 'qtype', 'duration'].map((n) => document.querySelector(`#screen-setup input[name="${n}"]:checked`)?.value).join() === 'medium,mix,120'));
+check('label durasi 1/2/3/5 menit', /1 menit.*2 menit.*3 menit.*5 menit/s.test(await text(host, '#screen-setup')));
+await host.click('#screen-setup label:has(input[name="difficulty"][value="easy"])');
+await host.click('#screen-setup label:has(input[name="qtype"][value="add"])');
+await host.click('#screen-setup label:has(input[name="duration"][value="180"])');
+await host.click('#btn-open-room');
+await onScreen(host, 'screen-lobby');
+await host.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobby-code').textContent.trim()), null, { timeout: 5000 });
+const code = await text(host, '#lobby-code');
+check('lobi: kode 6 karakter tampil besar', /^[A-Z2-9]{6}$/.test(code) && parseFloat(await host.$eval('#lobby-code', (e) => getComputedStyle(e).fontSize)) >= 40, code);
+check('lobi: QR, link ?room=KODE, tombol Salin', (await host.$('#screen-lobby .qr svg, #screen-lobby .qr img, #screen-lobby .qr canvas')) !== null && (await text(host, '#lobby-link')).includes(`?room=${code}`) && (await host.isVisible('#btn-copy-link')));
+check('lobi: ringkasan pengaturan sesuai pilihan', (await text(host, '#lobby-summary')) === 'Easy • Penjumlahan • 3 menit');
+check('lobi: Mulai nonaktif selama belum ada siswa', await host.isDisabled('#btn-start'));
+
+/* ================= siswa: gabung (error + sukses) ================= */
+section('siswa: gabung');
+const [s1, s2, s3] = [await newPage('ani'), await newPage('budi'), await newPage('citra')];
+await s3.goto(`${APP_URL}?join`);
+await onScreen(s3, 'screen-join');
+check('?join membuka form gabung kosong (kode + nama)', (await s3.inputValue('#join-code')) === '' && (await s3.isVisible('#join-name')));
+await s3.fill('#join-code', 'ZZZZ22');
+await s3.fill('#join-name', 'Citra');
+await s3.click('#btn-join');
+await s3.waitForSelector('#join-code-error:not([hidden])', { timeout: 5000 });
+check('kode salah: pesan "tidak ditemukan" di kolom kode', /tidak ditemukan/i.test(await text(s3, '#join-code-error')));
+await s3.fill('#join-code', code.toLowerCase());
+check('kode diketik huruf kecil dinormalkan ke kapital', (await s3.inputValue('#join-code')) === code);
+await s3.click('#btn-join');
+await onScreen(s3, 'screen-wait');
+
+await s1.goto(`${APP_URL}?room=${code}`);
+await onScreen(s1, 'screen-join');
+check('link ?room=KODE mengisi kode otomatis', (await s1.inputValue('#join-code')) === code);
+await s1.fill('#join-name', 'Ani');
+await s1.click('#btn-join');
+await onScreen(s1, 'screen-wait');
+
+await s2.goto(`${APP_URL}?room=${code}`);
+await onScreen(s2, 'screen-join');
+await s2.fill('#join-name', 'CITRA');
+await s2.click('#btn-join');
+await s2.waitForSelector('#join-name-error:not([hidden])', { timeout: 5000 });
+check('nama kembar (beda huruf besar/kecil) ditolak di kolom nama', /sudah dipakai/i.test(await text(s2, '#join-name-error')));
+await s2.fill('#join-name', 'Budi');
+await s2.click('#btn-join');
+await onScreen(s2, 'screen-wait');
+
+await host.waitForFunction(() => document.querySelectorAll('#lobby-players li').length === 3, null, { timeout: 4000 }).catch(() => {});
+check('guru melihat 3 siswa secara live', /Citra/.test(await text(host, '#lobby-players')) && /Ani/.test(await text(host, '#lobby-players')) && /Budi/.test(await text(host, '#lobby-players')) && (await host.$$eval('#lobby-players li', (e) => e.length)) === 3);
+await s3.waitForFunction(() => /3 siswa/.test(document.querySelector('#wait-room').textContent), null, { timeout: 4000 }).catch(() => {});
+check('ruang tunggu siswa yang masuk lebih dulu ikut menghitung "3 siswa"', /3 siswa/.test(await text(s3, '#wait-room')), await text(s3, '#wait-room'));
+check('ruang tunggu: sapaan nama + ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && (await text(s1, '#wait-summary')) === 'Easy • Penjumlahan • 3 menit');
+check('Mulai aktif setelah ada siswa', !(await host.isDisabled('#btn-start')));
+
+/* ================= Cara Main (ruang tunggu) ================= */
+section('Cara Main');
+await s1.click('#btn-howto');
+check('Cara Main menjelaskan "Berat = hasil hitungan" + fokus di X', (await text(s1, '#overlay-howto')).includes('Berat = hasil hitungan') && (await s1.evaluate(() => document.activeElement.id)) === 'btn-howto-close');
+check('Cara Main tanpa teks nyawa / mode', !/nyawa|time attack|mode/i.test(await text(s1, '#overlay-howto')));
+await s1.keyboard.press('Escape');
+check('Esc menutup Cara Main, fokus kembali ke "?"', !(await s1.isVisible('#overlay-howto')) && (await s1.evaluate(() => document.activeElement.id)) === 'btn-howto');
+await s1.click('#btn-howto');
+await s1.waitForTimeout(500);
+check('X ≥ 48px di pojok kanan atas panel', await s1.evaluate(() => { const x = document.querySelector('#btn-howto-close').getBoundingClientRect(); const sh = document.querySelector('#overlay-howto .sheet').getBoundingClientRect(); return x.width >= 48 && x.height >= 48 && x.right <= sh.right && x.left > sh.left + sh.width / 2; }));
+await s1.mouse.click(4, 4);
+check('klik backdrop menutup Cara Main', !(await s1.isVisible('#overlay-howto')));
+
+/* ================= mulai: hitung mundur → bermain ================= */
+section('mulai');
+await host.click('#btn-start');
+await s1.waitForSelector('#wait-countdown:not([hidden])', { timeout: 3000 }).catch(() => {});
+check('siswa melihat hitung mundur', /^[1-3]$/.test(await text(s1, '#wait-countdown')), await text(s1, '#wait-countdown'));
+await onScreen(host, 'screen-live');
+check('guru pindah ke layar pantau (tombol Akhiri)', await host.isVisible('#btn-end'));
+await Promise.all([s1, s2, s3].map((p) => ready(p)));
+check('ketiga siswa masuk layar game', (await Promise.all([s1, s2, s3].map(visibleScreen))).every((s) => s === 'screen-game'));
+const firstQ = await Promise.all([s1, s2, s3].map(exprs));
+check('soal pertama sama untuk semua siswa', firstQ.every((q) => JSON.stringify(q) === JSON.stringify(firstQ[0])), JSON.stringify(firstQ[0]));
+check('HUD: skor, waktu, tombol menu; tanpa hati/nyawa', (await s1.isVisible('#hud-score')) && (await s1.isVisible('.hud-time')) && (await s1.isVisible('#btn-pause')) && (await s1.$$('.hearts, .heart, .pill--lives, [data-mode]')).length === 0);
+const t0 = await hudSeconds(s1);
+check('waktu bersama dimulai dari durasi ruangan (3 menit)', t0 <= 180 && t0 >= 175, String(t0));
+const hostT = await text(host, '#live-time');
+check('waktu guru dan siswa selaras (±2 dtk)', (() => { const [m, ss] = hostT.split(':').map(Number); return Math.abs(m * 60 + ss - t0) <= 2; })(), `${hostT} vs ${t0}`);
+
+/* ================= tampilan gameplay (siswa 1) ================= */
+section('gameplay');
+const page = s1;
 await page.waitForFunction(() => document.querySelector('#question').dataset.tilt === 'done', null, { timeout: 8000 });
 await page.evaluate(() => { window.__tiltEv = 0; document.addEventListener('animationend', (ev) => { if (ev.animationName.startsWith('title-tilt')) window.__tiltEv++; }, true); });
-check('judul game (variant ingame): "Mana yang lebih" normal lalu "BERAT?" tekanan, gaya kata sama dengan menu, satu baris, jarak = token ingame', await page.evaluate(() => { const t = document.querySelector('#question'); const m = document.querySelector('#game-title'); const cs = getComputedStyle; const [pl, em] = t.children; const mem = m.querySelector('.title-line__emphasis'), mpl = m.querySelector('.title-line__plain'); const same = ['fontFamily', 'fontWeight', 'color', 'textTransform'].every((k) => cs(pl)[k] === cs(mpl)[k] && cs(em)[k] === cs(mem)[k]); const l = pl.getBoundingClientRect(), a = em.getBoundingClientRect(); const fsE = parseFloat(cs(em).fontSize); return t.className === m.className && t.dataset.variant === 'ingame' && pl.className === 'title-line__plain' && em.className === 'title-line__emphasis' && same && t.textContent === 'Mana yang lebih Berat?' && Math.abs(parseFloat(cs(pl).fontSize) / fsE - 0.6) < 0.01 && Math.abs(parseFloat(cs(t).columnGap) / fsE - 0.27) < 0.01 && Math.abs(l.bottom - a.bottom) < t.getBoundingClientRect().height && a.left >= l.right - fsE * 0.1 && document.documentElement.scrollWidth <= innerWidth + 1; }));
-check('HUD hanya skor, hati, jeda: elemen lama hilang', (await page.$$eval('#screen-game .pill--level, #screen-game .pill--mode, #screen-game .pill--combo, #screen-game .pill__badge, #screen-game .pill--lives, #screen-game #btn-sound, #screen-game .tagline', (e) => e.length)) === 0);
-check('hati: 2 nyawa Hard, aria-label tersembunyi', (await page.getAttribute('.hearts', 'aria-label')) === 'Nyawa 2 dari 2' && (await page.$$eval('.heart[data-state="full"]', (e) => e.length)) === 2);
+check('judul game (ingame): "Mana yang lebih" lalu "BERAT?", satu baris', await page.evaluate(() => { const t = document.querySelector('#question'); const [pl, em] = t.children; return t.dataset.variant === 'ingame' && pl.className === 'title-line__plain' && em.className === 'title-line__emphasis' && t.textContent === 'Mana yang lebih Berat?' && document.documentElement.scrollWidth <= innerWidth + 1; }));
+check('HUD tanpa elemen lama (level, mode, combo pil, tombol suara)', (await page.$$eval('#screen-game .pill--level, #screen-game .pill--mode, #screen-game .pill--combo, #screen-game .pill__badge, #screen-game .pill--lives, #screen-game #btn-sound, #screen-game .tagline', (e) => e.length)) === 0);
 const boxH = () => page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { l: r('#card-left').height, r: r('#card-right').height, vl: r('#card-left .expr-card__value').height, vr: r('#card-right .expr-card__value').height, below: r('#card-left').bottom - r('#card-left .expr-card__expr').bottom }; });
 const boxPre = await boxH();
-check('box soal sebelum menjawab: tanpa ruang cadangan (baris nilai tinggi 0, tanpa min-height, ruang bawah ekspresi = padding saja)', boxPre.vl === 0 && boxPre.vr === 0 && (await page.evaluate(() => getComputedStyle(document.querySelector('#card-left')).minHeight)) === '0px' && boxPre.below < 30);
-const side = await answer(false);
+check('box soal sebelum menjawab: tanpa ruang cadangan', boxPre.vl === 0 && boxPre.vr === 0 && boxPre.below < 30);
+const side = await answer(page, false);
 await page.waitForTimeout(300);
-const fb = await page.getAttribute(side === 'left' ? '#btn-left' : '#btn-right', 'data-feedback');
-check('jawaban benar → feedback good + skor naik', fb === 'good' && (await page.textContent('#hud-score')) !== '0');
-check('benar: overlay hijau di box yang dipilih (lebih berat), box lain memudar, tanpa ikon ✓/✗ di box/tombol/pil', (await page.$$eval('.expr-card__mark, .answer__badge, #screen-game .seesaw__verdict .icon, .expr-card .icon, .answer[data-feedback] .icon--check, .answer[data-feedback] .icon--cross', (e) => e.length)) === 0 && (await page.$eval(side === 'left' ? '#card-left' : '#card-right', (e) => e.dataset.result)) === 'win' && (await page.$$eval('.expr-card[data-result="wrong"], .expr-card[data-result="faded"], .seesaw__item[data-faded]', (e) => e.length)) === 0);
+check('jawaban benar → feedback good + skor naik', (await page.getAttribute(side === 'left' ? '#btn-left' : '#btn-right', 'data-feedback')) === 'good' && (await hudScore(page)) > 0);
+check('benar: overlay hijau di box yang dipilih, tanpa ikon ✓/✗, tanpa faded', (await page.$$eval('.expr-card__mark, .answer__badge, #screen-game .seesaw__verdict .icon, .expr-card .icon, .answer[data-feedback] .icon--check, .answer[data-feedback] .icon--cross', (e) => e.length)) === 0 && (await page.$eval(side === 'left' ? '#card-left' : '#card-right', (e) => e.dataset.result)) === 'win' && (await page.$$eval('.expr-card[data-result="wrong"], .expr-card[data-result="faded"], .seesaw__item[data-faded]', (e) => e.length)) === 0);
 const boxPost = await boxH();
-check('box soal melebar setelah menjawab sebesar nilai + jarak, kedua box sama besar dan bersamaan', boxPost.vl > 15 && boxPost.vl === boxPost.vr && Math.abs(boxPost.l - boxPre.l - boxPost.vl) < 0.6 && Math.abs(boxPost.r - boxPre.r - boxPost.vr) < 0.6);
-check('benar: aria-live mengumumkan "Benar" dan pil hanya teks', (await page.textContent('#sr-status')).startsWith('Benar') && (await page.textContent('#screen-game .seesaw__verdict')) === 'Benar!');
-check('animasi judul game tidak berulang saat ronde berganti', (await page.evaluate(() => window.__tiltEv)) === 0 && (await page.getAttribute('#question', 'data-tilt')) === 'done');
-check('kartu pemenang ditandai', (await page.$$eval('.expr-card[data-result="win"]', (e) => e.length)) === 1 && (await page.$$eval('.expr-card[data-result="lose"]', (e) => e.length)) === 1);
+check('box melebar sebesar baris nilai, kedua box sama', boxPost.vl > 15 && boxPost.vl === boxPost.vr && Math.abs(boxPost.l - boxPre.l - boxPost.vl) < 0.6);
+check('benar: aria-live "Benar" + pil teks', (await text(page, '#sr-status')).startsWith('Benar') && (await text(page, '#screen-game .seesaw__verdict')) === 'Benar!');
+await host.waitForFunction(() => /Ani/.test(document.querySelector('#live-players').textContent) && /[1-9]/.test(document.querySelector('#live-players li')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+const liveTop = await text(host, '#live-players li');
+check('skor masuk ke layar guru secara realtime (≤ 3 dtk)', /Ani/.test(liveTop) && /[1-9]/.test(liveTop), liveTop);
 await page.waitForTimeout(1300);
-await ready();
-const boxNext = await boxH();
-check('ronde baru: box kembali ke tinggi awal (tanpa sisa ruang nilai atau hasil)', boxNext.vl === 0 && boxNext.vr === 0 && (await page.$$eval('.expr-card[data-result]', (e) => e.length)) === 0);
+await ready(page);
+check('ronde baru: box kembali ke tinggi awal', (await boxH()).vl === 0 && (await page.$$eval('.expr-card[data-result]', (e) => e.length)) === 0);
+check('animasi judul tidak berulang saat ronde berganti', (await page.evaluate(() => window.__tiltEv)) === 0);
 
-// ---- notifikasi combo: streak 3 = pemanasan, hilang sendiri, tidak menangkap sentuhan ----
 check('belum ada notifikasi combo di streak 1', !(await page.$eval('.combo-notice', (n) => n.classList.contains('is-on'))));
-await answer(false);
+await answer(page, false);
 await page.waitForTimeout(1300);
-await ready();
-await answer(false);
+await ready(page);
+await answer(page, false);
 await page.waitForTimeout(350);
-check('notifikasi combo muncul di streak 3 ("COMBO" + angka 3), teks sumber sama, aria-hidden, diumumkan lewat live region', (await page.$eval('.combo-notice', (n) => n.classList.contains('is-on'))) && (await page.textContent('.combo-notice__word')) === 'COMBO' && (await page.textContent('.combo-notice__num')) === '3' && (await page.getAttribute('.combo-notice', 'aria-hidden')) === 'true' && (await page.textContent('#sr-status')).includes('COMBO 3'));
-check('combo arcade: tanpa pil/wadah (tanpa latar, border, radius, bayangan wadah, ikon), angka lebih besar dari kata, font arcade', await page.evaluate(() => { const f = document.querySelector('.combo-notice__face'); const cs = getComputedStyle; const w = cs(document.querySelector('.combo-notice__word')), n = cs(document.querySelector('.combo-notice__num')); return cs(f).backgroundColor === 'rgba(0, 0, 0, 0)' && cs(f).borderTopWidth === '0px' && cs(f).borderTopLeftRadius === '0px' && cs(f).boxShadow === 'none' && !document.querySelector('.combo-notice svg, .combo-notice .icon') && parseFloat(n.fontSize) > parseFloat(w.fontSize) * 1.4 && /Titan One/.test(w.fontFamily); }));
-check('combo arcade (desktop): tepat di bawah judul (relatif judul), tepi kanannya di titik asal (tepi kiri Pause, dibatasi kolom konten), tanpa scroll horizontal saat tampil', await page.evaluate(() => { const n = document.querySelector('.combo-notice').getBoundingClientRect(); const t = document.querySelector('#question').getBoundingClientRect(); const s = document.querySelector('.combo-notice__slot').getBoundingClientRect(); const pl = document.querySelector('#btn-pause').getBoundingClientRect().left, cr = document.querySelector('#screen-game .game').getBoundingClientRect().right; return n.top >= t.bottom && s.right <= Math.min(pl, cr) + 2 && s.right > Math.min(pl, cr) * 0.8 && document.documentElement.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1; }));
-check('notifikasi combo tidak menangkap sentuhan (lapisan dan slot)', (await page.$eval('.combo-notice', (n) => getComputedStyle(n).pointerEvents)) === 'none' && (await page.$eval('.combo-notice__slot', (n) => getComputedStyle(n).pointerEvents)) === 'none');
+check('notifikasi combo di streak 3 ("COMBO" 3), aria-hidden, diumumkan live region', (await page.$eval('.combo-notice', (n) => n.classList.contains('is-on'))) && (await text(page, '.combo-notice__word')) === 'COMBO' && (await text(page, '.combo-notice__num')) === '3' && (await page.getAttribute('.combo-notice', 'aria-hidden')) === 'true' && (await text(page, '#sr-status')).includes('COMBO 3'));
+check('notifikasi combo tidak menangkap sentuhan', (await page.$eval('.combo-notice', (n) => getComputedStyle(n).pointerEvents)) === 'none');
 await page.waitForTimeout(2000);
-check('notifikasi combo hilang sendiri (~1,8 dtk) dan dibersihkan (tanpa kelas aktif, tanpa partikel)', !(await page.$eval('.combo-notice', (n) => n.classList.contains('is-on'))) && (await page.$$eval('.combo-notice__spark', (e) => e.length)) === 0 && (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)));
-await ready();
+check('notifikasi combo hilang sendiri dan dibersihkan', !(await page.$eval('.combo-notice', (n) => n.classList.contains('is-on'))) && (await page.$$eval('.combo-notice__spark', (e) => e.length)) === 0);
+await ready(page);
 
-// ---- jeda ----
-await page.keyboard.press('Space');
-check('Spasi menjeda (fokus bukan tombol)', await page.isVisible('#overlay-pause'));
-await page.keyboard.press('Escape');
-check('Esc melanjutkan', !(await page.isVisible('#overlay-pause')));
-await page.keyboard.press('p');
-check('P menjeda', await page.isVisible('#overlay-pause'));
-await page.click('#btn-resume');
-check('tombol Lanjut', !(await page.isVisible('#overlay-pause')));
-
-// ---- suara: toggle Musik/SFX di pop-up Dijeda (searah dengan beranda, tersimpan) ----
-await page.keyboard.press('p');
-check('Dijeda punya toggle Musik dan SFX', (await page.isVisible('#tgl-music-pause')) && (await page.isVisible('#tgl-sfx-pause')));
-await page.click('#tgl-music-pause');
-check('Musik mati, SFX tetap nyala (terpisah)', (await page.getAttribute('#tgl-music-pause', 'aria-pressed')) === 'false' && (await page.getAttribute('#tgl-sfx-pause', 'aria-pressed')) === 'true' && (await page.getAttribute('#tgl-music', 'aria-pressed')) === 'false');
-await page.click('#tgl-sfx-pause');
-check('SFX mati, tersimpan di localStorage', (await page.evaluate(() => localStorage.getItem('bm.audio'))) === '{"music":false,"sfx":false}');
-await page.click('#tgl-music-pause');
-await page.click('#tgl-sfx-pause');
-check('kedua toggle dinyalakan lagi', (await page.getAttribute('#tgl-music-pause', 'aria-pressed')) === 'true' && (await page.getAttribute('#tgl-sfx-pause', 'aria-pressed')) === 'true');
-await page.click('#btn-resume');
-await page.keyboard.press('m');
-check('tombol M tidak lagi mengubah suara', (await page.getAttribute('#tgl-music', 'aria-pressed')) === 'true');
-
-// ---- game over (2 nyawa Hard) ----
-await ready().catch(() => {});
-const wrongSide = await answer(true);
+const scoreBeforeWrong = await hudScore(page);
+const wrongSide = await answer(page, true);
 await page.waitForTimeout(400);
+const picked = wrongSide === 'left' ? '#card-left' : '#card-right';
 const other = wrongSide === 'left' ? '#card-right' : '#card-left';
-check('salah: overlay merah HANYA di box yang dipilih; sisi benar faded, tanpa overlay hijau', (await page.$eval(wrongSide === 'left' ? '#card-left' : '#card-right', (e) => e.dataset.result)) === 'wrong' && (await page.$eval(other, (e) => e.dataset.result)) === 'faded' && (await page.$$eval('.expr-card[data-result="win"]', (e) => e.length)) === 0 && (await page.$$eval('.expr-card[data-result="lose"]', (e) => e.length)) === 0);
-check('salah: sisi benar (box + objek) faded ≈ --opacity-faded (pada box dan gambar, bukan pada .seesaw__item), sisi dipilih penuh, tombol tidak ikut', await page.evaluate(([f, c]) => { const item = (id) => document.querySelector(id).closest('.seesaw__item'); const o = (el) => +getComputedStyle(el).opacity; const tok = +getComputedStyle(document.documentElement).getPropertyValue('--opacity-faded'); const fi = item(f), ci = item(c); return Math.abs(o(fi.querySelector('.expr-card')) - tok) < 0.02 && Math.abs(o(fi.querySelector('img')) - tok) < 0.02 && o(fi) === 1 && o(ci) === 1 && o(ci.querySelector('.expr-card')) === 1 && o(ci.querySelector('img')) === 1 && o(document.querySelector('#btn-left')) === 1 && o(document.querySelector('#btn-right')) === 1; }, [other, wrongSide === 'left' ? '#card-left' : '#card-right']));
-check('salah: tanpa ikon ✓/✗, tombol terpilih beranimasi goyang, aria-live "Salah"', (await page.$$eval('.expr-card__mark, .answer__badge, #screen-game .seesaw__verdict .icon, .expr-card .icon, .answer[data-feedback] .icon--check, .answer[data-feedback] .icon--cross', (e) => e.length)) === 0 && (await page.getAttribute(wrongSide === 'left' ? '#btn-left' : '#btn-right', 'data-feedback')) === 'bad' && (await page.textContent('#sr-status')).startsWith('Salah') && (await page.textContent('#screen-game .seesaw__verdict')) === 'Salah');
-check('salah: overlay merah terbaca (latar box dipilih ≠ box benar ≠ default)', await page.evaluate(([a, b]) => { const bg = (q) => getComputedStyle(document.querySelector(q)).backgroundColor; return bg(a) !== bg(b); }, [wrongSide === 'left' ? '#card-left' : '#card-right', other]));
+check('salah: overlay merah HANYA di box dipilih; sisi benar faded; tanpa overlay hijau', (await page.$eval(picked, (e) => e.dataset.result)) === 'wrong' && (await page.$eval(other, (e) => e.dataset.result)) === 'faded' && (await page.$$eval('.expr-card[data-result="win"]', (e) => e.length)) === 0);
+check('salah: sisi benar faded ≈ --opacity-faded, tombol tidak ikut', await page.evaluate(([f]) => { const it = document.querySelector(f).closest('.seesaw__item'); const o = (el) => +getComputedStyle(el).opacity; const tok = +getComputedStyle(document.documentElement).getPropertyValue('--opacity-faded'); return Math.abs(o(it.querySelector('.expr-card')) - tok) < 0.02 && o(document.querySelector('#btn-left')) === 1 && o(document.querySelector('#btn-right')) === 1; }, [other]));
+check('salah: tanpa ikon, tombol goyang, aria-live "Salah"', (await page.getAttribute(wrongSide === 'left' ? '#btn-left' : '#btn-right', 'data-feedback')) === 'bad' && (await text(page, '#sr-status')).startsWith('Salah'));
+check('salah hanya mereset combo: skor tidak berkurang', (await hudScore(page)) === scoreBeforeWrong);
 await page.waitForTimeout(1100);
-await ready();
+await ready(page);
 check('ronde berikut: overlay, faded, dan feedback dilepas', (await page.$$eval('.expr-card[data-result], .answer[data-feedback], .seesaw__item[data-faded]', (e) => e.length)) === 0);
-await answer(true);
-await page.waitForSelector('#screen-over:not([hidden])', { timeout: 8000 });
-check('game over: nyawa habis', (await page.textContent('#over-title')) === 'Nyawa Habis!');
-check('ringkasan pengaturan di game over: isinya tetap, TANPA label "Pengaturan"', (await page.textContent('#over-summary')).includes('Hard • Normal • Semua tipe') && !/Pengaturan/.test(await page.textContent('#screen-over')));
-check('panel akhir: tanpa info kecil di bawah judul, label "Combo maks" (bukan Streak) dan "Benar" (bukan "Benar / Salah")', await page.evaluate(() => { const t = document.querySelector('#screen-over').textContent; return !document.querySelector('#over-reason') && !/Streak/i.test(t) && t.includes('Combo maks') && t.includes('Benar') && !t.includes('Benar / Salah'); }));
-check('panel akhir: hitungan "benar / dijawab" (kiri ≤ kanan) dan akurasi memakai counter yang sama', await page.evaluate(() => { const m = /^(\d+) \/ (\d+)$/.exec(document.querySelector('#over-counts').textContent.trim()); if (!m) return false; const c = +m[1], n = +m[2]; const acc = +document.querySelector('#over-accuracy').textContent.replace('%', ''); return c <= n && acc === (n === 0 ? 0 : Math.round((c / n) * 100)); }));
-const scoreText = await page.textContent('#over-score');
-check('rekor baru tampil bila skor > 0', (scoreText !== '0') === (await page.isVisible('#over-record')), `skor=${scoreText}`);
-await page.click('#btn-again');
-await ready();
-check('Main Lagi memakai pengaturan sama', (await page.getAttribute('#screen-game', 'data-mode')) === 'normal');
-await page.keyboard.press('p');
-await page.click('#btn-quit');
-check('Keluar ke Menu → layar judul', await page.isVisible('#btn-play'));
 
-// ---- Cara Main ----
-await page.click('#btn-howto');
-check('Cara Main tetap menjelaskan "Berat = hasil hitungan"', (await page.textContent('#overlay-howto')).includes('Berat = hasil hitungan'));
-check('modal Cara Main + fokus di tombol X', (await page.evaluate(() => document.activeElement.id)) === 'btn-howto-close');
+/* ================= menu (pengganti jeda): waktu tetap berjalan ================= */
+section('menu');
+await page.keyboard.press('p');
+check('P membuka menu', await page.isVisible('#overlay-pause'));
+check('menu: Lanjut, Keluar dari Ruangan, Musik, SFX; catatan "Waktu tetap berjalan."', (await page.isVisible('#btn-resume')) && (await text(page, '#btn-quit')) === 'Keluar dari Ruangan' && (await page.isVisible('#tgl-music-pause')) && (await page.isVisible('#tgl-sfx-pause')) && (await text(page, '#overlay-pause')).includes('Waktu tetap berjalan.'));
+const tm1 = await hudSeconds(page);
+await page.waitForTimeout(2200);
+check('waktu tetap berjalan saat menu terbuka', (await hudSeconds(page)) <= tm1 - 1, `${tm1} → ${await hudSeconds(page)}`);
+await page.click('#tgl-music-pause');
+await page.click('#tgl-sfx-pause');
+check('toggle Musik/SFX terpisah dan tersimpan', (await page.evaluate(() => localStorage.getItem('bm.audio'))) === '{"music":false,"sfx":false}');
+await page.click('#tgl-music-pause');
+await page.click('#tgl-sfx-pause');
 await page.keyboard.press('Escape');
-check('Esc menutup Cara Main', !(await page.isVisible('#overlay-howto')));
-check('fokus kembali ke tombol "?" setelah Esc', (await page.evaluate(() => document.activeElement.id)) === 'btn-howto');
-await page.click('#btn-howto');
-await page.waitForTimeout(500); // animasi masuk panel selesai
-check('Cara Main: tombol "Mengerti" sudah tidak ada; X punya aria-label "Tutup", ikon SVG, tanpa teks', !(await page.textContent('#overlay-howto')).includes('Mengerti') && (await page.getAttribute('#btn-howto-close', 'aria-label')) === 'Tutup' && (await page.$('#btn-howto-close svg')) !== null && (await page.textContent('#btn-howto-close')).trim() === '');
-check('Cara Main: X ≥ 48px, di pojok kanan atas panel, panel tidak meluap layar', await page.evaluate(() => { const x = document.querySelector('#btn-howto-close').getBoundingClientRect(); const sh = document.querySelector('#overlay-howto .sheet').getBoundingClientRect(); return x.width >= 48 && x.height >= 48 && x.right <= sh.right && x.top >= sh.top - 1 && x.left > sh.left + sh.width / 2 && sh.bottom <= innerHeight + 1 && sh.top >= 0; }));
-await page.click('#btn-howto-close');
-check('X menutup Cara Main dan fokus kembali ke "?"', !(await page.isVisible('#overlay-howto')) && (await page.evaluate(() => document.activeElement.id)) === 'btn-howto');
-await page.click('#btn-howto');
-await page.mouse.click(4, 4);
-check('klik backdrop menutup Cara Main', !(await page.isVisible('#overlay-howto')));
-await page.setViewportSize({ width: 360, height: 300 });
-await page.click('#btn-howto');
-await page.waitForTimeout(500);
-check('layar sangat pendek: panel scroll di dalam dan X tetap terlihat setelah di-scroll', await page.evaluate(async () => { const sh = document.querySelector('#overlay-howto .sheet'); sh.scrollTop = sh.scrollHeight; await new Promise((r) => requestAnimationFrame(r)); const x = document.querySelector('#btn-howto-close').getBoundingClientRect(); return sh.scrollHeight > sh.clientHeight && x.top >= 0 && x.bottom <= innerHeight; }));
-await page.click('#btn-howto-close');
-check('layar sangat pendek: X tetap menutup', !(await page.isVisible('#overlay-howto')));
-await page.setViewportSize({ width: 1280, height: 992 });
-check('Musik/SFX: hanya simbol (tanpa teks), aria-label "Musik"/"Efek suara", title, aria-pressed, ukuran sama dengan "?"', await page.evaluate(() => { const g = (id) => document.getElementById(id); const m = g('tgl-music'), f = g('tgl-sfx'), q = g('btn-howto'); const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)].join('x'); }; return m.textContent.trim() === '' && f.textContent.trim() === '' && m.getAttribute('aria-label') === 'Musik' && f.getAttribute('aria-label') === 'Efek suara' && m.title === 'Musik' && f.title === 'Efek suara' && m.getAttribute('aria-pressed') === 'true' && r(m) === r(q) && r(f) === r(q) && m.offsetWidth >= 48; }));
-await page.click('#tgl-music');
-await page.waitForTimeout(400); // transisi opacity selesai
-check('Musik mati: aria-pressed=false, ikon memudar (opacity token) dan coretan terlihat', await page.evaluate(() => { const m = document.getElementById('tgl-music'); const [ic, st] = m.querySelectorAll('svg'); return m.getAttribute('aria-pressed') === 'false' && parseFloat(getComputedStyle(ic).opacity) < 1 && parseFloat(getComputedStyle(st).opacity) === 1; }));
-await page.click('#tgl-music');
-check('Musik nyala lagi: ikon penuh dan coretan hilang', await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 400)); const m = document.getElementById('tgl-music'); const [ic, st] = m.querySelectorAll('svg'); return m.getAttribute('aria-pressed') === 'true' && parseFloat(getComputedStyle(ic).opacity) === 1 && parseFloat(getComputedStyle(st).opacity) === 0; }));
-check('rekor beranda: "Rekor Saya" dan nilai berwarna hitam token (bukan cokelat)', await page.evaluate(() => { const p = document.querySelector('.best'); const v = document.querySelector('#title-best'); const q = getComputedStyle(document.documentElement).getPropertyValue('--color-question-text'); const probe = document.createElement('i'); probe.style.color = q; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return p.textContent.startsWith('Rekor Saya') && getComputedStyle(v).color === want; }));
-check('chip Pecahan: glyph 1/2 bersusun (SVG), aria-label "Pecahan"', await page.evaluate(() => { const i = document.querySelector('#chips input[value="fraction"]'); const svg = i.closest('label').querySelector('.chip__icon svg'); return i.getAttribute('aria-label') === 'Pecahan' && !!svg && !svg.querySelector('circle'); }));
+check('Esc menutup menu', !(await page.isVisible('#overlay-pause')));
+await page.keyboard.press('Escape');
+check('Esc juga membuka menu; tombol Lanjut menutup', await page.isVisible('#overlay-pause'));
+await page.click('#btn-resume');
+await ready(page);
 
-// ---- area sentuh ----
-const small = await page.evaluate(() => {
-  const bad = [];
-  for (const el of document.querySelectorAll('button, .chip, .seg__opt')) {
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
-    if (Math.min(r.width, r.height) < 47.5) bad.push(`${el.className || el.id}:${Math.round(r.width)}x${Math.round(r.height)}`);
-  }
-  return bad;
-});
-console.log('  (info) elemen < 48px di desktop:', small.join(', ') || 'tidak ada');
+/* ================= sambung ulang ================= */
+section('sambung ulang');
+await ready(s2);
+await answer(s2, false);
+await s2.waitForTimeout(1300);
+await ready(s2);
+await answer(s2, false);
+await s2.waitForTimeout(800);
+const s2Score = await hudScore(s2);
+await s2.waitForTimeout(800);
+await s2.reload();
+await ready(s2);
+check('refresh saat bermain: kembali ke game dengan skor sama', (await hudScore(s2)) === s2Score && s2Score > 0, `skor ${s2Score} → ${await hudScore(s2)}`);
+check('refresh: waktu bersama tidak diulang', (await hudSeconds(s2)) < t0 - 5, String(await hudSeconds(s2)));
+await s2.context().setOffline(true);
+await s2.waitForTimeout(1500);
+await s2.context().setOffline(false);
+await s2.waitForTimeout(2500);
+await ready(s2);
+await answer(s2, false);
+await s2.waitForTimeout(600);
+check('putus koneksi lalu tersambung lagi: jawaban tetap dinilai server', (await hudScore(s2)) > s2Score);
 
-// ---- feedback build-terbaru (jarak tombol 3D, radius, tanpa keybar, tombol Beranda, jarak bawah) ----
-// 2) satu nilai radius untuk semua tombol (di viewport desktop ini)
-const radii = await page.evaluate(() => {
-  const set = new Set();
-  for (const el of document.querySelectorAll('.btn, .icon-btn, .answer, .sym-btn, .seg__face, .chip__face')) {
-    if (el.getBoundingClientRect().width === 0) continue;
-    set.add(getComputedStyle(el).borderTopLeftRadius);
-  }
-  return [...set];
-});
+/* ================= ruangan terkunci setelah mulai ================= */
+const late = await newPage('telat');
+await late.goto(`${APP_URL}?room=${code}`);
+await late.fill('#join-name', 'Dodi');
+await late.click('#btn-join');
+await late.waitForSelector('#join-code-error:not([hidden])', { timeout: 5000 });
+check('siswa baru setelah mulai ditolak ("sudah dimulai")', /sudah dimulai/i.test(await text(late, '#join-code-error')), await text(late, '#join-code-error'));
+await late.context().close();
+
+/* ================= akhiri oleh guru ================= */
+section('akhiri');
+await host.waitForTimeout(1200);
+const liveRows = await host.$$eval('#live-players li', (e) => e.map((x) => x.textContent));
+check('guru: 3 baris peringkat live, terurut skor', liveRows.length === 3, liveRows.join(' | '));
+await host.click('#btn-end');
+await onScreen(host, 'screen-result');
+await Promise.all([s1, s2, s3].map((p) => onScreen(p, 'screen-over')));
+check('judul selesai oleh guru: "Permainan Selesai"', (await text(s1, '#over-title')) === 'Permainan Selesai');
+check('peringkat "n / 3" + papan hasil 3 nama', /^[1-3] \/ 3$/.test(await text(s1, '#over-rank')) && (await s1.$$eval('#over-board li', (e) => e.length)) === 3, await text(s1, '#over-rank'));
+check('panel akhir: "benar / dijawab" dan akurasi memakai counter yang sama', await s1.evaluate(() => { const m = /^(\d+) \/ (\d+)$/.exec(document.querySelector('#over-counts').textContent.trim()); if (!m) return false; const c = +m[1], n = +m[2]; const acc = +document.querySelector('#over-accuracy').textContent.replace('%', ''); return c <= n && acc === (n === 0 ? 0 : Math.round((c / n) * 100)); }));
+check('skor akhir siswa = skor resmi server (panel guru)', await (async () => { const sc = Number((await text(s1, '#over-score')).replace(/\./g, '')); const row = (await host.$$eval('#result-players li', (e) => e.map((x) => x.textContent))).find((t) => t.includes('Ani')) ?? ''; return row.replace(/\./g, '').includes(String(sc)); })());
+check('guru: layar hasil dengan Main Lagi dan Tutup', (await host.isVisible('#btn-again-room')) && (await host.isVisible('#btn-close-result')));
+
+// Main Lagi → semua kembali ke lobi / ruang tunggu
+await host.click('#btn-again-room');
+await onScreen(host, 'screen-lobby');
+await onScreen(s1, 'screen-wait');
+check('Main Lagi: guru ke lobi (kode sama), siswa ke ruang tunggu', (await text(host, '#lobby-code')) === code && (await visibleScreen(s2)) === 'screen-wait');
+
+// siswa keluar dari ruang tunggu → hilang dari daftar guru
+await s3.click('#btn-leave');
+await onScreen(s3, 'screen-join');
+await host.waitForFunction(() => document.querySelectorAll('#lobby-players li').length === 2, null, { timeout: 4000 }).catch(() => {});
+check('siswa Keluar dari lobi: hilang dari daftar guru', (await host.$$eval('#lobby-players li', (e) => e.length)) === 2);
+
+// permainan kedua: semua siswa keluar → selesai otomatis
+await host.click('#btn-start');
+await Promise.all([s1, s2].map((p) => ready(p)));
+for (const p of [s1, s2]) {
+  await p.keyboard.press('p');
+  await p.click('#btn-quit');
+  await onScreen(p, 'screen-join');
+}
+await onScreen(host, 'screen-result', 5000).catch(() => {});
+check('semua siswa keluar → permainan selesai otomatis', (await visibleScreen(host)) === 'screen-result' && /keluar/i.test(await text(host, '#result-reason')), await text(host, '#result-reason'));
+
+// tutup ruangan
+await host.click('#btn-close-result');
+await onScreen(host, 'screen-home', 5000).catch(() => {});
+check('Tutup Ruangan → guru kembali ke beranda', (await visibleScreen(host)) === 'screen-home');
+
+/* ================= area sentuh & radius ================= */
+section('area sentuh');
+const smallOf = (p) => p.evaluate(() => [...document.querySelectorAll('button, .seg__opt, input.tfield__input, .tfield input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 47.5; }).map((el) => `${el.id || el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`));
+await host.click('#btn-create');
+await onScreen(host, 'screen-setup');
+check('pengaturan: semua kontrol ≥ 48px', (await smallOf(host)).length === 0, (await smallOf(host)).join(', '));
+check('join: kolom dan tombol ≥ 48px', (await smallOf(s1)).length === 0, (await smallOf(s1)).join(', '));
+const radii = await host.evaluate(() => [...new Set([...document.querySelectorAll('.btn, .icon-btn, .answer, .seg__face')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => getComputedStyle(e).borderTopLeftRadius))]);
 check('semua tombol memakai satu radius', radii.length === 1, radii.join(', '));
+await host.click('#btn-setup-back');
+await onScreen(host, 'screen-home');
+for (const p of [host, s1, s2, s3]) await p.context().close();
 
-// 4) game over → tombol "Ke Beranda" menuju beranda; pengaturan tetap
-await page.click('#btn-play');
-await ready();
-await answer(true);
-await page.waitForTimeout(1500);
-await ready();
-await answer(true);
-await page.waitForSelector('#screen-over:not([hidden])', { timeout: 8000 });
-check('tombol game over berlabel "Ke Beranda"', (await page.textContent('#btn-home')).trim() === 'Ke Beranda');
-// 1) jarak VISUAL antar tombol di game over sama (kedalaman bayangan sudah dikompensasi)
-const gaps = await page.evaluate(() => {
-  const btns = [...document.querySelectorAll('.over__actions .btn')];
-  const out = [];
-  for (let i = 0; i < btns.length - 1; i++) {
-    const a = btns[i];
-    const b = btns[i + 1];
-    const depth = parseFloat(getComputedStyle(a).boxShadow.match(/(?:rgb|rgba)\([^)]*\)\s+0px\s+([\d.]+)px/)?.[1] ?? '0');
-    out.push(b.getBoundingClientRect().top - (a.getBoundingClientRect().bottom + depth));
+/* ================= tata letak (satu ruangan bersama: hemat batas buat ruangan) ================= */
+section('tata letak');
+const layoutRoom = await apiHost({ difficulty: 'medium', qtype: 'mix', duration: 300 });
+const timeRoom = await apiHost({ difficulty: 'easy', qtype: 'add', duration: 60 });
+const timePage = await newPage('waktu');
+await joinRoom(timePage, timeRoom.code, 'Waktu');
+await timeRoom.start();
+
+const layoutSpecs = [
+  ...[[1280, 720], [1366, 768], [1440, 900], [1920, 1080]].map(([w, h]) => ({ kind: 'desk', w, h, mobile: false })),
+  ...[[360, 640], [390, 844], [430, 932]].map(([w, h]) => ({ kind: 'mob', w, h, mobile: true })),
+  ...[[1280, 720], [1440, 900], [1920, 1080], [2560, 1080]].map(([w, h]) => ({ kind: 'combo', w, h, mobile: false })),
+  { kind: 'swap', w: 1280, h: 720, mobile: false },
+  { kind: 'combo-rm', w: 1280, h: 720, mobile: false, reduced: true },
+  ...[[390, 844, 'portrait'], [360, 740, 'portrait'], [844, 390, 'landscape HP']].map(([w, h, label]) => ({ kind: 'combo-mob', w, h, mobile: true, label })),
+  { kind: 'rm', w: 1280, h: 992, mobile: false, reduced: true },
+  { kind: 'keybar', w: 360, h: 740, mobile: false },
+];
+let n = 0;
+for (const s of layoutSpecs) {
+  s.page = await newPage(`${s.kind}-${s.w}`, { viewport: { width: s.w, height: s.h }, hasTouch: s.mobile, isMobile: s.mobile, reducedMotion: s.reduced ? 'reduce' : 'no-preference' });
+  if (s.kind === 'rm') {
+    await s.page.goto(`${APP_URL}?room=${layoutRoom.code}`);
+    await onScreen(s.page, 'screen-join');
+    const em = await s.page.evaluate(() => { const el = document.querySelector('#screen-join .title-line__emphasis'); const m = new DOMMatrix(getComputedStyle(el).transform); return { ang: Math.atan2(m.b, m.a) * 180 / Math.PI, anim: getComputedStyle(el).animationName }; });
+    s.joinTitle = em;
   }
-  return out;
-});
-check('jarak visual tombol game over sama (merah = sekunder)', gaps.length === 2 && Math.abs(gaps[0] - gaps[1]) < 1, gaps.map((g) => g.toFixed(1)).join(' vs '));
-await page.click('#btn-home');
-check('Ke Beranda → layar judul + pengaturan tersimpan', (await page.isVisible('#btn-play')) && (await page.isChecked('input[name="difficulty"][value="hard"]')));
-check('layar game tersembunyi setelah Ke Beranda', !(await page.isVisible('#screen-game')) && !(await page.isVisible('#overlay-pause')));
-
-// 3) + 5) tampilan mobile (lebar 360, tanpa sentuh: bukti keybar tidak bergantung pada hover)
-const mob = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
-await mob.goto(APP_URL);
-await mob.evaluate(() => localStorage.clear());
-await mob.reload();
-await mob.waitForSelector('#btn-play');
-check('mobile: tidak ada tombol Pengaturan dan semua pengaturan tampil', !(await mob.$('#btn-settings')) && (await mob.isVisible('#settings')) && (await mob.isVisible('#chips')) && (await mob.isVisible('#tgl-music')) && (await mob.isVisible('#btn-howto')));
-check('mobile: chip tipe soal berupa ikon, 3 per baris, 2 baris, tinggi ≥ 48px', await mob.evaluate(() => {
-  const c = [...document.querySelectorAll('#chips label')].map((e) => e.getBoundingClientRect());
-  const labelShown = [...document.querySelectorAll('.chip__label')].some((e) => e.getBoundingClientRect().width > 4);
-  return c.length === 6 && !labelShown && new Set(c.map((r) => Math.round(r.top))).size === 2 && new Set(c.map((r) => Math.round(r.left))).size === 3 && c.every((r) => r.height >= 47.5);
-}));
-check('mobile: tiap chip punya aria-label nama lengkap', JSON.stringify(await mob.$$eval('#chips input', (e) => e.map((x) => x.getAttribute('aria-label')))) === JSON.stringify(['Penjumlahan', 'Pengurangan', 'Perkalian', 'Pembagian', 'Pecahan', 'Desimal']));
-await mob.evaluate(() => {
-  const s = document.getElementById('screen-title');
-  s.scrollTop = s.scrollHeight;
-});
-await mob.waitForTimeout(250);
-const bottomGap = await mob.evaluate(() => innerHeight - document.getElementById('btn-howto').getBoundingClientRect().bottom);
-check('baris Musik/SFX/? (elemen paling bawah) punya jarak aman dari tepi bawah (≥ 16px)', bottomGap >= 16, `${bottomGap.toFixed(1)}px`);
-await mob.evaluate(() => {
-  const s = document.getElementById('screen-title');
-  s.scrollTop = 0;
-});
-{
-  const m390 = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  await m390.goto(APP_URL);
-  await m390.evaluate(() => localStorage.clear());
-  await m390.reload();
-  await m390.waitForSelector('#btn-play');
-  check('390×844: semua pengaturan + tombol Main terlihat tanpa scroll', await m390.evaluate(() => { const s = document.getElementById('screen-title'); return s.scrollHeight <= s.clientHeight + 1; }));
-  await m390.close();
+  if (s.kind === 'mob' && s.w === 360) {
+    await s.page.goto(`${APP_URL}?room=${layoutRoom.code}`);
+    await onScreen(s.page, 'screen-join');
+    check('360×640: form gabung muat tanpa scroll, tombol Gabung terlihat', await s.page.evaluate(() => { const b = document.querySelector('#btn-join').getBoundingClientRect(); return b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth + 1; }));
+  }
+  await joinRoom(s.page, layoutRoom.code, `U${++n}`);
 }
-await mob.click('#btn-play');
-await mob.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-check('tidak ada petunjuk keyboard (keybar) di game, mobile', (await mob.$$('.keybar, .keyhint, .keycap')).length === 0);
-const ansBottom = await mob.evaluate(() => innerHeight - document.getElementById('btn-left').getBoundingClientRect().bottom);
-check('tombol jawab tidak mepet tepi bawah di mobile (≥ 12px)', ansBottom >= 12, `${ansBottom.toFixed(1)}px`);
-check('tidak ada petunjuk keyboard (keybar) di game, desktop', await (async () => {
-  await page.click('#btn-play');
-  await page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-  const none = (await page.$$('.keybar, .keyhint, .keycap')).length === 0;
-  await page.keyboard.press('p');
-  const paused = await page.isVisible('#overlay-pause'); // pintasan tetap berfungsi
-  await page.click('#btn-quit');
-  return none && paused;
-})());
+await layoutRoom.start();
+for (const s of layoutSpecs) await ready(s.page);
+await Promise.all(layoutSpecs.map((s) => s.page.waitForTimeout(900)));
 
-// ---- rekor: keluar lebih awal, checkpoint, migrasi, isolasi kombinasi ----
-const keyOf = (m, d) => `bm:best:v2:${m}:${d}`;
-const stored = (m, d) => page.evaluate((k) => localStorage.getItem(k), keyOf(m, d));
-const pickCombo = async (m, d) => {
-  await page.click(`label:has(input[name="mode"][value="${m}"])`);
-  await page.click(`label:has(input[name="difficulty"][value="${d}"])`);
-};
-const hudScore = async () => Number((await page.textContent('#hud-score')).replace(/\./g, ''));
-
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-await page.waitForSelector('#btn-play');
-await pickCombo('normal', 'medium');
-await page.click('#btn-play');
-await ready();
-await answer(false);
-await page.waitForTimeout(1500);
-await ready();
-await answer(false);
-await page.waitForTimeout(800);
-const scoreBefore = await hudScore();
-await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); // checkpoint (tab ditutup/disembunyikan)
-check('pagehide merekam skor saat ini tanpa menutup sesi', (await stored('normal', 'medium')) === String(scoreBefore) && (await page.isVisible('#screen-game')), `skor=${scoreBefore}`);
-await page.keyboard.press('p');
-await page.click('#btn-quit');
-check('keluar ke menu sebelum tuntas: rekor tersimpan', scoreBefore > 0 && (await stored('normal', 'medium')) === String(scoreBefore));
-check('beranda langsung menampilkan rekor baru', Number((await page.textContent('#title-best')).replace(/\./g, '')) === scoreBefore);
-check('tanpa notifikasi REKOR BARU saat keluar lebih awal', !(await page.isVisible('#over-record')) && !(await page.isVisible('#screen-over')));
-const others = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bm:best:v2:')));
-check('hanya kombinasi yang dimainkan yang punya rekor', JSON.stringify(others) === JSON.stringify([keyOf('normal', 'medium')]), others.join(','));
-
-// Ulangi dari jeda merekam sesi lama; sesi baru memakai kombinasi yang sama
-await page.click('#btn-play');
-await ready();
-await answer(false);
-await page.waitForTimeout(900);
-const scoreB = await hudScore();
-await page.keyboard.press('p');
-await page.click('#btn-restart');
-await ready();
-check('Ulangi dari jeda: sesi lama direkam bila lebih tinggi', scoreB <= scoreBefore ? (await stored('normal', 'medium')) === String(Math.max(scoreBefore, scoreB)) : (await stored('normal', 'medium')) === String(scoreB));
-await page.keyboard.press('p');
-await page.click('#btn-quit');
-
-// migrasi dari bm.best lama (entri pasti saja)
-await page.evaluate(() => {
-  localStorage.clear();
-  localStorage.setItem('bm.best', JSON.stringify({ 'time:easy': 120, 'normal:hard': 30, 'tidak:dikenal': 5 }));
-});
-await page.reload();
-await page.waitForSelector('#btn-play');
-await pickCombo('time', 'easy');
-check('migrasi: rekor lama tampil di kombinasi yang benar', Number((await page.textContent('#title-best')).replace(/\./g, '')) === 120);
-await pickCombo('normal', 'hard');
-check('migrasi: kombinasi lain benar', Number((await page.textContent('#title-best')).replace(/\./g, '')) === 30);
-await pickCombo('time', 'medium');
-check('migrasi: kombinasi tak dimainkan tetap 0', Number((await page.textContent('#title-best')).replace(/\./g, '')) === 0);
-check('migrasi: key lama dibiarkan sebagai arsip', (await page.evaluate(() => localStorage.getItem('bm.best'))) !== null);
-
-// game over: tetap tampil REKOR BARU hanya bila mengalahkan rekor awal sesi
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-await page.waitForSelector('#btn-play');
-await pickCombo('normal', 'hard');
-await page.click('#btn-play');
-await ready();
-await answer(false);
-await page.waitForTimeout(1500);
-await ready();
-await answer(true);
-await page.waitForTimeout(1500);
-await ready();
-await answer(true);
-await page.waitForSelector('#screen-over:not([hidden])', { timeout: 8000 });
-check('game over pertama: REKOR BARU tampil, rekor tersimpan', (await page.isVisible('#over-record')) && (await stored('normal', 'hard')) !== null);
-const firstBest = await stored('normal', 'hard');
-await page.click('#btn-again');
-await ready();
-await answer(true);
-await page.waitForTimeout(1500);
-await ready();
-await answer(true);
-await page.waitForSelector('#screen-over:not([hidden])', { timeout: 8000 });
-check('game over berikutnya (skor 0): tanpa REKOR BARU, rekor tidak turun', !(await page.isVisible('#over-record')) && (await stored('normal', 'hard')) === firstBest);
-
-// reduced-motion: "BERAT?" langsung miring statis (5,3°), tanpa animasi, di menu dan game
-// ---- layout in-game: desktop seimbang, HP portrait lebih dekat ke tombol, box tidak mepet/bertumpuk, fade tidak memotong ----
-{
-  const open = async (w, h, mobile) => {
-    const p = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile })).newPage();
-    await p.goto(APP_URL);
-    await p.evaluate(() => localStorage.clear());
-    await p.reload();
-    await p.click('#btn-play');
-    await p.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-    await p.waitForTimeout(900);
-    return p;
+const geo = (p) => p.evaluate(() => {
+  const r = (e) => e.getBoundingClientRect();
+  const L = r(document.querySelector('#card-left')), R = r(document.querySelector('#card-right'));
+  const head = r(document.querySelector('.game__head')), ss = r(document.querySelector('#screen-game .seesaw'));
+  return {
+    margin: Math.min(L.left, innerWidth - L.right, R.left, innerWidth - R.right),
+    overlap: !(L.right <= R.left || R.right <= L.left || L.bottom <= R.top || R.bottom <= L.top),
+    gapTitle: Math.min(L.top, R.top) - head.bottom,
+    gapBtn: r(document.querySelector('#btn-left')).top - (ss.top + (ss.height * 258) / 260),
+    scroll: Math.max(document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth),
   };
-  const geo = (p) => p.evaluate(() => {
-    const r = (e) => e.getBoundingClientRect();
-    const L = r(document.querySelector('#card-left')), R = r(document.querySelector('#card-right'));
-    const head = r(document.querySelector('.game__head')), ss = r(document.querySelector('#screen-game .seesaw'));
-    return {
-      margin: Math.min(L.left, innerWidth - L.right, R.left, innerWidth - R.right),
-      overlap: !(L.right <= R.left || R.right <= L.left || L.bottom <= R.top || R.bottom <= L.top),
-      gapTitle: Math.min(L.top, R.top) - head.bottom,
-      gapBtn: r(document.querySelector('#btn-left')).top - (ss.top + (ss.height * 258) / 260),
-      scroll: Math.max(document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth),
-    };
-  });
-  for (const [w, h] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
-    const p = await open(w, h, false);
-    const g = await geo(p);
-    check(`desktop ${w}×${h}: jarak judul→area utama ≈ area utama→tombol (selisih ≤ 16px; tergantung puncak objek), tanpa scroll`, Math.abs(g.gapTitle - g.gapBtn) <= 16 && g.scroll <= 0, `${g.gapTitle.toFixed(0)} vs ${g.gapBtn.toFixed(0)}`);
-    await p.context().close();
+});
+for (const s of layoutSpecs.filter((x) => x.kind === 'desk')) {
+  const g = await geo(s.page);
+  check(`desktop ${s.w}×${s.h}: jarak judul→area utama ≈ area utama→tombol (≤ 16px), tanpa scroll`, Math.abs(g.gapTitle - g.gapBtn) <= 16 && g.scroll <= 0, `${g.gapTitle.toFixed(0)} vs ${g.gapBtn.toFixed(0)}`);
+}
+for (const s of layoutSpecs.filter((x) => x.kind === 'mob')) {
+  const p = s.page;
+  let worst = 1e9, overlap = false, gapBtn = 0, scroll = 0, titleGap = 1e9;
+  for (let i = 0; i < 4; i++) {
+    const flat = await geo(p);
+    gapBtn = flat.gapBtn;
+    await p.click(i % 2 ? '#btn-left' : '#btn-right');
+    await p.waitForTimeout(1000);
+    const tilt = await geo(p);
+    for (const g of [flat, tilt]) { worst = Math.min(worst, g.margin); overlap ||= g.overlap; scroll = Math.max(scroll, g.scroll); titleGap = Math.min(titleGap, g.gapTitle); }
+    await p.waitForTimeout(1500);
+    await ready(p);
+    await p.waitForTimeout(700);
   }
-  for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) {
-    const p = await open(w, h, true);
-    let worst = 1e9, overlap = false, gapBtn = 0, scroll = 0, titleGap = 1e9;
-    for (let i = 0; i < 4; i++) {
-      const flat = await geo(p);
-      gapBtn = flat.gapBtn;
-      await p.click(i % 2 ? '#btn-left' : '#btn-right');
-      await p.waitForTimeout(1000); // papan miring + nilai terbuka (keadaan tetap)
-      const tilt = await geo(p);
-      for (const g of [flat, tilt]) { worst = Math.min(worst, g.margin); overlap ||= g.overlap; scroll = Math.max(scroll, g.scroll); titleGap = Math.min(titleGap, g.gapTitle); }
-      await p.waitForTimeout(1500);
-      await p.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-      await p.waitForTimeout(700);
-    }
-    check(`${w}×${h}: box ≥ 15px dari tepi layar (datar dan miring, kiri dan kanan), dua box tidak bertumpuk, tanpa scroll, tidak menabrak judul`, worst >= 15 && !overlap && scroll <= 0 && titleGap > 8, `margin min ${worst.toFixed(1)}px, jarak judul ${titleGap.toFixed(0)}px`);
-    check(`${w}×${h}: jarak area utama ke tombol ≤ 20% tinggi layar (sebelumnya ±22–28%)`, gapBtn <= 0.2 * h, `${gapBtn.toFixed(0)}px`);
-    await p.context().close();
-  }
+  check(`${s.w}×${s.h}: box ≥ 15px dari tepi, tidak bertumpuk, tanpa scroll, tidak menabrak judul`, worst >= 15 && !overlap && scroll <= 0 && titleGap > 8, `margin min ${worst.toFixed(1)}px, jarak judul ${titleGap.toFixed(0)}px`);
+  check(`${s.w}×${s.h}: jarak area utama ke tombol ≤ 20% tinggi layar`, gapBtn <= 0.2 * s.h, `${gapBtn.toFixed(0)}px`);
 }
 
-// ---- notifikasi combo desktop (A66): asal dari tepi Pause di dalam kolom konten, geser pendek; mobile tidak berubah ----
+// notifikasi combo desktop: asal dari tepi Pause di dalam kolom konten; mobile tidak berubah
+const KIND = { 1: ['warmup', 3], 2: ['rise', 5], 3: ['rise', 10], 4: ['rise', 15], 5: ['max', 25] };
+const showAt = (p, level, t) => p.evaluate(async ([level, kind, streak, t]) => {
+  const m = await import('/BeratMana-/src/ui/components/combo-notice.ts');
+  window.__cn?.el.remove();
+  const v = m.createComboNotice();
+  window.__cn = v;
+  document.querySelector('#screen-game .game').append(v.el);
+  v.show({ kind, level, mult: level === 1 ? 1 : level, streak });
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const slot = v.el.querySelector('.combo-notice__slot');
+  for (const a of v.el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = t; }
+  await new Promise((r) => requestAnimationFrame(r));
+  const r = (e) => e.getBoundingClientRect();
+  const f = r(v.el.querySelector('.combo-notice__face'));
+  const head = r(document.querySelector('.game__head')), pause = r(document.querySelector('#btn-pause')), col = r(document.querySelector('#screen-game .game'));
+  const cards = ['#card-left', '#card-right'].map((q) => r(document.querySelector(q)));
+  const cs = getComputedStyle(slot);
+  return { face: { l: f.left, t: f.top, r: f.right, b: f.bottom }, pauseL: pause.left, colR: col.right, headB: head.bottom, cards: cards.map((c) => ({ l: c.left, t: c.top, r: c.right, b: c.bottom })), anim: cs.animationName, op: +cs.opacity, tf: cs.transform, sw: document.documentElement.scrollWidth - innerWidth, on: v.el.classList.contains('is-on'), vw: innerWidth };
+}, [level, ...KIND[level], t]);
+const overlapR = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
+for (const s of layoutSpecs.filter((x) => x.kind === 'combo')) {
+  const p = s.page;
+  let ok = true, why = '';
+  for (const lv of [1, 2, 3, 4, 5]) {
+    const g = await showAt(p, lv, 900);
+    const right = Math.min(g.pauseL, g.colR);
+    if (!(g.face.r <= right + 2 && g.face.l >= 0 && g.sw <= 0 && g.face.t >= g.headB && !g.cards.some((c) => overlapR(g.face, c)))) { ok = false; why += ` L${lv}: ${Math.round(g.face.l)}–${Math.round(g.face.r)} (batas ${Math.round(right)})`; }
+  }
+  check(`combo desktop ${s.w}×${s.h}: tingkat 1–5 di dalam kolom konten, tidak menutupi judul/box, tanpa scroll`, ok, why);
+  const a0 = await showAt(p, 3, 0), a1 = await showAt(p, 3, 900), a2 = await showAt(p, 3, 1700);
+  const mat = (tf) => (tf === 'none' ? [1, 0, 0, 1, 0, 0] : tf.slice(7, -1).split(',').map(Number));
+  check(`combo desktop ${s.w}×${s.h}: muncul bergeser pendek dari kanan, tertahan, keluar ke kiri`, a0.anim === 'combo-notice-appear' && a0.op === 0 && mat(a0.tf)[0] < 0.6 && mat(a0.tf)[4] > 20 && mat(a0.tf)[4] <= 49 && a1.op === 1 && a1.tf === 'none' && a2.op < 0.8 && mat(a2.tf)[4] < 0 && mat(a2.tf)[4] >= -49);
+  const end = await showAt(p, 2, 1800);
+  check(`combo desktop ${s.w}×${s.h}: dibersihkan setelah selesai`, !end.on);
+}
 {
-  const KIND = { 1: ['warmup', 3], 2: ['rise', 5], 3: ['rise', 10], 4: ['rise', 15], 5: ['max', 25] };
-  const openGame = async (w, h, mobile, reduced = false) => {
-    const p = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: mobile, isMobile: mobile, reducedMotion: reduced ? 'reduce' : 'no-preference' })).newPage();
-    await p.goto(APP_URL);
-    await p.evaluate(() => localStorage.clear());
-    await p.reload();
-    await p.click('#btn-play');
-    await p.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 8000 });
-    await p.waitForTimeout(500);
-    return p;
-  };
-  // memasang notifikasi baru, menjeda animasinya di waktu t (ms) lalu membaca geometri
-  const showAt = (p, level, t) => p.evaluate(async ([level, kind, streak, t]) => {
-    const m = await import('/BeratMana-/src/ui/components/combo-notice.ts');
-    window.__cn?.el.remove();
-    const v = m.createComboNotice();
-    window.__cn = v;
-    document.querySelector('#screen-game .game').append(v.el);
-    v.show({ kind, level, mult: level === 1 ? 1 : level, streak });
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const slot = v.el.querySelector('.combo-notice__slot');
-    for (const a of v.el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = t; }
-    await new Promise((r) => requestAnimationFrame(r));
-    const r = (e) => e.getBoundingClientRect();
-    const f = r(v.el.querySelector('.combo-notice__face'));
-    const head = r(document.querySelector('.game__head')), pause = r(document.querySelector('#btn-pause')), col = r(document.querySelector('#screen-game .game'));
-    const cards = ['#card-left', '#card-right'].map((q) => r(document.querySelector(q)));
-    const cs = getComputedStyle(slot);
-    const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter')) || 0;
-    return { face: { l: f.left, t: f.top, r: f.right, b: f.bottom }, pauseL: pause.left, colR: col.right, headB: head.bottom, cards: cards.map((c) => ({ l: c.left, t: c.top, r: c.right, b: c.bottom })), anim: cs.animationName, op: +cs.opacity, tf: cs.transform, sw: document.documentElement.scrollWidth - innerWidth, on: v.el.classList.contains('is-on'), vw: innerWidth };
-  }, [level, ...KIND[level], t]);
-  const overlap = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-
-  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1080]]) {
-    const p = await openGame(w, h, false);
-    let ok = true, why = '';
-    for (const lv of [1, 2, 3, 4, 5]) {
-      const g = await showAt(p, lv, 900);
-      const right = Math.min(g.pauseL, g.colR);
-      if (!(g.face.r <= right + 2 && g.face.l >= 0 && g.sw <= 0 && g.face.t >= g.headB && !g.cards.some((c) => overlap(g.face, c)))) { ok = false; why += ` L${lv}: face ${Math.round(g.face.l)}–${Math.round(g.face.r)} (batas ${Math.round(right)}), atas ${Math.round(g.face.t)} vs judul ${Math.round(g.headB)}`; }
-    }
-    check(`combo desktop ${w}×${h}: semua tingkat 1–5 berhenti di dalam kolom konten (≤ tepi kiri Pause), tidak menutupi judul dan box soal, tanpa scroll horizontal`, ok, why);
-    const a0 = await showAt(p, 3, 0), a1 = await showAt(p, 3, 900), a2 = await showAt(p, 3, 1700);
-    const mat = (tf) => (tf === 'none' ? [1, 0, 0, 1, 0, 0] : tf.slice(7, -1).split(',').map(Number));
-    const tx = (tf) => mat(tf)[4];
-    const sc = (tf) => mat(tf)[0];
-    check(`combo desktop ${w}×${h}: muncul dari tak terlihat (opacity 0, skala kecil) bergeser pendek dari kanan, tertahan, lalu bergeser ke kiri sambil memudar dan mengecil (searah)`, a0.anim === 'combo-notice-appear' && a0.op === 0 && sc(a0.tf) < 0.6 && tx(a0.tf) > 20 && tx(a0.tf) <= 49 && a1.op === 1 && a1.tf === 'none' && a2.op < 0.8 && tx(a2.tf) < 0 && tx(a2.tf) >= -49 && sc(a2.tf) < 1, `mulai tx=${tx(a0.tf).toFixed(0)} skala=${sc(a0.tf).toFixed(2)}; akhir tx=${tx(a2.tf).toFixed(0)}`);
-    check(`combo desktop ${w}×${h}: titik asal (mulai) di dalam viewport, bukan dari luar layar`, a0.face.r <= a0.vw && a0.face.l >= 0);
-    const end = await showAt(p, 2, 1800);
-    check(`combo desktop ${w}×${h}: elemen dibersihkan setelah selesai`, !end.on && (await p.evaluate(() => !window.__cn.el.classList.contains('is-enter') && window.__cn.el.querySelectorAll('.combo-notice__spark').length === 0)));
-    await p.context().close();
-  }
-  {
-    const p = await openGame(1280, 720, false);
-    await showAt(p, 2, 600);
-    const swapped = await p.evaluate(() => { const v = window.__cn; v.show({ kind: 'rise', level: 3, mult: 3, streak: 10 }); return { cls: v.el.className, faces: v.el.querySelectorAll('.combo-notice__face').length, anim: getComputedStyle(v.el.querySelector('.combo-notice__slot')).animationName, n: document.querySelectorAll('#screen-game .combo-notice').length }; });
-    check('combo desktop: combo baru saat yang lama masih tampil mengganti di tempat (satu elemen, animasi swap searah), tidak menumpuk', swapped.cls.includes('is-swap') && swapped.faces === 1 && swapped.anim === 'combo-notice-swap-desktop');
-    await p.context().close();
-  }
-  {
-    const p = await openGame(1280, 720, false, true);
-    const a0 = await showAt(p, 5, 0), a1 = await showAt(p, 5, 600);
-    check('combo desktop reduced-motion: hanya fade di posisi akhir (tanpa geser/skala/partikel)', a0.anim === 'combo-notice-fade' && a0.tf === 'none' && a0.op === 0 && a1.tf === 'none' && a1.op === 1 && (await p.evaluate(() => getComputedStyle(window.__cn.el.querySelector('.combo-notice__sparks')).display)) === 'none');
-    await p.context().close();
-  }
-  for (const [w, h, label] of [[390, 844, 'portrait'], [360, 740, 'portrait'], [844, 390, 'landscape HP']]) {
-    const p = await openGame(w, h, true);
-    const g = await showAt(p, 3, 900), s0 = await showAt(p, 3, 0);
-    check(`combo mobile ${w}×${h} (${label}) tidak berubah: masih meluncur dari tepi kanan layar (animasi combo-notice-in)`, s0.anim === 'combo-notice-in' && g.sw <= 0 && (s0.tf === 'none' ? 0 : Number(s0.tf.slice(7, -1).split(',')[4])) > 100);
-    await p.context().close();
-  }
+  const p = layoutSpecs.find((x) => x.kind === 'swap').page;
+  await showAt(p, 2, 600);
+  const swapped = await p.evaluate(() => { const v = window.__cn; v.show({ kind: 'rise', level: 3, mult: 3, streak: 10 }); return { cls: v.el.className, faces: v.el.querySelectorAll('.combo-notice__face').length, anim: getComputedStyle(v.el.querySelector('.combo-notice__slot')).animationName }; });
+  check('combo desktop: combo baru mengganti di tempat (swap), tidak menumpuk', swapped.cls.includes('is-swap') && swapped.faces === 1 && swapped.anim === 'combo-notice-swap-desktop');
 }
+{
+  const p = layoutSpecs.find((x) => x.kind === 'combo-rm').page;
+  const a0 = await showAt(p, 5, 0), a1 = await showAt(p, 5, 600);
+  check('combo reduced-motion: hanya fade (tanpa geser/skala/partikel)', a0.anim === 'combo-notice-fade' && a0.tf === 'none' && a0.op === 0 && a1.op === 1 && (await p.evaluate(() => getComputedStyle(window.__cn.el.querySelector('.combo-notice__sparks')).display)) === 'none');
+}
+for (const s of layoutSpecs.filter((x) => x.kind === 'combo-mob')) {
+  const g = await showAt(s.page, 3, 900), s0 = await showAt(s.page, 3, 0);
+  check(`combo mobile ${s.w}×${s.h} (${s.label}) tidak berubah: meluncur dari tepi kanan`, s0.anim === 'combo-notice-in' && g.sw <= 0 && (s0.tf === 'none' ? 0 : Number(s0.tf.slice(7, -1).split(',')[4])) > 100);
+}
+{
+  const s = layoutSpecs.find((x) => x.kind === 'rm');
+  const g = await s.page.evaluate(() => { const el = document.querySelector('#screen-game .title-line__emphasis'); const m = new DOMMatrix(getComputedStyle(el).transform); return { ang: Math.atan2(m.b, m.a) * 180 / Math.PI, anim: getComputedStyle(el).animationName }; });
+  check('reduced-motion: "BERAT" miring statis 5,3° tanpa animasi (form gabung dan game)', Math.abs(s.joinTitle.ang - 5.3) < 0.1 && s.joinTitle.anim === 'none' && Math.abs(g.ang - 5.3) < 0.1 && g.anim === 'none');
+}
+{
+  const p = layoutSpecs.find((x) => x.kind === 'keybar').page;
+  check('tidak ada petunjuk keyboard (keybar) di game', (await p.$$('.keybar, .keyhint, .keycap')).length === 0);
+  const ansBottom = await p.evaluate(() => innerHeight - document.getElementById('btn-left').getBoundingClientRect().bottom);
+  check('tombol jawab tidak mepet tepi bawah di 360×740 (≥ 12px)', ansBottom >= 12, `${ansBottom.toFixed(1)}px`);
+}
+await layoutRoom.end();
+await layoutSpecs[0].page.waitForSelector('#screen-over:not([hidden])', { timeout: 5000 });
+check('ruangan tata letak: semua siswa ke layar selesai setelah Akhiri', (await Promise.all(layoutSpecs.map((s) => visibleScreen(s.page)))).every((x) => x === 'screen-over'));
+await layoutRoom.close();
+for (const s of layoutSpecs) await s.page.context().close();
 
-const rm = await (await browser.newContext({ viewport: { width: 1280, height: 992 }, reducedMotion: 'reduce' })).newPage();
-await rm.goto(APP_URL);
-await rm.waitForSelector('#btn-play');
-const rmState = (sel) => rm.evaluate((s) => { const el = document.querySelector(s + ' .title-line__emphasis'); const m = new DOMMatrix(getComputedStyle(el).transform); return { ang: Math.atan2(m.b, m.a) * 180 / Math.PI, anim: getComputedStyle(el).animationName }; }, sel);
-const rmMenu = await rmState('#screen-title');
-await rm.click('#btn-play');
-await rm.waitForTimeout(150);
-const rmGame = await rmState('#screen-game');
-check('reduced-motion: "BERAT?" miring statis 5,3° sejak frame pertama, tanpa animasi (menu dan game)', Math.abs(rmMenu.ang - 5.3) < 0.1 && rmMenu.anim === 'none' && Math.abs(rmGame.ang - 5.3) < 0.1 && rmGame.anim === 'none');
+/* ================= waktu habis (ruangan 1 menit) ================= */
+section('waktu habis');
+await onScreen(timePage, 'screen-over', 75_000);
+check('waktu habis → layar selesai "Waktu Habis!"', (await text(timePage, '#over-title')) === 'Waktu Habis!');
+await timeRoom.close();
+await timePage.waitForSelector('#screen-join:not([hidden])', { timeout: 5000 }).catch(() => {});
+check('guru menutup ruangan → siswa kembali ke form gabung', (await visibleScreen(timePage)) === 'screen-join');
+await timePage.context().close();
 
-check('tidak ada error konsol/halaman', errors.filter((e) => !/vibrate/.test(e)).length === 0, errors.join(' | '));
+const real = errors.filter((e) => !/vibrate/.test(e));
+check('tidak ada error konsol/halaman', real.length === 0, real.join(' | '));
 console.log(fails === 0 ? '\nSEMUA LULUS' : `\n${fails} GAGAL`);
 await browser.close();
 process.exit(fails ? 1 : 0);

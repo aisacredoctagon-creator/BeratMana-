@@ -1,10 +1,8 @@
-import { DIFFICULTY_CONFIG, TIME_ATTACK } from '../config/difficulty';
-import type { GameSettings } from '../game/settings';
+import { ROOM } from '../config/difficulty';
 import { createIconButton } from './components/button';
 import { icon } from './components/icons';
 import { createPill, createStarTile } from './components/pill';
 import { h, setText } from './dom';
-import { restartClass } from './effects';
 
 const fmtScore = (n: number): string => n.toLocaleString('id-ID');
 
@@ -14,7 +12,7 @@ export function formatTime(seconds: number): string {
 }
 
 /**
- * HUD atas: skor, waktu (Time Attack) atau nyawa (Normal), dan tombol jeda.
+ * HUD atas: skor, sisa waktu ruangan, dan tombol menu (ikon jeda; timer ruangan tetap berjalan).
  * Tingkat, combo, dan pengali tetap dihitung engine, tetapi tidak ditampilkan di sini.
  * Hanya menyentuh teks, atribut data-*, dan variabel CSS (tidak memicu layout besar).
  */
@@ -24,7 +22,7 @@ export class Hud {
 
   /** Hanya angka (tanpa kata "Skor"); nama untuk pembaca layar ada di teks tersembunyi. */
   private readonly score = createPill({ variant: 'score', lead: createStarTile(), value: '0' });
-  /** Waktu (Time Attack): ikon jam + angka, tanpa kotak dan tanpa tulisan. role="timer" tidak dibacakan tiap detik. */
+  /** Waktu: ikon jam + angka, tanpa kotak dan tanpa tulisan. role="timer" tidak dibacakan tiap detik. */
   private readonly timeValue = h('span', { class: 'hud-time__value' }, '1:00');
   private readonly time = h(
     'div',
@@ -33,15 +31,11 @@ export class Hud {
     h('span', { class: 'sr-only' }, 'Sisa waktu'),
     this.timeValue,
   );
-  /** Hanya ikon hati; keadaan dibacakan lewat aria-label ("Nyawa 2 dari 3"). */
-  private readonly hearts = h('span', { class: 'hearts', role: 'img' });
-  private heartEls: HTMLElement[] = [];
-
   private shown = 0;
   private target = 0;
 
   constructor() {
-    this.pauseBtn = createIconButton({ icon: 'pause', label: 'Jeda (P)', id: 'btn-pause', dataHud: 'pause' });
+    this.pauseBtn = createIconButton({ icon: 'pause', label: 'Menu (P)', id: 'btn-pause', dataHud: 'pause' });
     this.score.el.id = 'hud-score-pill';
     this.score.el.querySelector('.pill__text')?.prepend(h('span', { class: 'sr-only' }, 'Skor'));
     this.score.value?.setAttribute('id', 'hud-score');
@@ -52,19 +46,16 @@ export class Hud {
         'div',
         { class: 'hud__inner' },
         h('div', { class: 'hud__group hud__group--left' }, this.score.el),
-        h('div', { class: 'hud__group hud__group--center' }, this.time, this.hearts),
+        h('div', { class: 'hud__group hud__group--center' }, this.time),
         h('div', { class: 'hud__group hud__group--right' }, this.pauseBtn),
       ),
     );
   }
 
-  setup(settings: GameSettings): void {
-    const cfg = DIFFICULTY_CONFIG[settings.difficulty];
-    this.el.closest<HTMLElement>('.screen')!.dataset.mode = settings.mode;
-    this.shown = this.target = 0;
-    setText(this.score.value!, '0');
-    this.setTime(TIME_ATTACK.startSeconds);
-    this.setLives(cfg.lives, cfg.lives);
+  /** Keadaan awal satu permainan: skor (bisa bukan 0 saat sambung ulang) dan sisa waktu (detik). */
+  setup(score: number, seconds: number): void {
+    this.setScore(score, false);
+    this.setTime(seconds);
   }
 
   setScore(score: number, animate = true): void {
@@ -86,30 +77,6 @@ export class Hud {
 
   setTime(timeLeft: number): void {
     setText(this.timeValue, formatTime(timeLeft));
-    this.time.classList.toggle('is-low', timeLeft <= TIME_ATTACK.tickFromSeconds);
-  }
-
-  /**
-   * Hati penuh = isi, hati hilang = outline (beda bentuk, bukan hanya warna). Hati yang baru hilang mengecil
-   * dan bergetar sebentar; keadaan awal tidak dianimasikan.
-   */
-  setLives(lives: number, max: number): void {
-    if (this.heartEls.length !== max) {
-      this.heartEls = Array.from({ length: max }, (_, i) =>
-        h(
-          'span',
-          { class: 'heart', 'aria-hidden': 'true', 'data-state': i < lives ? 'full' : 'lost' },
-          h('span', { class: 'heart__full' }, icon('heart')),
-          h('span', { class: 'heart__empty' }, icon('heartLost')),
-        ),
-      );
-      this.hearts.replaceChildren(...this.heartEls);
-    }
-    this.heartEls.forEach((el, i) => {
-      const state = i < lives ? 'full' : 'lost';
-      if (el.dataset.state === 'full' && state === 'lost') restartClass(el, 'is-hit');
-      el.dataset.state = state;
-    });
-    this.hearts.setAttribute('aria-label', `Nyawa ${lives} dari ${max}`);
+    this.time.classList.toggle('is-low', timeLeft <= ROOM.tickFromSeconds);
   }
 }

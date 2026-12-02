@@ -22,3 +22,5 @@ npm-debug.log*
 .vite/
 .cache/
 coverage/
+.wrangler/
+.dev.vars

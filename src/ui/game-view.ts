@@ -1,12 +1,14 @@
-import { TIME_ATTACK } from '../config/difficulty';
+import { ROOM } from '../config/difficulty';
+import type { Difficulty } from '../config/difficulty';
 import { pickItemPair, preloadPair } from '../config/items';
 import type { Item } from '../config/items';
 import { comboNoticeFor, comboNoticeText } from '../game/combo-notice';
 import { GameEngine } from '../game/engine';
-import type { AnswerResult, RunSummary } from '../game/engine';
-import type { GameSettings } from '../game/settings';
+import type { AnswerResult, PlayerStats } from '../game/engine';
 import type { Side } from '../generator';
 import { spokenLabel } from '../generator/expression';
+import { seeded } from '../generator/random';
+import type { QuestionSequence } from '../generator/sequence';
 import type { AudioManager } from '../services/audio';
 import { haptics } from '../services/haptics';
 import { setAnswerFeedback } from './components/button';
@@ -14,7 +16,7 @@ import type { CardResult } from './components/expression-card';
 import { $, setText } from './dom';
 import { burst, flash, floatText, shake } from './effects';
 import type { GameScreen } from './screens/game-screen';
-import type { PauseModal } from './screens/overlays';
+import type { MenuModal } from './screens/overlays';
 
 /** Durasi (ms) tiap fase ronde. */
 const T = {
@@ -22,12 +24,20 @@ const T = {
   revealCorrect: 950,
   revealWrong: 1350,
   leave: 420,
-  timeUpDelay: 700,
 } as const;
 
-export interface GameEnd {
-  summary: RunSummary;
-  engine: GameEngine;
+export interface GameStart {
+  difficulty: Difficulty;
+  /** Urutan soal ruangan (seed sama untuk semua siswa). */
+  sequence: QuestionSequence;
+  /** Seed ruangan: pasangan benda juga sama untuk semua siswa. */
+  seed: number;
+  /** Statistik awal (0 untuk permainan baru; statistik resmi server saat sambung ulang). */
+  stats: PlayerStats;
+  /** Sisa waktu ruangan (ms) menurut jam server. */
+  remainingMs: () => number;
+  /** Jawaban siswa (sudah dinilai lokal untuk tampilan instan) diteruskan ke server. */
+  onAnswer: (res: AnswerResult) => void;
 }
 
 interface Pending {
@@ -35,103 +45,119 @@ interface Pending {
   fn: () => void;
 }
 
+/** Pasangan benda per nomor soal, dari seed ruangan (deterministik, jadi sama di semua perangkat). */
+class ItemPairs {
+  private readonly rng: () => number;
+  private readonly list: [Item, Item][] = [];
+  constructor(seed: number) {
+    this.rng = seeded((seed ^ 0x9e3779b9) >>> 0);
+  }
+  at(i: number): [Item, Item] {
+    while (this.list.length <= i) {
+      const prev = this.list[this.list.length - 1];
+      this.list.push(pickItemPair(this.rng, prev ? [prev[0].id, prev[1].id] : null));
+    }
+    return this.list[i] as [Item, Item];
+  }
+}
+
 /**
- * Mengatur satu sesi permainan di layar: ronde, timer, jeda, efek, audio.
- * Penjadwalan memakai jam internal yang berhenti saat dijeda (bukan setTimeout),
- * sehingga animasi hasil pun tidak "lanjut sendiri" saat game dijeda.
+ * Mengatur permainan satu siswa di layar: ronde, efek, audio. Waktu milik ruangan (server), jadi tidak ada jeda:
+ * tombol menu hanya membuka pop-up (audio + keluar) dan timer tetap berjalan.
+ * Penjadwalan fase ronde memakai jam rAF internal (bukan setTimeout).
  */
 export class GameView {
   private engine: GameEngine | null = null;
+  private opts: GameStart | null = null;
+  private items: ItemPairs | null = null;
   private readonly srStatus = $('sr-status');
 
   private pending: Pending[] = [];
   private raf = 0;
   private lastFrame = 0;
   private lastTickSecond = Infinity;
-  private lastItems: [string, string] | null = null;
-  /** Pasangan objek ronde berikutnya: dipilih lebih awal dan di-decode di latar supaya objek berganti tanpa kedip. */
-  private nextItems: [Item, Item] | null = null;
   private running = false;
-  private paused = false;
+  private timeUp = false;
 
   constructor(
     private readonly audio: AudioManager,
     private readonly ui: GameScreen,
-    private readonly pauseModal: PauseModal,
-    private readonly onEnd: (end: GameEnd) => void,
+    private readonly menu: MenuModal,
   ) {
     ui.btnLeft.addEventListener('click', () => this.answer('left'));
     ui.btnRight.addEventListener('click', () => this.answer('right'));
-    ui.hud.pauseBtn.addEventListener('click', () => this.pause());
-    this.queueItems(null); // pasangan ronde pertama sudah di-decode sebelum pemain menekan Main
+    ui.hud.pauseBtn.addEventListener('click', () => this.openMenu());
   }
 
   get isRunning(): boolean {
     return this.running;
   }
 
-  get isPaused(): boolean {
-    return this.paused;
-  }
-
-  /** Memulai permainan baru dengan pengaturan tertentu. Mengembalikan engine sesi ini (skor dibaca darinya). */
-  start(settings: GameSettings): GameEngine {
+  /** Memulai (atau melanjutkan setelah sambung ulang) permainan siswa. */
+  start(o: GameStart): void {
     this.stopLoop();
     this.pending = [];
-    const engine = new GameEngine(settings);
-    this.engine = engine;
+    this.opts = o;
+    this.engine = new GameEngine(o.difficulty, o.sequence, o.stats);
+    this.items = new ItemPairs(o.seed);
+    void preloadPair(this.items.at(o.stats.next));
     this.running = true;
-    this.paused = false;
-    this.lastItems = null;
+    this.timeUp = false;
     this.lastTickSecond = Infinity;
-    this.ui.hud.setup(settings);
+    this.ui.hud.setup(o.stats.score, o.remainingMs() / 1000);
     this.ui.comboNotice.hide();
     this.ui.seesaw.reset();
     this.ui.cardLeft.clear();
     this.ui.cardRight.clear();
     this.setButtons(false);
-    this.pauseModal.modal.el.hidden = true;
+    this.menu.modal.el.hidden = true;
     this.startLoop();
     this.beginRound();
-    return engine;
   }
 
-  // ---------- jeda ----------
-  pause(): void {
-    if (!this.running || this.paused || !this.engine || this.engine.over) return;
-    this.paused = true;
-    this.engine.paused = true;
+  /** Menyamakan skor dengan versi resmi server (dipanggil saat balasan jawaban tiba). */
+  sync(official: PlayerStats): void {
+    const engine = this.engine;
+    if (!engine) return;
+    const local = engine.stats;
+    if (local.score === official.score && local.next === official.next && local.streak === official.streak) return;
+    const jumped = official.next !== local.next;
+    engine.sync(official);
+    this.ui.hud.setScore(official.score);
+    // nomor soal berbeda (mis. jawaban ganda dari tab lama): tampilkan soal yang benar
+    if (jumped && engine.isAwaitingAnswer) {
+      this.pending = [];
+      this.beginRound();
+    }
+  }
+
+  // ---------- menu ----------
+  openMenu(): void {
+    if (!this.running || this.menu.modal.isOpen) return;
     this.audio.play('click');
-    this.ui.comboNotice.hide();
-    this.pauseModal.modal.open(this.pauseModal.resumeBtn);
-    this.audio.setActive(false);
+    this.menu.modal.open(this.menu.resumeBtn);
   }
 
-  resume(): void {
-    if (!this.paused || !this.engine) return;
-    this.paused = false;
-    this.engine.paused = false;
-    this.pauseModal.modal.close();
-    this.audio.setActive(!document.hidden);
+  closeMenu(): void {
+    if (!this.menu.modal.isOpen) return;
+    this.menu.modal.close();
     this.audio.play('click');
   }
 
-  togglePause(): void {
-    if (this.paused) this.resume();
-    else this.pause();
-  }
-
-  /** Menghentikan sesi tanpa menampilkan game over (keluar ke menu / ulangi). */
+  /** Menghentikan permainan (selesai, keluar, atau kembali ke lobi). */
   stop(): void {
     this.running = false;
-    this.paused = false;
     this.stopLoop();
     this.pending = [];
     this.ui.comboNotice.hide();
-    this.engine?.end('quit');
-    this.pauseModal.modal.el.hidden = true;
-    // pause() menangguhkan audio; keluar/mengulang dari jeda harus mengaktifkannya lagi
-    this.audio.setActive(!document.hidden);
+    this.engine?.end();
+    this.setButtons(false);
+    this.menu.modal.el.hidden = true;
+  }
+
+  /** Ringkasan statistik lokal (dipakai bila layar hasil tampil sebelum data server). */
+  get stats(): PlayerStats | null {
+    return this.engine?.stats ?? null;
   }
 
   // ---------- alur ronde ----------
@@ -139,26 +165,22 @@ export class GameView {
     this.pending.push({ left: ms, fn });
   }
 
-  private queueItems(previous: readonly [string, string] | null): void {
-    this.nextItems = pickItemPair(Math.random, previous);
-    void preloadPair(this.nextItems);
-  }
-
   private beginRound(): void {
     const engine = this.engine;
-    if (!engine) return;
+    const items = this.items;
+    if (!engine || !items || this.timeUp) return;
     const q = engine.nextQuestion(false);
-    const items = this.nextItems ?? pickItemPair(Math.random, this.lastItems);
-    this.lastItems = [items[0].id, items[1].id];
-    this.queueItems(this.lastItems);
+    const pair = items.at(engine.stats.next);
+    void preloadPair(items.at(engine.stats.next + 1)); // pasangan berikutnya di-decode di latar (tanpa kedip)
     this.ui.cardLeft.set(q.left);
     this.ui.cardRight.set(q.right);
     this.ui.seesaw.setLabel(`Bandingkan ${spokenLabel(q.left)} dengan ${spokenLabel(q.right)}`);
-    this.ui.seesaw.present(items as readonly [Item, Item]);
+    this.ui.seesaw.present(pair);
     setAnswerFeedback(this.ui.btnLeft, null);
     setAnswerFeedback(this.ui.btnRight, null);
     this.setButtons(false);
     this.after(T.enter, () => {
+      if (this.timeUp) return;
       this.ui.seesaw.ready();
       engine.beginAnswer();
       this.setButtons(true);
@@ -167,19 +189,17 @@ export class GameView {
 
   answer(side: Side): void {
     const engine = this.engine;
-    if (!engine || !this.running) return;
+    if (!engine || !this.running || this.timeUp) return;
     const res = engine.answer(side);
     if (!res) return;
+    this.opts?.onAnswer(res);
     this.setButtons(false);
     this.ui.seesaw.reveal(res.question.heavier);
     this.audio.play('thud');
     this.applyResult(res, engine);
 
     this.after(res.correct ? T.revealCorrect : T.revealWrong, () => {
-      if (res.gameOver) {
-        this.finish();
-        return;
-      }
+      if (this.timeUp) return;
       this.ui.seesaw.leave();
       this.after(T.leave, () => this.beginRound());
     });
@@ -189,8 +209,6 @@ export class GameView {
     const { hud, seesaw, cardLeft, cardRight } = this.ui;
     const where = seesaw.center();
     hud.setScore(engine.score);
-    hud.setLives(engine.lives, engine.maxLives);
-    if (engine.settings.mode === 'time') hud.setTime(engine.timeLeft);
 
     const q = res.question;
     const resultOf = (s: Side): CardResult => (q.heavier === s ? (res.correct ? 'win' : 'faded') : res.picked === s ? 'wrong' : 'lose');
@@ -217,35 +235,18 @@ export class GameView {
         this.audio.play('combo', notice.level);
         haptics.combo(notice.level);
       }
-      if (res.streakBonus) {
-        // bunyinya sudah menyatu dengan arpeggio combo (selalu jatuh di kelipatan yang sama)
-        floatText(`+${TIME_ATTACK.streakBonusSeconds} detik`, where.x, where.y + 44, 'bonus');
-      }
       this.announce(`Benar. Sisi ${side} lebih berat: ${heavy.label} lebih besar dari ${light.label}.${notice ? ` ${comboNoticeText(notice)}` : ''}`);
     } else {
       flash('bad');
       shake();
       this.audio.play('wrong');
       haptics.wrong();
-      if (res.timeDelta < 0) floatText(`${res.timeDelta} detik`.replace('-', '−'), where.x, where.y, 'bad');
       this.announce(`Salah. Sisi ${side} yang lebih berat: ${heavy.label} lebih besar dari ${light.label}.`);
     }
   }
 
   private announce(text: string): void {
     setText(this.srStatus, text);
-  }
-
-  private finish(): void {
-    const engine = this.engine;
-    if (!engine) return;
-    this.running = false;
-    this.stopLoop();
-    this.setButtons(false);
-    this.ui.comboNotice.hide();
-    this.audio.play('gameover');
-    haptics.gameOver();
-    this.onEnd({ summary: engine.summary(), engine });
   }
 
   private setButtons(enabled: boolean): void {
@@ -273,9 +274,10 @@ export class GameView {
 
   private frame(dt: number): void {
     const engine = this.engine;
-    if (!engine) return;
+    const opts = this.opts;
+    if (!engine || !opts) return;
     this.ui.hud.frame(dt);
-    if (this.paused || !this.running) return;
+    if (!this.running) return;
 
     // jadwal fase ronde
     if (this.pending.length > 0) {
@@ -291,20 +293,22 @@ export class GameView {
       for (const p of due) p.fn();
     }
 
-    if (engine.settings.mode === 'time') {
-      const timeUp = engine.tick(dt);
-      this.ui.hud.setTime(engine.timeLeft);
-      const sec = Math.ceil(engine.timeLeft);
-      if (engine.isAwaitingAnswer && sec <= TIME_ATTACK.tickFromSeconds && sec > 0 && sec < this.lastTickSecond) {
-        this.audio.play('tick');
-      }
-      this.lastTickSecond = sec;
-      if (timeUp) {
-        this.setButtons(false);
-        this.after(T.timeUpDelay, () => this.finish());
-        this.announce('Waktu habis.');
-        flash('bad');
-      }
+    // waktu milik ruangan: layar hanya menampilkan sisa waktu menurut jam server
+    const left = Math.max(0, opts.remainingMs() / 1000);
+    this.ui.hud.setTime(left);
+    const sec = Math.ceil(left);
+    if (engine.isAwaitingAnswer && sec <= ROOM.tickFromSeconds && sec > 0 && sec < this.lastTickSecond) this.audio.play('tick');
+    this.lastTickSecond = sec;
+    if (left <= 0 && !this.timeUp) {
+      // menunggu hasil resmi dari server (biasanya < 0,3 dtk); tombol jawab dikunci
+      this.timeUp = true;
+      engine.end();
+      this.setButtons(false);
+      this.ui.comboNotice.hide();
+      this.announce('Waktu habis.');
+      flash('bad');
+      this.audio.play('gameover');
+      haptics.gameOver();
     }
   }
 }

@@ -1,0 +1,215 @@
+/* ===== Komponen ruangan multiplayer: .tfield (kolom teks), .room-code, .qr, .plist (daftar pemain), .countdown =====
+   Semua nilai dari tokens.css (DESIGN.md §4.15–4.18). */
+
+/* ---------- .tfield ---------- */
+.tfield {
+  display: grid;
+  gap: var(--space-6);
+  inline-size: 100%;
+  text-align: start;
+}
+
+.tfield__label {
+  color: var(--text-muted);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tag);
+  letter-spacing: var(--ls-tag);
+  text-transform: uppercase;
+}
+
+.tfield__input {
+  inline-size: 100%;
+  min-block-size: var(--field-h);
+  padding: 0 var(--field-pad-x);
+  border: var(--border-2) solid var(--field-line);
+  border-radius: var(--radius-lg);
+  background: var(--field-bg);
+  color: var(--field-text);
+  font: inherit;
+  font-size: var(--fs-field);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  box-shadow: var(--shadow-inset-tile);
+}
+
+.tfield__input::placeholder {
+  color: var(--field-placeholder);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--ls-none);
+  text-transform: none;
+}
+
+.tfield__input:focus-visible {
+  outline: var(--ring-width) solid var(--focus-ring);
+  outline-offset: var(--ring-offset);
+}
+
+.tfield__input[aria-invalid='true'] {
+  border-color: var(--bad-line);
+}
+
+.tfield__input--code {
+  letter-spacing: var(--ls-code);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.tfield__error {
+  margin: 0;
+  color: var(--field-error);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+}
+
+/* ---------- kode ruangan besar ---------- */
+.room-code {
+  margin: 0;
+  color: var(--room-code-text);
+  font-size: var(--fs-room-code);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-code);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* spasi ekstra setelah huruf terakhir diseimbangkan supaya tetap di tengah */
+  padding-inline-start: var(--ls-code);
+}
+
+/* ---------- QR ---------- */
+.qr {
+  inline-size: var(--qr-size);
+  aspect-ratio: 1;
+  padding: var(--qr-pad);
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-lg);
+  background: var(--qr-bg);
+  color: var(--qr-ink);
+}
+
+.qr svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.qr svg path {
+  fill: currentColor;
+}
+
+.qr svg rect {
+  fill: var(--qr-bg);
+}
+
+/* ---------- .plist (daftar pemain) ---------- */
+.plist-wrap {
+  inline-size: 100%;
+}
+
+.plist {
+  display: grid;
+  gap: var(--space-6);
+  max-block-size: var(--plist-max-h);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.plist__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-block-size: var(--tap-min);
+  padding: var(--space-6) var(--space-12);
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+
+.plist__row[data-self='true'] {
+  border-color: var(--plist-self-line);
+  background: var(--plist-self-bg);
+}
+
+.plist__row[data-away='true'] {
+  opacity: var(--opacity-faded);
+}
+
+.plist__rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--plist-rank);
+  block-size: var(--plist-rank);
+  border-radius: var(--radius-full);
+  background: var(--plist-rank-bg);
+  color: var(--plist-rank-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.plist__main {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.plist__name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plist__tag {
+  margin-inline-start: var(--space-8);
+  color: var(--pill-score-label);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-tag);
+}
+
+.plist__detail {
+  color: var(--text-muted);
+  font-size: var(--fs-tag);
+  line-height: var(--lh-tag);
+}
+
+.plist__value {
+  flex: none;
+  color: var(--pill-score-value);
+  font-size: var(--fs-value);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.plist__empty {
+  margin: 0;
+  padding: var(--space-16);
+  border: var(--border-2) dashed var(--line-control);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: center;
+}
+
+/* ---------- hitung mundur besar ---------- */
+.countdown {
+  margin: 0;
+  color: var(--title-emphasis);
+  font-family: var(--font-title);
+  font-size: var(--fs-countdown);
+  font-weight: var(--font-weight-title-heavy);
+  line-height: var(--lh-h1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

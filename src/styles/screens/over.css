@@ -13,24 +13,6 @@
   text-align: center;
 }
 
-/* pita "REKOR BARU!" */
-.ribbon {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-6) var(--space-20);
-  border: var(--border-2) solid var(--beam-line);
-  border-radius: var(--radius-full);
-  background: var(--beam-fill);
-  color: var(--pill-score-value);
-  box-shadow: var(--shadow-ribbon);
-  font-size: var(--fs-value);
-  font-weight: var(--fw-bold);
-  letter-spacing: var(--ls-tag);
-  line-height: var(--lh-value);
-  animation: record-pop var(--dur-slow) var(--ease-pop) both;
-}
-
 .score-hero {
   justify-content: center;
   gap: var(--space-16);

@@ -1,0 +1,313 @@
+import { describe, expect, it } from 'vitest';
+import { typesFor } from '../../src/config/difficulty';
+import { QuestionSequence } from '../../src/generator/sequence';
+import type { RoomSettings } from '../../src/game/settings';
+import type { HostState, ServerMessage, StudentState } from '../../src/net/protocol';
+import { Room } from './room';
+import type { Conn } from './room';
+
+const SETTINGS: RoomSettings = { difficulty: 'easy', qtype: 'add', duration: 60 };
+
+/** Koneksi palsu: mencatat semua pesan yang dikirim server. */
+class FakeConn implements Conn {
+  static n = 0;
+  readonly id = `t${FakeConn.n++}`;
+  readonly inbox: ServerMessage[] = [];
+  closed = false;
+  private seq = 1;
+  constructor(private readonly room: Room) {
+    room.connect(this);
+  }
+  send(msg: ServerMessage): void {
+    this.inbox.push(msg);
+  }
+  close(): void {
+    this.closed = true;
+  }
+  /** Kirim permintaan dan kembalikan balasannya. */
+  req(op: string, data: unknown = {}): { ok: boolean; data?: unknown; error?: string } {
+    const id = this.seq++;
+    this.room.receive(this, JSON.stringify({ id, op, data }));
+    const res = this.inbox.find((m) => m.t === 'res' && m.id === id);
+    if (!res || res.t !== 'res') throw new Error('tanpa balasan');
+    return res.ok ? { ok: true, data: res.data } : { ok: false, error: res.error };
+  }
+  events(ev: string): unknown[] {
+    return this.inbox.filter((m) => m.t === 'ev' && m.ev === ev).map((m) => (m.t === 'ev' ? m.data : null));
+  }
+  last<T>(ev: string): T {
+    const all = this.events(ev);
+    return all[all.length - 1] as T;
+  }
+}
+
+function setup(settings: RoomSettings = SETTINGS) {
+  let now = 1_000_000;
+  const clock = { advance: (ms: number) => (now += ms), get: () => now };
+  const room = new Room('ABC234', { ...settings }, { now: () => now, countdownMs: 3000, lobbyDropMs: 30_000, offlineEndMs: 60_000 });
+  const host = new FakeConn(room);
+  expect(host.req('host:restore', { code: 'ABC234', hostToken: room.hostToken }).ok).toBe(true);
+  return { room, host, clock };
+}
+
+const join = (room: Room, name: string, token?: string) => {
+  const c = new FakeConn(room);
+  const r = c.req('student:join', { code: 'abc234', name, token });
+  return { c, r, state: r.data as StudentState };
+};
+
+describe('Room: masuk ruangan', () => {
+  it('guru dengan token salah ditolak', () => {
+    const { room } = setup();
+    const other = new FakeConn(room);
+    expect(other.req('host:restore', { code: 'ABC234', hostToken: 'salah' }).error).toBe('not-found');
+    expect(other.req('host:start').error).toBe('not-host');
+  });
+
+  it('siswa masuk dan muncul di daftar guru', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, '  Budi  ');
+    expect(a.r.ok).toBe(true);
+    expect(a.state.me.name).toBe('Budi');
+    expect(a.state.status).toBe('lobby');
+    clock.advance(300);
+    room.tick();
+    expect(host.last<HostState>('host:state').players.map((p) => p.name)).toEqual(['Budi']);
+  });
+
+  it('ruang tunggu: jumlah siswa ikut diperbarui saat siswa lain masuk atau keluar', () => {
+    const { room } = setup();
+    const a = join(room, 'Ani');
+    room.tick();
+    join(room, 'Budi');
+    const c = join(room, 'Citra');
+    room.tick();
+    expect(a.c.last<StudentState>('student:state').count).toBe(3);
+    c.c.req('student:leave');
+    room.tick();
+    expect(a.c.last<StudentState>('student:state').count).toBe(2);
+  });
+
+  it('menolak kode salah, nama kosong, nama kasar, dan nama kembar (tanpa beda huruf besar/kecil)', () => {
+    const { room } = setup();
+    const c = new FakeConn(room);
+    expect(c.req('student:join', { code: 'ZZZZZZ', name: 'Ani' }).error).toBe('not-found');
+    expect(c.req('student:join', { code: 'ABC234', name: '   ' }).error).toBe('name-empty');
+    expect(c.req('student:join', { code: 'ABC234', name: 'b4ngs4t' }).error).toBe('name-rude');
+    expect(join(room, 'Ani').r.ok).toBe(true);
+    expect(join(room, 'ANI').r.error).toBe('name-taken');
+  });
+
+  it('ruangan terkunci setelah guru menekan Mulai', () => {
+    const { room, host } = setup();
+    join(room, 'Ani');
+    expect(host.req('host:start').ok).toBe(true);
+    expect(join(room, 'Telat').r.error).toBe('locked');
+  });
+
+  it('Mulai tanpa siswa ditolak', () => {
+    const { host } = setup();
+    expect(host.req('host:start').error).toBe('no-players');
+  });
+
+  it('tab guru baru menggantikan tab lama', () => {
+    const { room, host } = setup();
+    const tab2 = new FakeConn(room);
+    expect(tab2.req('host:restore', { code: 'ABC234', hostToken: room.hostToken }).ok).toBe(true);
+    expect(host.events('host:replaced')).toHaveLength(1);
+    expect(host.req('host:start').error).toBe('not-host');
+  });
+});
+
+describe('Room: alur permainan', () => {
+  it('lobi → hitung mundur → bermain → waktu habis', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    host.req('host:start');
+    expect(room.status).toBe('countdown');
+    expect(a.c.last<StudentState>('student:state').status).toBe('countdown');
+    clock.advance(3000);
+    room.tick();
+    expect(room.status).toBe('playing');
+    const playing = a.c.last<StudentState>('student:state');
+    expect(playing.seed).not.toBe(0);
+    expect(playing.remainingMs).toBe(60_000);
+    clock.advance(60_000);
+    room.tick();
+    expect(room.status).toBe('ended');
+    const end = a.c.last<StudentState>('student:state');
+    expect(end.endReason).toBe('time');
+    expect(end.board).toEqual([{ rank: 1, name: 'Ani', score: 0 }]);
+  });
+
+  it('skor dihitung server dari urutan soal yang sama dengan klien; jawaban ganda diabaikan', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    const st = a.c.last<StudentState>('student:state');
+    const seq = new QuestionSequence({ seed: st.seed, difficulty: SETTINGS.difficulty, types: typesFor(SETTINGS.qtype) });
+
+    // soal 0 benar, soal 1 salah, soal 2 benar
+    const q0 = seq.at(0);
+    clock.advance(500);
+    let r = a.c.req('student:answer', { no: 0, side: q0.heavier });
+    expect(r.data).toMatchObject({ correct: true, stats: { score: 10, correct: 1, streak: 1, next: 1 } });
+
+    // jawaban ganda untuk soal 0 (mis. klik dua kali) tidak mengubah skor
+    clock.advance(500);
+    r = a.c.req('student:answer', { no: 0, side: q0.heavier });
+    expect(r.data).toMatchObject({ stale: true, stats: { score: 10, next: 1 } });
+
+    const q1 = seq.at(1);
+    clock.advance(500);
+    r = a.c.req('student:answer', { no: 1, side: q1.heavier === 'left' ? 'right' : 'left' });
+    expect(r.data).toMatchObject({ correct: false, stats: { score: 10, wrong: 1, streak: 0, next: 2 } });
+
+    clock.advance(500);
+    r = a.c.req('student:answer', { no: 2, side: seq.at(2).heavier });
+    expect(r.data).toMatchObject({ correct: true, stats: { score: 20, correct: 2 } });
+
+    clock.advance(300);
+    room.tick();
+    expect(host.last<HostState>('host:state').players[0]).toMatchObject({ name: 'Ani', score: 20, correct: 2, wrong: 1 });
+  });
+
+  it('jawaban di luar waktu bermain ditolak', () => {
+    const { room, host } = setup();
+    const a = join(room, 'Ani');
+    expect(a.c.req('student:answer', { no: 0, side: 'left' }).error).toBe('not-playing');
+    host.req('host:start');
+    expect(a.c.req('student:answer', { no: 0, side: 'left' }).error).toBe('not-playing'); // masih hitung mundur
+  });
+
+  it('guru menekan Akhiri', () => {
+    const { room, host, clock } = setup();
+    join(room, 'Ani');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    expect(host.req('host:end').ok).toBe(true);
+    expect(room.status).toBe('ended');
+    expect(host.last<HostState>('host:state').endReason).toBe('host');
+  });
+
+  it('selesai bila semua siswa keluar', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    const b = join(room, 'Budi');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    a.c.req('student:leave');
+    expect(room.status).toBe('playing');
+    b.c.req('student:leave');
+    expect(room.status).toBe('ended');
+    expect(host.last<HostState>('host:state').endReason).toBe('all-left');
+  });
+
+  it('selesai bila semua siswa putus lebih dari 60 detik', () => {
+    const { room, host, clock } = setup({ ...SETTINGS, duration: 300 });
+    const a = join(room, 'Ani');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    room.disconnect(a.c);
+    clock.advance(59_000);
+    room.tick();
+    expect(room.status).toBe('playing');
+    clock.advance(1_000);
+    room.tick();
+    expect(room.status).toBe('ended');
+    expect(host.last<HostState>('host:state').endReason).toBe('all-left');
+  });
+
+  it('Main Lagi: kembali ke lobi, skor direset, siswa yang keluar dibuang', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    const b = join(room, 'Budi');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    b.c.req('student:leave');
+    host.req('host:end');
+    expect(host.req('host:again').ok).toBe(true);
+    expect(room.status).toBe('lobby');
+    const st = a.c.last<StudentState>('student:state');
+    expect(st.status).toBe('lobby');
+    expect(st.stats.score).toBe(0);
+    expect(host.last<HostState>('host:state').players.map((p) => p.name)).toEqual(['Ani']);
+  });
+});
+
+describe('Room: putus dan sambung ulang', () => {
+  it('siswa yang refresh saat bermain kembali dengan skor dan nomor soal yang sama', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    host.req('host:start');
+    clock.advance(3000);
+    room.tick();
+    const st = a.c.last<StudentState>('student:state');
+    const seq = new QuestionSequence({ seed: st.seed, difficulty: 'easy', types: ['add'] });
+    clock.advance(500);
+    a.c.req('student:answer', { no: 0, side: seq.at(0).heavier });
+
+    room.disconnect(a.c);
+    clock.advance(5000);
+    room.tick();
+    expect(host.last<HostState>('host:state').players[0]?.online).toBe(false);
+
+    const again = join(room, 'nama diabaikan', a.state.token);
+    expect(again.r.ok).toBe(true);
+    expect(again.state).toMatchObject({ status: 'playing', seed: st.seed, me: { name: 'Ani' }, stats: { score: 10, next: 1 } });
+    clock.advance(300);
+    room.tick();
+    expect(host.last<HostState>('host:state').players[0]?.online).toBe(true);
+  });
+
+  it('koneksi lama ditutup bila token yang sama masuk dari tab baru', () => {
+    const { room } = setup();
+    const a = join(room, 'Ani');
+    join(room, '', a.state.token);
+    expect(a.c.closed).toBe(true);
+  });
+
+  it('siswa yang putus di lobi dihapus setelah 30 detik (nama bisa dipakai lagi)', () => {
+    const { room, host, clock } = setup();
+    const a = join(room, 'Ani');
+    room.disconnect(a.c);
+    clock.advance(29_000);
+    room.tick();
+    expect(host.last<HostState>('host:state').players).toHaveLength(1);
+    clock.advance(2_000);
+    room.tick();
+    expect(host.last<HostState>('host:state').players).toHaveLength(0);
+    expect(join(room, 'Ani').r.ok).toBe(true);
+  });
+
+  it('peringkat seri berbagi nomor', () => {
+    const { room, host, clock } = setup();
+    join(room, 'Ani');
+    join(room, 'Budi');
+    clock.advance(300);
+    room.tick();
+    expect(host.last<HostState>('host:state').players.map((p) => p.rank)).toEqual([1, 1]);
+  });
+
+  it('Tutup ruangan memberi tahu siswa', () => {
+    const { room, host } = setup();
+    const a = join(room, 'Ani');
+    host.req('host:close');
+    expect(room.closed).toBe(true);
+    expect(a.c.events('closed')).toHaveLength(1);
+  });
+
+  it('pesan rusak tidak mematikan ruangan', () => {
+    const { room } = setup();
+    const c = new FakeConn(room);
+    room.receive(c, 'bukan json');
+    room.receive(c, JSON.stringify({ id: 1, op: 'tidak-ada' }));
+    expect(c.inbox[0]).toMatchObject({ t: 'res', id: 1, ok: false, error: 'bad-request' });
+  });
+});

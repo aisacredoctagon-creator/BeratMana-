@@ -32,7 +32,7 @@ export function createGameScreen(): GameScreen {
 
   const el = h(
     'section',
-    { id: 'screen-game', class: 'screen screen--game', hidden: true, 'aria-label': 'Permainan', 'data-mode': 'time' },
+    { id: 'screen-game', class: 'screen screen--game', hidden: true, 'aria-label': 'Permainan' },
     hud.el,
     h(
       'div',

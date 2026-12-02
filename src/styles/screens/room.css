@@ -1,0 +1,129 @@
+/* ===== Layar ruangan: pengaturan, lobi guru, papan skor/hasil guru, gabung, ruang tunggu siswa =====
+   Komposisi dari .panel / .seg / .btn / .tfield / .plist; nilai hanya dari tokens.css. */
+
+/* layar yang bisa di-scroll (pola sama dengan layar judul & game over) */
+.screen--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--screen-pad-start) var(--gutter) var(--screen-pad-end);
+}
+
+/* beranda: satu kolom (hanya judul, hiasan, dan tombol Buat Ruangan) di semua ukuran layar */
+.title--single,
+.title.title--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- pengaturan ---------- */
+.setup {
+  flex: none;
+  inline-size: min(100%, var(--setup-max-w));
+  margin: auto;
+}
+
+.setup__actions {
+  display: grid;
+  gap: var(--space-12);
+  inline-size: 100%;
+}
+
+/* ---------- lobi guru: kiri = kode + QR + link, kanan = daftar siswa + Mulai ---------- */
+.host {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-24);
+  inline-size: min(100%, var(--host-max-w));
+  margin: auto;
+}
+
+.host__join {
+  justify-items: center;
+  text-align: center;
+}
+
+.host__eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.host__heading {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--fs-value);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+}
+
+.lobby__url {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-body-lg);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.lobby__link {
+  color: var(--side-left-solid);
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
+.lobby__qr {
+  display: grid;
+  place-items: center;
+}
+
+@media (min-width: 900px) {
+  .host {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- papan skor / hasil guru (placeholder fungsional) ---------- */
+.host__board {
+  flex: none;
+  justify-items: center;
+  inline-size: min(100%, var(--setup-max-w));
+  margin: auto;
+  text-align: center;
+}
+
+/* ---------- gabung (siswa) ---------- */
+.join {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-24);
+  inline-size: min(100%, var(--panel-max-w));
+  margin: auto;
+}
+
+.join__panel {
+  justify-items: stretch;
+}
+
+.join__form {
+  display: grid;
+  gap: var(--space-16);
+}
+
+/* ---------- ruang tunggu (siswa) ---------- */
+.wait {
+  flex: none;
+  justify-items: center;
+  inline-size: min(100%, var(--panel-max-w));
+  margin: auto;
+  text-align: center;
+}
+
+.wait__status {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+}

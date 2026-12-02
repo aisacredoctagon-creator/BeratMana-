@@ -10,8 +10,6 @@ export type IconName =
   | 'sound'
   | 'pause'
   | 'check'
-  | 'heart'
-  | 'heartLost'
   | 'trophy'
   | 'share'
   | 'plus'
@@ -72,16 +70,6 @@ const ICONS: Record<IconName, IconDef> = {
     viewBox: '0 0 24 24',
     body: `<path d="M5 12.5l4.5 4.5L19 7.5" ${STROKE} stroke-width="3.2"/>`,
     className: 'icon--check',
-  },
-  heart: {
-    viewBox: '0 0 24 24',
-    body: '<path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2 0 3.5 1 5.3 3 1.8-2 3.3-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/>',
-    className: 'icon--heart',
-  },
-  heartLost: {
-    viewBox: '0 0 24 24',
-    body: `<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2 0 3.5 1 5.3 3 1.8-2 3.3-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" ${STROKE} stroke-width="2.4"/>`,
-    className: 'icon--heart-lost',
   },
   trophy: {
     viewBox: '0 0 24 24',

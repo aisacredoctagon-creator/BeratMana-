@@ -1,6 +1,6 @@
 /* Service worker minimal: halaman dicoba dari jaringan dulu (selalu versi terbaru), aset statis
    memakai cache lalu diperbarui di latar belakang. Naikkan VERSION untuk mengosongkan cache lama. */
-const VERSION = 'bm-v4';
+const VERSION = 'bm-v5';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -15,7 +15,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // server ruangan (realtime / API) tidak pernah di-cache
+  if (url.pathname.startsWith('/api/') || url.pathname === '/ws' || url.pathname === '/healthz') return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

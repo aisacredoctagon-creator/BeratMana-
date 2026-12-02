@@ -10,167 +10,111 @@ import './styles/components/hud.css';
 import './styles/components/combo-notice.css';
 import './styles/components/seesaw.css';
 import './styles/components/overlay.css';
+import './styles/components/room.css';
 import './styles/screens/title.css';
 import './styles/screens/game.css';
 import './styles/screens/over.css';
+import './styles/screens/room.css';
 import './styles/motion.css';
 
-import { GameSession } from './game/session';
-import type { EndReason } from './game/session';
 import { AudioManager } from './services/audio';
-import { getBest, migrateLegacyBest, submitScore } from './services/records';
-import { shareText } from './services/share';
-import { loadSettings, saveSettings } from './services/storage';
 import { setAudioToggle } from './ui/components/controls';
-import { toast } from './ui/components/toast';
 import { $, h } from './ui/dom';
 import { installSpringEasing } from './ui/effects';
 import { GameView } from './ui/game-view';
-import type { GameEnd } from './ui/game-view';
+import { HostController } from './ui/host-controller';
 import { createGameScreen } from './ui/screens/game-screen';
-import { createHowtoModal, createPauseModal } from './ui/screens/overlays';
-import { createOverScreen, shareMessage } from './ui/screens/over-screen';
-import type { OverData } from './ui/screens/over-screen';
-import { currentScreen, setTitleImpact, showScreen } from './ui/screens/router';
-import { createTitleScreen } from './ui/screens/title-screen';
+import { createHomeScreen, createLiveScreen, createLobbyScreen, createResultScreen, createSetupScreen } from './ui/screens/host-screens';
+import { createHowtoModal, createMenuModal } from './ui/screens/overlays';
+import { createOverScreen } from './ui/screens/over-screen';
+import { currentScreen, setTitleImpact } from './ui/screens/router';
+import { createJoinScreen, createWaitScreen } from './ui/screens/student-screens';
+import { StudentController } from './ui/student-controller';
+import { studentSession } from './net/session-store';
 
 installSpringEasing();
-
-// rekor format lama (bm.best) → key per kombinasi; hanya entri yang PASTI terpetakan, sisanya dilaporkan
-const migration = migrateLegacyBest();
-if (migration.skipped.length > 0) {
-  console.warn('Rekor lama sebagian tidak dimigrasi (tidak pasti):', migration.skipped.join(', '));
-}
 
 /* ================= merakit layar dari komponen ================= */
 const audio = new AudioManager();
 audio.startMusic(); // baru benar-benar berbunyi setelah interaksi pertama (aturan autoplay)
 
-const title = createTitleScreen(loadSettings(), saveSettings);
+const home = createHomeScreen();
+const setup = createSetupScreen();
+const lobby = createLobbyScreen();
+const live = createLiveScreen();
+const result = createResultScreen();
+const join = createJoinScreen();
+const wait = createWaitScreen();
 const gameScreen = createGameScreen();
 const over = createOverScreen();
-const pause = createPauseModal();
+const menu = createMenuModal();
 const howto = createHowtoModal();
 
 $('app').append(
-  title.el,
+  home.el,
+  setup.el,
+  lobby.el,
+  live.el,
+  result.el,
+  join.el,
+  wait.el,
   gameScreen.el,
   over.el,
-  pause.modal.el,
+  menu.modal.el,
   howto.modal.el,
   h('div', { id: 'flash', class: 'flash', 'aria-hidden': 'true' }),
   h('div', { id: 'sr-status', class: 'sr-only', role: 'status', 'aria-live': 'polite' }),
 );
+// semua layar mulai tersembunyi; controller memilih layar pertama
+for (const el of [home.el, setup.el, lobby.el, live.el, result.el, join.el, wait.el, gameScreen.el, over.el]) el.hidden = true;
 setTitleImpact(() => audio.play('thud')); // SFX "buk" saat judul jatuh (mengikuti toggle SFX)
-showScreen('title');
 
 /* ================= audio ================= */
-// toggle Musik/SFX ada di dua tempat (beranda dan pop-up Dijeda) dan selalu searah
-const togglePairs = [
-  { music: title.musicToggle, sfx: title.sfxToggle },
-  { music: pause.musicToggle, sfx: pause.sfxToggle },
-];
 const syncAudio = (): void => {
-  for (const pair of togglePairs) {
-    setAudioToggle(pair.music, audio.prefs.music);
-    setAudioToggle(pair.sfx, audio.prefs.sfx);
-  }
+  setAudioToggle(menu.musicToggle, audio.prefs.music);
+  setAudioToggle(menu.sfxToggle, audio.prefs.sfx);
 };
 audio.onChange(syncAudio);
 syncAudio();
-for (const pair of togglePairs) {
-  pair.music.addEventListener('click', () => audio.setMusic(!audio.prefs.music));
-  pair.sfx.addEventListener('click', () => {
-    audio.setSfx(!audio.prefs.sfx);
-    audio.play('click');
-  });
-}
+menu.musicToggle.addEventListener('click', () => audio.setMusic(!audio.prefs.music));
+menu.sfxToggle.addEventListener('click', () => {
+  audio.setSfx(!audio.prefs.sfx);
+  audio.play('click');
+});
 
-// audio dibuka pada gestur pertama (tap/klik/tombol apa pun): AudioContext dibuat + di-resume di dalam handler gestur,
-// lalu musik fade-in dan SFX berfungsi tanpa pemain menyentuh toggle (default Musik ON dan SFX ON)
+// audio dibuka pada gestur pertama (tap/klik/tombol apa pun): AudioContext dibuat + di-resume di dalam handler gestur
 audio.armGestureUnlock();
 
-// bunyi klik untuk tombol UI (tombol jawab, jeda, dan toggle SFX punya bunyi/aturan sendiri)
+// bunyi klik untuk tombol UI (tombol jawab, menu, dan toggle SFX punya bunyi/aturan sendiri)
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button');
   if (!btn || btn.classList.contains('answer')) return;
-  if (['btn-pause', 'btn-resume', 'tgl-sfx', 'tgl-sfx-pause'].includes(btn.id)) return;
+  if (['btn-pause', 'btn-resume', 'tgl-sfx-pause'].includes(btn.id)) return;
   audio.play('click');
 });
-title.panel.el.addEventListener('change', () => audio.play('click'));
+setup.el.addEventListener('change', () => audio.play('click'));
 
-/* ================= alur permainan ================= */
-let lastOver: OverData | null = null;
+/* ================= alur: guru atau siswa ================= */
+const game = new GameView(audio, gameScreen, menu);
+const student = new StudentController({ join, wait, over, howto }, game, audio);
+const host = new HostController({ home, setup, lobby, live, result });
 
-const game = new GameView(audio, gameScreen, pause, onGameEnd);
-
-/* Sesi rekor: kombinasi mode × kesulitan di-snapshot saat sesi dimulai (bukan dibaca dari panel beranda). */
-let session: GameSession | null = null;
-
-/** Satu-satunya pintu perekaman rekor saat sesi berakhir. Idempoten: sesi hanya direkam sekali. */
-function endSession(reason: EndReason) {
-  return session?.end(reason) ?? null;
-}
-
-function startGame(): void {
-  endSession('restart'); // sesi sebelumnya (mis. "Main Lagi" dari jeda) direkam dulu
-  showScreen('game');
-  const snapshot = { ...title.panel.value, types: [...title.panel.value.types] };
-  const engine = game.start(snapshot);
-  session = new GameSession(snapshot, { getBest, submitScore, getScore: () => engine.score });
-}
-
-function toTitle(): void {
-  endSession('quit'); // keluar sebelum tuntas: skor terakhir tetap direkam (tanpa notifikasi)
-  game.stop();
-  title.refresh();
-  showScreen('title');
-  title.playBtn.focus({ preventScroll: true });
-}
-
-function onGameEnd({ summary, engine }: GameEnd): void {
-  const result = endSession('gameover');
-  lastOver = {
-    summary,
-    settings: engine.settings,
-    best: result?.best ?? 0,
-    isRecord: result?.isNewRecord ?? false, // "REKOR BARU!" hanya tampil di layar game over
-  };
-  over.render(lastOver);
-  showScreen('over');
-  over.againBtn.focus({ preventScroll: true });
-}
-
-title.playBtn.addEventListener('click', startGame);
-over.againBtn.addEventListener('click', startGame); // pengaturan sama: panel tidak berubah selama bermain
-over.homeBtn.addEventListener('click', toTitle);
-over.shareBtn.addEventListener('click', async () => {
-  if (!lastOver) return;
-  const url = `${location.origin}${location.pathname}`;
-  const result = await shareText(shareMessage(lastOver), url);
-  if (result === 'copied') toast('Hasil disalin ke papan klip');
-  else if (result === 'failed') toast('Gagal membagikan. Salin manual ya.');
+menu.resumeBtn.addEventListener('click', () => game.closeMenu());
+menu.quitBtn.addEventListener('click', () => {
+  menu.modal.close();
+  void student.leave();
 });
-
-/* ================= modal ================= */
-title.howtoBtn.addEventListener('click', () => howto.modal.open(howto.closeBtn));
 howto.closeBtn.addEventListener('click', () => howto.modal.close());
 howto.modal.el.addEventListener('click', (e) => {
   if (e.target === howto.modal.el) howto.modal.close();
 });
 
-pause.resumeBtn.addEventListener('click', () => game.resume());
-pause.restartBtn.addEventListener('click', () => {
-  endSession('restart');
-  game.stop();
-  startGame();
-});
-pause.quitBtn.addEventListener('click', toTitle);
+// Link/QR siswa = ?room=KODE (atau ?join untuk form kosong). Halaman tanpa parameter = guru (beranda "Buat Ruangan").
+const params = new URLSearchParams(location.search);
+if (params.has('room') || params.has('join') || studentSession.load()) student.init(params.get('room'));
+else host.init();
 
 /* ================= keyboard ================= */
-const isInteractive = (el: Element | null): boolean =>
-  !!el && (el.matches('button, a, input, select, textarea, [role="switch"]') || (el as HTMLElement).isContentEditable);
-
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -179,9 +123,9 @@ document.addEventListener('keydown', (e) => {
     else howto.modal.handleKey(e);
     return;
   }
-  if (pause.modal.isOpen) {
-    if (e.key === 'Escape' || e.key.toLowerCase() === 'p') game.resume();
-    else pause.modal.handleKey(e);
+  if (menu.modal.isOpen) {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'p') game.closeMenu();
+    else menu.modal.handleKey(e);
     return;
   }
 
@@ -194,27 +138,13 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     game.answer('right');
   } else if (key === 'p' || key === 'escape') {
-    game.pause();
-  } else if (key === ' ' && !isInteractive(document.activeElement)) {
-    // Spasi menjeda hanya bila fokus tidak di tombol/input (agar tidak merusak aktivasi keyboard standar)
-    e.preventDefault();
-    game.pause();
+    game.openMenu();
   }
 });
 
 /* ================= tab disembunyikan ================= */
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    session?.checkpoint(); // tab disembunyikan/ditutup: rekam skor saat ini, sesi tetap terbuka (pemain bisa kembali)
-    game.pause();
-    audio.setActive(false);
-  } else {
-    audio.setActive(!game.isPaused);
-  }
-});
-
-// penutupan tab / navigasi pergi: penulisan localStorage sinkron, best-effort
-window.addEventListener('pagehide', () => session?.checkpoint());
+// waktu ruangan tetap berjalan; hanya audio yang dibisukan saat tab tersembunyi
+document.addEventListener('visibilitychange', () => audio.setActive(!document.hidden));
 
 /* ================= PWA ================= */
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

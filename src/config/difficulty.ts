@@ -4,11 +4,9 @@
  */
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
-export type Mode = 'time' | 'normal';
 export type QType = 'add' | 'sub' | 'mul' | 'div' | 'fraction' | 'decimal';
 
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
-export const MODES: readonly Mode[] = ['time', 'normal'];
 export const QTYPES: readonly QType[] = ['add', 'sub', 'mul', 'div', 'fraction', 'decimal'];
 
 export const QTYPE_INFO: Record<QType, { name: string; short: string }> = {
@@ -20,10 +18,19 @@ export const QTYPE_INFO: Record<QType, { name: string; short: string }> = {
   decimal: { name: 'Desimal', short: 'Desimal' },
 };
 
-export const MODE_INFO: Record<Mode, { name: string; hint: string }> = {
-  time: { name: 'Time Attack', hint: '60 detik' },
-  normal: { name: 'Normal', hint: 'Pakai nyawa' },
+/** Pilihan "Jenis soal" guru: satu tipe, atau Campuran (keenam tipe diacak). */
+export type QChoice = QType | 'mix';
+export const QCHOICES: readonly QChoice[] = [...QTYPES, 'mix'];
+
+export const QCHOICE_INFO: Record<QChoice, { name: string; short: string }> = {
+  ...QTYPE_INFO,
+  mix: { name: 'Campuran', short: 'Campuran' },
 };
+
+/** Tipe soal yang dipakai generator untuk satu pilihan guru. */
+export function typesFor(choice: QChoice): QType[] {
+  return choice === 'mix' ? [...QTYPES] : [choice];
+}
 
 export interface Range {
   min: number;
@@ -38,12 +45,8 @@ export interface DifficultyConfig {
   minDiffRatio: number;
   /** Selisih absolut minimum untuk dua sisi bernilai bilangan bulat. */
   minDiffAbs: number;
-  /** Pengurangan waktu (detik) saat salah di Time Attack. */
-  timePenalty: number;
-  /** Jumlah nyawa di mode Normal. */
-  lives: number;
   scoreMultiplier: number;
-  /** Level intensitas maksimum (naik tiap LEVEL_EVERY jawaban benar). */
+  /** Level intensitas maksimum (naik tiap LEVEL_EVERY nomor soal). */
   levelMax: number;
   /** Batas ATAS selisih relatif: di level 0 → di levelMax. Makin kecil = makin tipis. */
   gap: { start: number; end: number };
@@ -70,7 +73,10 @@ export interface DifficultyConfig {
   };
 }
 
-/** Level intensitas naik tiap sekian jawaban benar. */
+/**
+ * Level intensitas naik tiap sekian NOMOR soal (bukan jawaban benar), supaya soal ke-n sama untuk semua siswa di
+ * satu ruangan, berapa pun jawaban benarnya.
+ */
 export const LEVEL_EVERY = 5;
 
 export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
@@ -78,8 +84,6 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
     label: 'Easy',
     minDiffRatio: 0.2,
     minDiffAbs: 1,
-    timePenalty: 2,
-    lives: 5,
     scoreMultiplier: 1,
     levelMax: 6,
     gap: { start: 0.65, end: 0.3 },
@@ -97,8 +101,6 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
     label: 'Medium',
     minDiffRatio: 0.1,
     minDiffAbs: 1,
-    timePenalty: 3,
-    lives: 3,
     scoreMultiplier: 1.5,
     levelMax: 10,
     gap: { start: 0.5, end: 0.2 },
@@ -116,8 +118,6 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
     label: 'Hard',
     minDiffRatio: 0.03,
     minDiffAbs: 1,
-    timePenalty: 5,
-    lives: 2,
     scoreMultiplier: 2,
     levelMax: 14,
     gap: { start: 0.35, end: 0.08 },
@@ -138,11 +138,16 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
   },
 };
 
-/** Durasi Time Attack (detik) dan bonus streak. */
-export const TIME_ATTACK = {
-  startSeconds: 60,
-  streakBonusEvery: 5,
-  streakBonusSeconds: 2,
+/**
+ * Permainan ruangan: satu putaran berbatas waktu. Satu timer untuk seluruh ruangan, dipegang server.
+ * Jawaban salah hanya mereset combo: tidak ada penalti atau bonus waktu.
+ */
+export const ROOM = {
+  /** Pilihan durasi (detik) di layar pengaturan guru. */
+  durations: [60, 120, 180, 300] as readonly number[],
+  defaultDuration: 120,
+  /** Hitung mundur sebelum soal pertama (ms). */
+  countdownMs: 3000,
   /** Detik terakhir yang memunculkan bunyi tick. */
   tickFromSeconds: 10,
 } as const;

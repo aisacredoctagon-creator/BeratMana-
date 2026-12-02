@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_EVERY } from '../config/difficulty';
 import type { Side } from '../generator';
-import { seeded } from '../generator/random';
-import { GameEngine } from './engine';
+import { QuestionSequence, levelAt } from '../generator/sequence';
+import { EMPTY_STATS, GameEngine, applyAnswer, summarize } from './engine';
 import { comboMultiplier, pointsFor } from './scoring';
-import type { GameSettings } from './settings';
 
-const make = (patch: Partial<GameSettings> = {}, seed = 1): GameEngine =>
-  new GameEngine({ mode: 'time', difficulty: 'medium', types: ['add', 'mul'], ...patch }, seeded(seed));
+const make = (difficulty: 'easy' | 'medium' | 'hard' = 'medium', seed = 1): GameEngine =>
+  new GameEngine(difficulty, new QuestionSequence({ seed, difficulty, types: ['add', 'mul'] }));
 
 const right = (e: GameEngine) => {
   const q = e.nextQuestion();
@@ -37,8 +36,8 @@ describe('skor & combo', () => {
     expect(pointsFor(25, 'hard')).toBe(100);
   });
 
-  it('skor bertambah, salah mereset combo', () => {
-    const e = make({ difficulty: 'easy' });
+  it('skor bertambah; salah hanya mereset combo (tanpa penalti poin)', () => {
+    const e = make('easy');
     for (let i = 0; i < 4; i++) right(e);
     expect(e.score).toBe(40);
     expect(e.streak).toBe(4);
@@ -49,124 +48,69 @@ describe('skor & combo', () => {
     const w = wrongAnswer(e);
     expect(w?.correct).toBe(false);
     expect(w?.points).toBe(0);
+    expect(e.score).toBe(60);
     expect(e.streak).toBe(0);
-    expect(e.maxStreak).toBe(5);
+    expect(e.stats.maxStreak).toBe(5);
   });
 
   it('akurasi dan ringkasan', () => {
-    const e = make({ mode: 'normal', difficulty: 'easy' });
+    const e = make('easy');
     right(e);
     right(e);
     right(e);
     wrongAnswer(e);
-    e.end('quit');
-    const s = e.summary();
-    expect(s).toMatchObject({ correct: 3, wrong: 1, answered: 4, accuracy: 75, maxStreak: 3, reason: 'quit' });
+    e.end();
+    expect(e.summary()).toEqual({ score: 30, correct: 3, wrong: 1, answered: 4, accuracy: 75, maxStreak: 3 });
   });
 });
 
-describe('Time Attack', () => {
-  it('salah mengurangi waktu sesuai kesulitan', () => {
-    for (const [difficulty, penalty] of [
-      ['easy', 2],
-      ['medium', 3],
-      ['hard', 5],
-    ] as const) {
-      const e = make({ difficulty });
-      const r = wrongAnswer(e);
-      expect(r?.timeDelta).toBe(-penalty);
-      expect(e.timeLeft).toBe(60 - penalty);
+describe('nomor soal & urutan ruangan', () => {
+  it('nomor soal maju satu per jawaban (benar maupun salah)', () => {
+    const e = make();
+    expect(right(e)?.no).toBe(0);
+    expect(wrongAnswer(e)?.no).toBe(1);
+    expect(e.stats.next).toBe(2);
+  });
+
+  it('applyAnswer (dipakai server) sama persis dengan engine (dipakai klien)', () => {
+    const seq = new QuestionSequence({ seed: 42, difficulty: 'hard', types: ['add', 'mul'] });
+    const e = new GameEngine('hard', new QuestionSequence({ seed: 42, difficulty: 'hard', types: ['add', 'mul'] }));
+    let server = { ...EMPTY_STATS };
+    const pattern = [true, true, false, true, true, true, true, true, false, true];
+    for (const ok of pattern) {
+      const q = e.nextQuestion();
+      const side: Side = ok ? q.heavier : q.heavier === 'left' ? 'right' : 'left';
+      e.answer(side);
+      server = applyAnswer(server, seq.at(server.next), side, 'hard').stats;
     }
+    expect(e.stats).toEqual(server);
   });
 
-  it('streak 5 memberi +2 detik', () => {
+  it(`level naik tiap ${LEVEL_EVERY} NOMOR soal (bukan jawaban benar) dan tidak melewati batas`, () => {
+    expect(levelAt(0, 'easy')).toBe(0);
+    expect(levelAt(LEVEL_EVERY - 1, 'easy')).toBe(0);
+    expect(levelAt(LEVEL_EVERY, 'easy')).toBe(1);
+    expect(levelAt(10_000, 'easy')).toBe(6); // levelMax Easy
+  });
+
+  it('sambung ulang: engine melanjutkan dari statistik server (soal berikutnya, skor, combo)', () => {
+    const resumed = new GameEngine('medium', new QuestionSequence({ seed: 7, difficulty: 'medium', types: ['add'] }), {
+      ...EMPTY_STATS,
+      score: 45,
+      streak: 3,
+      correct: 3,
+      next: 3,
+    });
+    const fresh = new QuestionSequence({ seed: 7, difficulty: 'medium', types: ['add'] });
+    expect(resumed.nextQuestion()).toEqual(fresh.at(3));
+    expect(resumed.score).toBe(45);
+  });
+
+  it('sync() mengganti statistik lokal dengan versi resmi', () => {
     const e = make();
-    for (let i = 0; i < 4; i++) expect(right(e)?.streakBonus).toBe(false);
-    const r = right(e);
-    expect(r?.streakBonus).toBe(true);
-    expect(r?.timeDelta).toBe(2);
-    expect(e.timeLeft).toBe(62);
-  });
-
-  it('timer hanya berjalan saat menunggu jawaban dan tidak saat dijeda', () => {
-    const e = make();
-    expect(e.tick(1)).toBe(false); // belum ada soal
-    expect(e.timeLeft).toBe(60);
-    e.nextQuestion();
-    e.tick(10);
-    expect(e.timeLeft).toBe(50);
-    e.paused = true;
-    e.tick(10);
-    expect(e.timeLeft).toBe(50);
-    expect(e.answer('left')).toBeNull();
-    e.paused = false;
-    e.answer(e.question?.heavier ?? 'left');
-    e.tick(10); // sedang animasi hasil, tidak menunggu jawaban
-    expect(e.timeLeft).toBe(50);
-  });
-
-  it('waktu habis = game over', () => {
-    const e = make();
-    e.nextQuestion();
-    expect(e.tick(59.9)).toBe(false);
-    expect(e.tick(0.2)).toBe(true);
-    expect(e.over).toBe(true);
-    expect(e.reason).toBe('time');
-  });
-
-  it('penalti yang menghabiskan waktu = game over', () => {
-    const e = make({ difficulty: 'hard' });
-    e.nextQuestion();
-    e.tick(57);
-    e.answer(e.question?.heavier === 'left' ? 'right' : 'left');
-    expect(e.timeLeft).toBe(0);
-    expect(e.over).toBe(true);
-    expect(e.reason).toBe('time');
-  });
-
-  it('tidak ada timer di mode Normal', () => {
-    const e = make({ mode: 'normal' });
-    e.nextQuestion();
-    expect(e.tick(1000)).toBe(false);
-    expect(e.over).toBe(false);
-  });
-});
-
-describe('mode Normal', () => {
-  it('nyawa sesuai kesulitan dan game over saat habis', () => {
-    for (const [difficulty, lives] of [
-      ['easy', 5],
-      ['medium', 3],
-      ['hard', 2],
-    ] as const) {
-      const e = make({ mode: 'normal', difficulty });
-      expect(e.lives).toBe(lives);
-      for (let i = 0; i < lives - 1; i++) {
-        expect(wrongAnswer(e)?.gameOver).toBe(false);
-      }
-      const last = wrongAnswer(e);
-      expect(last?.gameOver).toBe(true);
-      expect(last?.reason).toBe('lives');
-      expect(e.lives).toBe(0);
-    }
-  });
-
-  it('benar tidak mengurangi nyawa dan tidak ada perubahan waktu', () => {
-    const e = make({ mode: 'normal' });
-    const r = right(e);
-    expect(r?.timeDelta).toBe(0);
-    expect(e.lives).toBe(3);
-  });
-});
-
-describe('level intensitas', () => {
-  it(`naik tiap ${LEVEL_EVERY} jawaban benar dan tidak melewati batas`, () => {
-    const e = make({ mode: 'normal', difficulty: 'easy' });
-    expect(e.level).toBe(0);
-    for (let i = 0; i < LEVEL_EVERY; i++) right(e);
-    expect(e.level).toBe(1);
-    for (let i = 0; i < 200; i++) right(e);
-    expect(e.level).toBe(6); // levelMax Easy
+    right(e);
+    e.sync({ ...EMPTY_STATS, score: 999, next: 1 });
+    expect(e.score).toBe(999);
   });
 
   it('tidak menerima jawaban ganda untuk satu soal', () => {
@@ -174,61 +118,29 @@ describe('level intensitas', () => {
     const q = e.nextQuestion();
     expect(e.answer(q.heavier)).not.toBeNull();
     expect(e.answer(q.heavier)).toBeNull();
-    expect(e.correct).toBe(1);
+    expect(e.stats.correct).toBe(1);
+  });
+
+  it('setelah end() tidak ada jawaban yang diterima', () => {
+    const e = make();
+    const q = e.nextQuestion();
+    e.end();
+    expect(e.answer(q.heavier)).toBeNull();
   });
 });
 
-describe('ringkasan akhir: satu counter untuk akurasi, panel akhir, dan jalur keluar', () => {
-  it('belum ada yang dijawab → 0 benar dari 0 dijawab, akurasi 0 (bukan NaN)', () => {
-    const e = make();
-    e.end('quit');
-    const s = e.summary();
-    expect(s.correct).toBe(0);
-    expect(s.answered).toBe(0);
-    expect(s.accuracy).toBe(0);
-    expect(Number.isNaN(s.accuracy)).toBe(false);
+describe('ringkasan akhir: satu counter untuk akurasi dan panel akhir', () => {
+  it('belum ada yang dijawab → 0 dari 0, akurasi 0 (bukan NaN)', () => {
+    expect(summarize(EMPTY_STATS)).toMatchObject({ correct: 0, answered: 0, accuracy: 0 });
   });
 
-  it('answered = benar + salah, benar ≤ answered, akurasi dihitung dari counter yang sama', () => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const e = make({ mode: 'normal', difficulty: 'easy' }, seed);
-      const pattern = [true, true, false, true, true, true, false, true];
-      for (const ok of pattern) {
-        if (e.over) break;
-        if (ok) right(e);
-        else wrongAnswer(e);
-      }
-      e.end('quit');
-      const s = e.summary();
-      expect(s.answered).toBe(s.correct + s.wrong);
-      expect(s.correct).toBeLessThanOrEqual(s.answered);
-      expect(s.accuracy).toBe(s.answered === 0 ? 0 : Math.round((s.correct / s.answered) * 100));
-    }
-  });
-
-  it('soal yang tampil tetapi belum dijawab (waktu habis di tengah ronde) TIDAK dihitung', () => {
+  it('answered = benar + salah; soal yang tampil tetapi belum dijawab tidak dihitung', () => {
     const e = make();
     right(e);
     right(e);
     wrongAnswer(e);
-    e.nextQuestion(); // soal ketiga-lalu-keempat tampil, tidak pernah dijawab
-    e.end('time');
-    const s = e.summary();
-    expect({ correct: s.correct, wrong: s.wrong, answered: s.answered }).toEqual({ correct: 2, wrong: 1, answered: 3 });
-    expect(s.reason).toBe('time');
-  });
-
-  it('keluar lebih awal: end() berulang dan summary() berulang tidak menghitung ganda', () => {
-    const e = make({ mode: 'normal', difficulty: 'easy' });
-    right(e);
-    wrongAnswer(e);
-    right(e);
-    e.end('quit');
-    const first = e.summary();
-    e.end('quit');
-    e.end('time');
-    expect(e.summary()).toEqual(first);
-    expect(first.answered).toBe(3);
-    expect(first.correct).toBe(2);
+    e.nextQuestion(); // soal keempat tampil, waktu habis sebelum dijawab
+    e.end();
+    expect(e.summary()).toMatchObject({ correct: 2, wrong: 1, answered: 3, accuracy: 67 });
   });
 });

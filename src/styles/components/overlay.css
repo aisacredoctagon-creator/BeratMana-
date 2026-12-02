@@ -70,16 +70,26 @@
   text-align: center;
 }
 
-/* tombol pop-up Dijeda (Lanjut / Ulangi / Keluar) */
+/* catatan pendek di bawah judul pop-up (mis. "Waktu tetap berjalan.") */
+.sheet__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: center;
+}
+
+/* tombol pop-up Menu (Lanjut / Keluar dari Ruangan) */
 .sheet__actions {
   display: grid;
   gap: var(--space-12);
 }
 
-/* landscape pendek: tiga tombol sejajar supaya pop-up tidak melebihi tinggi layar */
+/* landscape pendek: tombol sejajar supaya pop-up tidak melebihi tinggi layar */
 @media (max-height: 520px) and (orientation: landscape) {
   .sheet__actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 }
 

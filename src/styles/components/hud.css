@@ -1,4 +1,4 @@
-/* ===== HUD atas (.hud: skor, waktu/hati, jeda), hati (.hearts), ===== */
+/* ===== HUD atas (.hud: skor, waktu, menu) ===== */
 .hud {
   position: relative;
   z-index: var(--z-bar);
@@ -39,12 +39,6 @@
 
 .hud__group--right {
   justify-self: end;
-}
-
-/* mode Time Attack = pil waktu; mode Normal = hati (tanpa wadah dan tanpa tulisan) */
-.screen[data-mode='time'] .hearts,
-.screen[data-mode='normal'] .hud-time {
-  display: none;
 }
 
 /* ---------- skor: hanya angka; lebar minimum + tabular-nums supaya bar tidak bergeser saat angka bertambah ---------- */
@@ -99,54 +93,6 @@
     text-decoration-thickness: var(--border-2);
     text-underline-offset: var(--space-4);
   }
-}
-
-/* ---------- nyawa: hanya ikon hati ----------
-   Penuh = hati terisi merah; hilang = hati outline abu. Hati yang baru hilang mengecil dan bergetar. */
-.hearts {
-  display: flex;
-  align-items: center;
-  gap: var(--heart-gap);
-}
-
-.heart {
-  display: grid;
-  inline-size: var(--heart-size);
-  block-size: var(--heart-size);
-}
-
-.heart > * {
-  grid-area: 1 / 1;
-  display: grid;
-  transition:
-    transform var(--dur-base) var(--ease-out),
-    opacity var(--dur-base) var(--ease-out);
-}
-
-.heart .icon {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-.heart__full {
-  color: var(--heart-full);
-}
-
-.heart__empty {
-  color: var(--heart-lost);
-}
-
-.heart[data-state='full'] .heart__empty {
-  opacity: 0;
-}
-
-.heart[data-state='lost'] .heart__full {
-  opacity: 0;
-  transform: scale(0.2) rotate(24deg);
-}
-
-.heart.is-hit {
-  animation: heart-hit var(--dur-pop) var(--ease-pop);
 }
 
 /* ---------- layar sempit (HP, tablet portrait) ---------- */

@@ -1,0 +1,175 @@
+/**
+ * Protokol jaringan ruangan (WebSocket, JSON). Satu sumber tipe untuk klien (src/) dan server (server/).
+ * Pola mengikuti Pacuan-Kuda: permintaan dengan balasan (ack), plus peristiwa dari server. Server adalah acuan
+ * skor dan waktu; klien hanya menampilkan.
+ *
+ * Alur koneksi:
+ *  - Guru: POST /api/rooms {settings} → {code, hostToken}; lalu WS /ws?room=KODE dan kirim 'host:restore'.
+ *  - Siswa: WS /ws?room=KODE lalu kirim 'student:join' {code, name, token?} (token = sambung ulang).
+ */
+import type { EndReason, PlayerStats } from '../game/engine';
+import type { RoomSettings } from '../game/settings';
+import type { Side } from '../generator';
+
+/** Tanpa huruf/angka yang mirip: O/0, I/1 (sama seperti Pacuan-Kuda). */
+export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const CODE_LENGTH = 6;
+
+/** Rapikan kode ketikan siswa: huruf besar, hanya karakter alfabet kode, maksimal CODE_LENGTH. */
+export function normalizeCode(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+}
+
+export const isCode = (code: string): boolean =>
+  code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c));
+
+export type RoomStatus = 'lobby' | 'countdown' | 'playing' | 'ended';
+
+export interface PublicPlayer {
+  id: number;
+  name: string;
+  /** Sedang terhubung. */
+  online: boolean;
+  /** Sudah menekan Keluar (tetap tercatat di hasil bila permainan sudah berjalan). */
+  left: boolean;
+  score: number;
+  correct: number;
+  wrong: number;
+  streak: number;
+  maxStreak: number;
+  /** Peringkat tampil (seri berbagi nomor). */
+  rank: number;
+}
+
+export interface HostState {
+  code: string;
+  status: RoomStatus;
+  settings: RoomSettings;
+  /** Hitung mundur: sisa hitung mundur. Bermain: sisa waktu permainan. Lainnya: durasi penuh / 0. */
+  remainingMs: number;
+  players: PublicPlayer[];
+  endReason: EndReason | null;
+  /** Jumlah percobaan masuk yang ditolak karena permainan sudah mulai. */
+  rejected: number;
+}
+
+export interface BoardRow {
+  rank: number;
+  name: string;
+  score: number;
+}
+
+export interface StudentState {
+  code: string;
+  status: RoomStatus;
+  /** Token sambung ulang (simpan per tab). */
+  token: string;
+  me: { id: number; name: string };
+  settings: RoomSettings;
+  /** Seed urutan soal ronde ini (0 di lobi). */
+  seed: number;
+  stats: PlayerStats;
+  remainingMs: number;
+  rank: number;
+  /** Jumlah siswa di ruangan. */
+  count: number;
+  endReason: EndReason | null;
+  /** Papan hasil (hanya saat selesai). */
+  board: BoardRow[] | null;
+}
+
+export interface AnswerReply {
+  /** Statistik resmi setelah jawaban ini. */
+  stats: PlayerStats;
+  correct: boolean;
+  rank: number;
+  count: number;
+  /** true bila nomor soal tidak cocok (jawaban diabaikan); klien menyamakan diri dengan `stats`. */
+  stale?: boolean;
+}
+
+/** Permintaan klien → server, dengan balasan. */
+export interface Requests {
+  'host:restore': { req: { code: string; hostToken: string }; res: HostState };
+  'host:start': { req: Record<string, never>; res: Record<string, never> };
+  'host:end': { req: Record<string, never>; res: Record<string, never> };
+  'host:again': { req: Record<string, never>; res: Record<string, never> };
+  'host:close': { req: Record<string, never>; res: Record<string, never> };
+  'student:join': { req: { code: string; name: string; token?: string }; res: StudentState };
+  'student:answer': { req: { no: number; side: Side }; res: AnswerReply };
+  'student:leave': { req: Record<string, never>; res: Record<string, never> };
+}
+export type Op = keyof Requests;
+
+/** Peristiwa server → klien. */
+export interface Events {
+  /** Guru: keadaan lengkap ruangan (dikirim saat berubah, dibatasi ±4×/detik, dan tiap detik saat bermain). */
+  'host:state': HostState;
+  /** Guru: tab lain mengambil alih ruangan ini. */
+  'host:replaced': Record<string, never>;
+  /** Siswa: keadaan lengkap (saat status ruangan berubah). */
+  'student:state': StudentState;
+  /** Siswa: sinkron waktu + peringkat tiap detik saat bermain. */
+  'student:tick': { remainingMs: number; rank: number; count: number };
+  /** Semua: ruangan ditutup guru / kedaluwarsa. */
+  closed: Record<string, never>;
+}
+export type EventName = keyof Events;
+
+export type ErrorCode =
+  | 'not-found'
+  | 'locked'
+  | 'name-empty'
+  | 'name-rude'
+  | 'name-taken'
+  | 'full'
+  | 'not-host'
+  | 'no-players'
+  | 'not-playing'
+  | 'stale'
+  | 'bad-request'
+  | 'rate'
+  | 'server';
+
+/** Pesan error berbahasa Indonesia (dipakai server; klien menampilkan apa adanya). */
+export const ERROR_TEXT: Record<ErrorCode, string> = {
+  'not-found': 'Kode ruangan tidak ditemukan atau sudah ditutup. Cek lagi kodenya ya.',
+  locked: 'Permainan sudah dimulai. Tunggu permainan berikutnya ya!',
+  'name-empty': 'Tulis nama panggilanmu dulu ya.',
+  'name-rude': 'Nama tidak boleh mengandung kata kasar. Pakai nama panggilan yang sopan ya!',
+  'name-taken': 'Nama ini sudah dipakai teman di ruangan. Coba nama lain ya.',
+  full: 'Ruangan sudah penuh.',
+  'not-host': 'Kamu bukan guru ruangan ini.',
+  'no-players': 'Belum ada siswa yang bergabung. Tunggu minimal satu siswa dulu ya.',
+  'not-playing': 'Permainan tidak sedang berjalan.',
+  stale: 'Soal sudah berganti.',
+  'bad-request': 'Permintaan tidak sah.',
+  rate: 'Terlalu cepat. Tunggu sebentar ya.',
+  server: 'Terjadi gangguan di server. Coba lagi ya.',
+};
+
+/* ---------- bentuk pesan di kabel ---------- */
+export interface WireRequest {
+  id: number;
+  op: Op;
+  data?: unknown;
+}
+
+export type WireResponse =
+  | { t: 'res'; id: number; ok: true; data: unknown }
+  | { t: 'res'; id: number; ok: false; error: ErrorCode; message: string };
+
+export interface WireEvent {
+  t: 'ev';
+  ev: EventName;
+  data: unknown;
+}
+
+export type ServerMessage = WireResponse | WireEvent;
+
+/** Balasan POST /api/rooms. */
+export interface CreateRoomResponse {
+  code: string;
+  hostToken: string;
+}

@@ -3,6 +3,7 @@ import { COMBO_NOTICE } from '../config/combo';
 import { SCORING } from '../config/difficulty';
 import type { Side } from '../generator';
 import { seeded } from '../generator/random';
+import { QuestionSequence } from '../generator/sequence';
 import { comboNoticeFor, comboNoticeText } from './combo-notice';
 import { GameEngine } from './engine';
 import { comboMultiplier } from './scoring';
@@ -57,8 +58,8 @@ describe('notifikasi combo: kapan muncul', () => {
 describe('notifikasi combo: hanya presentasi (tidak memengaruhi engine)', () => {
   const play = (withNotice: boolean, seed: number) => {
     const rng = seeded(seed);
-    const e = new GameEngine({ mode: 'time', difficulty: 'medium', types: ['add', 'mul'] }, seeded(seed));
-    const log: { streak: number; score: number; timeLeft: number; notice: boolean }[] = [];
+    const e = new GameEngine('medium', new QuestionSequence({ seed, difficulty: 'medium', types: ['add', 'mul'] }));
+    const log: { streak: number; score: number; notice: boolean }[] = [];
     const noticeStreaks: number[] = [];
     const expectedStreaks: number[] = [];
     for (let i = 0; i < 400 && !e.over; i++) {
@@ -73,12 +74,12 @@ describe('notifikasi combo: hanya presentasi (tidak memengaruhi engine)', () => 
       if (res.correct && (res.streak === 3 || (res.streak >= 5 && res.streak % 5 === 0))) expectedStreaks.push(res.streak);
       // notifikasi hanya pada jawaban benar dan tidak pernah di streak yang baru putus
       if (!res.correct) expect(n).toBeNull();
-      log.push({ streak: e.streak, score: e.score, timeLeft: e.timeLeft, notice: !!n });
+      log.push({ streak: e.streak, score: e.score, notice: !!n });
     }
-    return { log: log.map(({ streak, score, timeLeft }) => ({ streak, score, timeLeft })), noticeStreaks, expectedStreaks };
+    return { log: log.map(({ streak, score }) => ({ streak, score })), noticeStreaks, expectedStreaks };
   };
 
-  it('skor, streak, dan timer identik dengan atau tanpa memanggil comboNoticeFor', () => {
+  it('skor dan streak identik dengan atau tanpa memanggil comboNoticeFor', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       expect(play(true, seed).log).toEqual(play(false, seed).log);
     }
