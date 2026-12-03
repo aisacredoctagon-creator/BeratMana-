@@ -7,6 +7,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--screen-pad-start) var(--gutter) var(--screen-pad-end);
+  padding-inline-end: max(var(--gutter), var(--safe-right)); /* area aman kanan (landscape berponi) */
   background: var(--stage-bg);
   color: var(--stage-text);
 }
@@ -401,18 +402,6 @@
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-body);
-}
-
-.over-me__score {
-  margin: 0;
-  color: var(--stage-text-muted);
-  font-size: var(--fs-value);
-  line-height: var(--lh-value);
-}
-
-.over-me__score b {
-  color: var(--stage-text);
-  font-variant-numeric: tabular-nums;
 }
 
 .result-board {

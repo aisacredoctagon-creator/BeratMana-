@@ -79,7 +79,7 @@
   text-align: center;
 }
 
-/* tombol pop-up Menu (Lanjut / Keluar dari Ruangan) */
+/* tombol pop-up Pause (Lanjut / Keluar dari Ruangan) */
 .sheet__actions {
   display: grid;
   gap: var(--space-12);

@@ -15,7 +15,7 @@ export interface MenuModal {
 }
 
 /**
- * Pop-up menu saat bermain (bottom sheet di layar sempit): toggle Musik/SFX lalu Lanjut / Keluar dari Ruangan.
+ * Pop-up Pause saat bermain (bottom sheet di layar sempit): toggle Musik/SFX lalu Lanjut / Keluar dari Ruangan.
  * Waktu ruangan tetap berjalan (satu timer untuk semua siswa), jadi tidak ada jeda.
  */
 export function createMenuModal(): MenuModal {
@@ -25,7 +25,7 @@ export function createMenuModal(): MenuModal {
   const sfxToggle = createAudioToggle({ id: 'tgl-sfx-pause', kind: 'sfx' });
   const modal = createModal({
     id: 'overlay-pause',
-    title: 'Menu',
+    title: 'Pause',
     body: [
       h('p', { class: 'sheet__note' }, 'Waktu tetap berjalan.'),
       h('div', { class: 'toggles' }, musicToggle, sfxToggle),
@@ -57,7 +57,7 @@ export function createHowtoModal(): HowtoModal {
     h('li', {}, 'Tekan tombol biru ', arrowChip('left'), ' bila sisi ', h('b', {}, 'kiri'), ' lebih berat, tombol merah ', arrowChip('right'), ' bila sisi ', h('b', {}, 'kanan'), ' lebih berat.'),
     h('li', {}, 'Semua siswa mendapat soal yang sama dan berpacu dengan waktu yang sama. Jawab sebanyak mungkin sebelum waktu habis!'),
     h('li', {}, 'Combo naik tiap 5 jawaban benar berturut-turut (×2, ×3, … maks ×5). Salah = combo kembali ke ×1.'),
-    h('li', {}, 'Keyboard: ', key('←'), ' ', key('→'), ' atau ', key('A'), ' ', key('D'), ' menjawab, ', key('P'), ' / ', key('Esc'), ' menu.'),
+    h('li', {}, 'Keyboard: ', key('←'), ' ', key('→'), ' atau ', key('A'), ' ', key('D'), ' menjawab, ', key('P'), ' / ', key('Esc'), ' pause.'),
   );
   const modal = createModal({ id: 'overlay-howto', title: 'Cara Main', wide: true, body: [list], closeButton: closeBtn });
   return { modal, closeBtn };

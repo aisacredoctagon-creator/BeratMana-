@@ -12,7 +12,7 @@ export function formatTime(seconds: number): string {
 }
 
 /**
- * HUD atas: skor, sisa waktu ruangan, dan tombol menu (ikon jeda; timer ruangan tetap berjalan).
+ * HUD atas: skor, sisa waktu ruangan, dan tombol Pause (ikon jeda; timer ruangan tetap berjalan).
  * Tingkat, combo, dan pengali tetap dihitung engine, tetapi tidak ditampilkan di sini.
  * Hanya menyentuh teks, atribut data-*, dan variabel CSS (tidak memicu layout besar).
  */
@@ -35,7 +35,7 @@ export class Hud {
   private target = 0;
 
   constructor() {
-    this.pauseBtn = createIconButton({ icon: 'pause', label: 'Menu (P)', id: 'btn-pause', dataHud: 'pause' });
+    this.pauseBtn = createIconButton({ icon: 'pause', label: 'Pause (P)', id: 'btn-pause', dataHud: 'pause' });
     this.score.el.id = 'hud-score-pill';
     this.score.el.querySelector('.pill__text')?.prepend(h('span', { class: 'sr-only' }, 'Skor'));
     this.score.value?.setAttribute('id', 'hud-score');

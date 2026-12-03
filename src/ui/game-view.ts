@@ -63,7 +63,7 @@ class ItemPairs {
 
 /**
  * Mengatur permainan satu siswa di layar: ronde, efek, audio. Waktu milik ruangan (server), jadi tidak ada jeda:
- * tombol menu hanya membuka pop-up (audio + keluar) dan timer tetap berjalan.
+ * tombol Pause hanya membuka pop-up (audio + keluar) dan timer tetap berjalan.
  * Penjadwalan fase ronde memakai jam rAF internal (bukan setTimeout).
  */
 export class GameView {

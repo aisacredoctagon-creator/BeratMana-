@@ -136,7 +136,7 @@ await host.waitForFunction(() => document.querySelectorAll('#lobby-players li').
 check('guru melihat 3 siswa secara live', /Citra/.test(await text(host, '#lobby-players')) && /Ani/.test(await text(host, '#lobby-players')) && /Budi/.test(await text(host, '#lobby-players')) && (await host.$$eval('#lobby-players li', (e) => e.length)) === 3);
 await s3.waitForFunction(() => /3 siswa/.test(document.querySelector('#wait-room').textContent), null, { timeout: 4000 }).catch(() => {});
 check('ruang tunggu siswa yang masuk lebih dulu ikut menghitung "3 siswa"', /3 siswa/.test(await text(s3, '#wait-room')), await text(s3, '#wait-room'));
-check('ruang tunggu: sapaan nama + ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && (await text(s1, '#wait-summary')) === 'Easy • Tambah, Kurang • 3 menit');
+check('ruang tunggu: sapaan nama, tanpa ringkasan pengaturan', (await text(s1, '#wait-title')).includes('Ani') && !(await s1.$('#wait-summary')));
 check('Mulai aktif setelah ada siswa', !(await host.isDisabled('#btn-start')));
 
 /* ================= karakter (avatar) di ruang tunggu ================= */
@@ -183,7 +183,7 @@ await Promise.all([s1, s2, s3].map((p) => ready(p)));
 check('ketiga siswa masuk layar game', (await Promise.all([s1, s2, s3].map(visibleScreen))).every((s) => s === 'screen-game'));
 const firstQ = await Promise.all([s1, s2, s3].map(exprs));
 check('soal pertama sama untuk semua siswa', firstQ.every((q) => JSON.stringify(q) === JSON.stringify(firstQ[0])), JSON.stringify(firstQ[0]));
-check('HUD: skor, waktu, tombol menu; tanpa hati/nyawa', (await s1.isVisible('#hud-score')) && (await s1.isVisible('.hud-time')) && (await s1.isVisible('#btn-pause')) && (await s1.$$('.hearts, .heart, .pill--lives, [data-mode]')).length === 0);
+check('HUD: skor, waktu, tombol Pause; tanpa hati/nyawa', (await s1.isVisible('#hud-score')) && (await s1.isVisible('.hud-time')) && (await s1.isVisible('#btn-pause')) && (await s1.$$('.hearts, .heart, .pill--lives, [data-mode]')).length === 0);
 const t0 = await hudSeconds(s1);
 check('waktu bersama dimulai dari durasi ruangan (3 menit)', t0 <= 180 && t0 >= 175, String(t0));
 const hostT = await text(host, '#live-time');
@@ -302,8 +302,8 @@ await onScreen(host, 'screen-result');
 await Promise.all([s1, s2, s3].map((p) => onScreen(p, 'screen-over')));
 check('judul selesai oleh guru: "Permainan Selesai"', (await text(s1, '#over-title')) === 'Permainan Selesai');
 check('"Kamu peringkat n dari 3" + podium berisi 3 nama', /^[1-3]$/.test(await text(s1, '#over-rank')) && /3 siswa/.test(await text(s1, '#over-count')) && (await s1.$$eval('#over-board .podium__slot:not([data-empty="true"])', (e) => e.length)) === 3, await text(s1, '#over-rank'));
-check('panel akhir: "benar / dijawab" dan akurasi memakai counter yang sama', await s1.evaluate(() => { const m = /Akurasi (\d+)% · Combo maks \d+ · Benar (\d+) \/ (\d+)$/.exec(document.querySelector('#over-summary').textContent.trim()); if (!m) return false; const acc = +m[1], c = +m[2], n = +m[3]; return c <= n && acc === (n === 0 ? 0 : Math.round((c / n) * 100)); }));
-check('skor akhir siswa = skor resmi server (panel guru)', await (async () => { const sc = Number((await text(s1, '#over-score')).replace(/\./g, '')); const row = (await host.$$eval('#result-players li', (e) => e.map((x) => x.textContent))).find((t) => t.includes('Ani')) ?? ''; return row.replace(/\./g, '').includes(String(sc)); })());
+check('panel akhir: tanpa statistik akurasi/combo dan tanpa baris skor', await s1.evaluate(() => !document.querySelector('#over-summary') && !document.querySelector('#over-score') && !/Akurasi|Combo maks/.test(document.querySelector('#screen-over').textContent)));
+check('skor akhir siswa = skor resmi server (panel guru)', await (async () => { const sc = Number((await s1.$eval('#over-board [data-self="true"]', (e) => e.querySelector('.podium__score, .plist__value')?.textContent ?? '')).replace(/[^0-9]/g, '')); const row = (await host.$$eval('#result-players li', (e) => e.map((x) => x.textContent))).find((t) => t.includes('Ani')) ?? ''; return row.replace(/\./g, '').includes(String(sc)); })());
 check('guru: layar hasil dengan Main Lagi dan Tutup', (await host.isVisible('#btn-again-room')) && (await host.isVisible('#btn-close-result')));
 
 // Main Lagi → semua kembali ke lobi / ruang tunggu

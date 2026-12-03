@@ -55,9 +55,9 @@ Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali 
 
 1. Pindai QR atau buka link (`?room=KODE` mengisi kode otomatis), atau buka `?join` dan ketik kode.
 2. Isi **nama panggilan** lalu **Gabung**. Pesan error tampil di kolomnya: kode tidak ditemukan, permainan sudah dimulai, nama sudah dipakai (tidak membedakan huruf besar/kecil), atau nama tidak pantas.
-3. Ruang tunggu: siswa langsung mendapat karakter acak (hewan + aksesori di atas kepala) dan boleh menggantinya lewat tab **Hewan** (8 pilihan) dan **Aksesori** (tanpa aksesori + 7), lengkap dengan kode ruangan, sapaan, teman yang sudah masuk, ringkasan pengaturan, dan Cara Main. Karakter terakhir disimpan di perangkat (`localStorage` `bm:avatar`) sebagai bawaan saat masuk ruangan berikutnya, dan terkunci begitu guru menekan Mulai. Lalu hitung mundur.
+3. Ruang tunggu: siswa langsung mendapat karakter acak (hewan + aksesori di atas kepala) dan boleh menggantinya lewat tab **Hewan** (8 pilihan) dan **Aksesori** (tanpa aksesori + 7), lengkap dengan kode ruangan, sapaan, teman yang sudah masuk, dan Cara Main. Karakter terakhir disimpan di perangkat (`localStorage` `bm:avatar`) sebagai bawaan saat masuk ruangan berikutnya, dan terkunci begitu guru menekan Mulai. Lalu hitung mundur.
 4. Bermain dengan urutan soal yang sama dengan teman sekelas, dengan kecepatan masing-masing. Tombol menu (`P`/`Esc`) berisi Musik, SFX, dan **Keluar dari Ruangan**; waktu tetap berjalan.
-5. Layar selesai: "Kamu peringkat N dari M" + skor di atas podium 3 besar, daftar peringkat 4 dst., dan satu baris akurasi / combo maks / benar. Tampilan podium yang sama dipakai guru.
+5. Layar selesai: "Kamu peringkat N dari M siswa" di atas podium 3 besar (skor tiap siswa ada di podium/daftar), lalu daftar peringkat 4 dst. Tampilan podium yang sama dipakai guru.
 
 Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi putus masuk lagi dengan skor dan nomor soal yang sama. Bila tab ditutup (token hilang), **nama yang sama mengambil alih siswa yang sedang terputus** di status apa pun selain selesai, termasuk saat permainan berjalan; siswa yang masih online tidak bisa diambil alih ("nama sudah dipakai"), dan siswa yang menekan Keluar tidak bisa kembali setelah permainan dimulai.
 

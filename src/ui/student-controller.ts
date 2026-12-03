@@ -248,7 +248,7 @@ export class StudentController {
 
     if (st.status === 'lobby' || st.status === 'countdown') {
       this.stopGame();
-      wait.setInfo(st.me.name, st.code, st.settings, st.count);
+      wait.setInfo(st.me.name, st.code, st.count);
       // karakter: server adalah acuan; selama perubahanku belum terkirim/dibalas, tampilan lokal dipertahankan
       if (!this.avatar || !this.avatarBusy()) {
         const first = this.avatar === null;

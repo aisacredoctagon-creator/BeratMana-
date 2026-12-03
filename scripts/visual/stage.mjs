@@ -180,13 +180,12 @@ await st.screenshot({ path: '.shots/stage-over-360.png' });
 await st.screenshot({ path: '.shots/stage-over-360-full.png', fullPage: false });
 const over = await st.evaluate(() => ({
   line: document.querySelector('#over-me-line').textContent.trim(),
-  score: document.querySelector('#over-score').textContent,
   self: document.querySelectorAll('#over-board [data-self="true"], #over-board .plist__row[data-self="true"]').length,
   hscroll: document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-over').scrollWidth > document.querySelector('#screen-over').clientWidth,
   names: [...document.querySelectorAll('#over-board .podium__name')].map((n) => ({ w: n.getBoundingClientRect().width, sw: n.scrollWidth })),
   podiumW: document.querySelector('#over-board .podium').getBoundingClientRect().width,
 }));
-check('siswa: "Kamu peringkat N dari 8" + skor menonjol', /^Kamu peringkat \d+dari 8 siswa$/.test(over.line.replace(/\s+/g, '')) || /Kamu peringkat \d+/.test(over.line), `${over.line} · ${over.score} poin`);
+check('siswa: "Kamu peringkat N dari 8" + skor menonjol', /^Kamu peringkat \d+dari 8 siswa$/.test(over.line.replace(/\s+/g, '')) || /Kamu peringkat \d+/.test(over.line), over.line);
 check('siswa: barisnya sendiri ditandai di podium atau daftar', over.self >= 1);
 check('siswa 360px: tidak ada scroll horizontal, podium terbaca', !over.hscroll && over.podiumW <= 360 && over.names.every((n) => n.sw <= n.w + 2), JSON.stringify(over.names));
 stopBots();
