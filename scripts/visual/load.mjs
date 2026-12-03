@@ -138,7 +138,7 @@ const perSec = nFrames / secs;
 const avgBytes = Math.round((hostFrames.bytes - b0) / Math.max(1, nFrames));
 console.log('\n— pesan ke guru —');
 check('host:state ≤ 5 pesan/detik', perSec <= 5, `${perSec.toFixed(2)}/dtk (${nFrames} pesan dalam ${secs.toFixed(0)} dtk), jeda min ${Math.min(...gaps)} md`);
-check('host:state tidak membawa seluruh kelas (≤ 5 baris)', hostFrames.rows <= 5, `${hostFrames.rows} baris maks, rata-rata ${avgBytes} B/pesan, terbesar ${hostFrames.max} B, ≈ ${(avgBytes * perSec / 1024).toFixed(1)} KB/dtk`);
+check('host:state membawa seluruh kelas dengan muatan wajar (≤ 64 KB/dtk)', avgBytes * perSec <= 64 * 1024, `${hostFrames.rows} baris maks, rata-rata ${avgBytes} B/pesan, terbesar ${hostFrames.max} B, ≈ ${(avgBytes * perSec / 1024).toFixed(1)} KB/dtk`);
 
 const rep = (name, m) => {
   const d = m.d, slow = d.filter((x) => x > 33.4).length, jank = d.filter((x) => x > 100).length;
@@ -151,9 +151,9 @@ const sr = rep('layar siswa', sm);
 check('layar guru: <5% frame lambat, tanpa frame >100 md berulang', hr.slow < 0.05 && hr.jank <= 3);
 check('layar siswa: <5% frame lambat, tanpa frame >100 md berulang', sr.slow < 0.05 && sr.jank <= 3);
 
-/* ---------- papan skor: 5 baris, urut ---------- */
-const rows = await host.evaluate(() => [...document.querySelectorAll('#live-players li')].map((li) => ({ i: Number(li.style.getPropertyValue('--_i')), name: li.querySelector('.board__name')?.textContent.trim(), score: Number(li.querySelector('.board__score')?.textContent.replace(/\./g, '')) })).filter((r) => r.i < 5).sort((a, b) => a.i - b.i));
-check('papan skor guru: 5 baris, urut skor menurun', rows.length === 5 && rows.every((r, i) => !i || rows[i - 1].score >= r.score), rows.map((r) => `${r.name} ${r.score}`).join(' | '));
+/* ---------- papan skor: semua siswa, urut ---------- */
+const rows = await host.evaluate(() => [...document.querySelectorAll('#live-players li')].map((li) => ({ name: li.querySelector('.board__name')?.textContent.trim(), score: Number(li.querySelector('.board__score')?.textContent.replace(/\./g, '')) })));
+check('papan skor guru: semua siswa, urut skor menurun', rows.length === hostFrames.rows && rows.every((r, i) => !i || rows[i - 1].score >= r.score), `${rows.length} baris; ${rows.slice(0, 5).map((r) => `${r.name} ${r.score}`).join(' | ')}`);
 
 /* ---------- akhir ---------- */
 await host.click('#btn-end');

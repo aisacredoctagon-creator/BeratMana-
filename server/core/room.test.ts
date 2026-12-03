@@ -310,7 +310,7 @@ describe('Room: putus dan sambung ulang', () => {
     expect(join(room, 'Ani').r).toMatchObject({ ok: false, error: 'locked' });
   });
 
-  it('guru menerima hanya 5 teratas saat bermain (muatan kecil), semua saat lobi dan hasil', () => {
+  it('guru menerima semua siswa (urut peringkat) di lobi, saat bermain, dan di hasil', () => {
     const { room, host, clock } = setup();
     const kids = Array.from({ length: 12 }, (_, i) => join(room, `S${i}`));
     clock.advance(300);
@@ -321,7 +321,9 @@ describe('Room: putus dan sambung ulang', () => {
     room.tick();
     clock.advance(1000);
     room.tick();
-    expect(host.last<HostState>('host:state').players).toHaveLength(5);
+    const live = host.last<HostState>('host:state').players;
+    expect(live).toHaveLength(12);
+    expect(live.every((p, i) => !i || (live[i - 1]?.rank ?? 0) <= p.rank)).toBe(true);
     expect(kids[0]?.c.closed).toBe(false);
     host.req('host:end');
     expect(host.last<HostState>('host:state').players).toHaveLength(12);

@@ -1,16 +1,20 @@
 /**
- * Papan skor live guru: maks 5 baris teratas. Tiap siswa = satu baris DOM yang menetap (kunci = id siswa); posisinya
- * ditentukan variabel CSS `--_i` (translateY = indeks × langkah baris) dengan transisi `transform`, jadi saat peringkat
- * bertukar baris meluncur mulus tanpa mengukur DOM. Skor naik dengan hitung-naik singkat. Lihat DESIGN.md §4.22.
+ * Papan skor live guru (G4b): SEMUA siswa, urut peringkat, di dalam wadah yang bisa di-scroll. Lihat DESIGN.md §4.22.
+ *
+ * Tiap siswa = satu `<li>` yang menetap (kunci = id siswa) dan diurutkan ulang di DOM. Perpindahan memakai FLIP:
+ * First (posisi sebelum, termasuk transform yang sedang berjalan) → urutkan ulang → Last → Invert (translateY) →
+ * Play (transisi transform ke 0). Hanya transform/opacity; semua baca DOM dikumpulkan dalam satu tahap supaya tidak
+ * terjadi layout berulang (lancar untuk 30+ siswa). Baris yang naik mendapat kilau + lencana ▲, yang turun lencana ▼.
+ * Peringkat 1–3 (skor > 0) berwarna penuh emas/perak/perunggu; selebihnya hanya garis di atas putih.
+ * Tidak pernah menggulir otomatis: posisi scroll milik pengguna (`overflow-anchor: none` di CSS).
  */
 import type { AvatarSpec } from '../../game/avatar';
-import { LIVE_BOARD_ROWS } from '../../net/protocol';
 import { h, prefersReducedMotion } from '../dom';
 import { createAvatar, setAvatar } from './avatar';
+import { icon } from './icons';
 
-export const BOARD_SLOTS = LIVE_BOARD_ROWS;
-const MOVE_MS = 400; // = --dur-board-move (menunda penghapusan baris yang turun dari 5 besar)
 const COUNT_MS = 500; // = --dur-board-count
+const FLASH_MS = 1400; // = --dur-board-flash
 
 export interface BoardEntry {
   key: number;
@@ -30,6 +34,12 @@ export function countValue(from: number, to: number, t: number): number {
   return Math.round(from + (to - from) * e);
 }
 
+/** Warna baris: 1–3 = emas/perak/perunggu (seri berbagi warna); tanpa warna selama belum ada skor (semua seri di 0). */
+export function boardTier(rank: number, score: number): 'gold' | 'silver' | 'bronze' | 'none' {
+  if (score <= 0) return 'none';
+  return rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'none';
+}
+
 const fmt = (n: number): string => n.toLocaleString('id-ID');
 
 interface Row {
@@ -39,25 +49,37 @@ interface Row {
   note: HTMLElement;
   score: HTMLElement;
   avatar: HTMLElement;
+  delta: HTMLElement;
   shown: number;
   target: number;
   raf: number;
-  leaving: number;
+  flash: number;
+  /** Indeks tampil terakhir (untuk mendeteksi naik/turun). */
+  index: number;
+  label: string;
 }
 
 export interface Scoreboard {
   el: HTMLElement;
-  /** `entries` sudah urut peringkat; hanya 5 pertama yang ditampilkan. */
+  /** `entries` sudah urut peringkat (dari server); semua ditampilkan. */
   render(entries: BoardEntry[]): void;
 }
 
 export function createScoreboard(o: { id: string; label: string; empty: string }): Scoreboard {
   const rows = new Map<number, Row>();
-  const list = h('ol', { id: o.id, class: 'board', 'aria-hidden': 'true' });
-  // daftar teks untuk pembaca layar, urut benar (baris visual tidak diurutkan ulang di DOM agar transisinya tidak putus)
-  const sr = h('ol', { class: 'sr-only', 'aria-label': o.label });
+  const list = h('ol', { id: o.id, class: 'board', 'aria-label': o.label });
   const empty = h('p', { class: 'board__empty' }, o.empty);
-  const el = h('div', { class: 'board-wrap' }, list, sr, empty);
+  const scroller = h('div', { class: 'board-scroll' }, list, empty);
+  const el = h('div', { class: 'board-wrap' }, scroller);
+
+  /* fade tepi hanya di sisi yang masih punya isi tersembunyi */
+  const edges = (): void => {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    scroller.dataset.fadeTop = String(scroller.scrollTop > 1);
+    scroller.dataset.fadeBottom = String(max - scroller.scrollTop > 1);
+  };
+  scroller.addEventListener('scroll', edges, { passive: true });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(edges).observe(scroller);
 
   const paint = (r: Row, n: number): void => {
     r.shown = n;
@@ -82,59 +104,107 @@ export function createScoreboard(o: { id: string; label: string; empty: string }
     r.raf = window.requestAnimationFrame(tick);
   };
 
-  const create = (e: BoardEntry): Row => {
+  const create = (e: BoardEntry, index: number): Row => {
     const avatar = createAvatar(e.avatar, 'thumb');
     const rank = h('span', { class: 'board__rank' });
+    const delta = h('span', { class: 'board__delta', 'aria-hidden': 'true' });
     const name = h('span', { class: 'board__name' });
     const note = h('span', { class: 'board__note' });
     const score = h('span', { class: 'board__score' });
-    const li = h('li', { class: 'board__row' }, rank, avatar, h('span', { class: 'board__who' }, name, note), score);
-    return { el: li, rank, name, note, score, avatar, shown: 0, target: 0, raf: 0, leaving: 0 };
+    const li = h(
+      'li',
+      { class: 'board__row' },
+      h('span', { class: 'board__place' }, rank, delta),
+      avatar,
+      h('span', { class: 'board__who' }, name, note),
+      score,
+    );
+    return { el: li, rank, name, note, score, avatar, delta, shown: 0, target: 0, raf: 0, flash: 0, index, label: '' };
+  };
+
+  /** Kilau/denyut (naik) atau hanya lencana (turun) sesaat. */
+  const flash = (r: Row, dir: 'up' | 'down'): void => {
+    window.clearTimeout(r.flash);
+    r.delta.replaceChildren(icon(dir === 'up' ? 'caretUp' : 'caretDown'));
+    // mulai ulang animasi bila berpindah lagi sebelum selesai (frame berikutnya, tanpa memaksa layout per baris)
+    delete r.el.dataset.move;
+    window.requestAnimationFrame(() => {
+      r.el.dataset.move = dir;
+    });
+    r.flash = window.setTimeout(() => {
+      delete r.el.dataset.move;
+      r.delta.replaceChildren();
+    }, FLASH_MS);
   };
 
   return {
     el,
     render(entries) {
-      const top = entries.slice(0, BOARD_SLOTS);
       empty.hidden = entries.length > 0;
       list.hidden = entries.length === 0;
+      const reduced = prefersReducedMotion();
+
+      // F: posisi sekarang (termasuk transform yang sedang berjalan) — satu tahap baca
+      const first = new Map<number, number>();
+      if (!reduced) for (const [key, r] of rows) first.set(key, r.el.getBoundingClientRect().top);
+
+      // perbarui isi + urutan DOM (hanya memindahkan node yang tidak di tempatnya)
       const live = new Set<number>();
-      top.forEach((e, i) => {
+      const moved: { r: Row; dir: 'up' | 'down' }[] = [];
+      entries.forEach((e, i) => {
         live.add(e.key);
         let r = rows.get(e.key);
         const fresh = !r;
         if (!r) {
-          r = create(e);
+          r = create(e, i);
           rows.set(e.key, r);
         }
-        if (r.leaving) {
-          window.clearTimeout(r.leaving);
-          r.leaving = 0;
-          delete r.el.dataset.state;
-        }
-        r.el.style.setProperty('--_i', String(i));
-        if (fresh) list.append(r.el);
-        r.el.dataset.first = String(i === 0); // hanya baris teratas yang disorot (seri/skor 0 tidak membuat semua baris emas)
+        if (list.children[i] !== r.el) list.insertBefore(r.el, list.children[i] ?? null);
+        if (!fresh && i !== r.index) moved.push({ r, dir: i < r.index ? 'up' : 'down' });
+        r.index = i;
+        r.el.dataset.tier = boardTier(e.rank, e.score);
         r.el.dataset.away = e.away ? 'true' : 'false';
-        r.rank.textContent = String(e.rank);
-        r.name.textContent = e.name;
+        if (r.rank.textContent !== String(e.rank)) r.rank.textContent = String(e.rank);
+        if (r.name.textContent !== e.name) r.name.textContent = e.name;
         r.note.textContent = e.away ?? '';
         r.note.hidden = !e.away;
         setAvatar(r.avatar, e.avatar);
         setScore(r, e.score, !fresh);
+        const label = `Peringkat ${e.rank}: ${e.name}, ${fmt(e.score)} poin${e.away ? `, ${e.away}` : ''}`;
+        if (r.label !== label) {
+          r.label = label;
+          r.el.setAttribute('aria-label', label);
+        }
       });
-      // keluar dari 5 besar: turun satu slot sambil memudar, lalu dihapus
       for (const [key, r] of rows) {
-        if (live.has(key) || r.leaving) continue;
-        r.el.dataset.state = 'out';
-        r.el.style.setProperty('--_i', String(BOARD_SLOTS));
-        r.leaving = window.setTimeout(() => {
-          window.cancelAnimationFrame(r.raf);
-          r.el.remove();
-          rows.delete(key);
-        }, MOVE_MS);
+        if (live.has(key)) continue;
+        window.cancelAnimationFrame(r.raf);
+        window.clearTimeout(r.flash);
+        r.el.remove();
+        rows.delete(key);
       }
-      sr.replaceChildren(...top.map((e) => h('li', {}, `Peringkat ${e.rank}: ${e.name}, ${fmt(e.score)} poin${e.away ? `, ${e.away}` : ''}`)));
+
+      for (const m of moved) flash(m.r, m.dir);
+
+      if (!reduced && first.size) {
+        // L + I: lepas transform lama (tulis semua), baca posisi baru (satu tahap), pasang balikan (tulis semua)
+        const shifting: { r: Row; dy: number }[] = [];
+        for (const [key, top] of first) {
+          const r = rows.get(key);
+          if (!r || !live.has(key)) continue;
+          r.el.style.transition = 'none';
+          r.el.style.transform = '';
+          shifting.push({ r, dy: top });
+        }
+        for (const s of shifting) s.dy -= s.r.el.getBoundingClientRect().top;
+        const active = shifting.filter((s) => Math.abs(s.dy) > 0.5);
+        for (const s of active) s.r.el.style.transform = `translateY(${s.dy}px)`;
+        // P: satu reflow, lalu transisi ke posisi akhir
+        if (active.length) void list.offsetHeight;
+        for (const s of shifting) s.r.el.style.transition = '';
+        for (const s of active) s.r.el.style.transform = '';
+      }
+      edges();
     },
   };
 }

@@ -78,9 +78,9 @@ while (Date.now() - t0 < 16000) {
   const s = await host.evaluate(() => {
     const step = (() => { const r = document.querySelector('#live-players li'); return r ? parseFloat(getComputedStyle(r).blockSize) : 0; })();
     return {
-      rows: [...document.querySelectorAll('#live-players li')].map((li) => {
+      rows: [...document.querySelectorAll('#live-players li')].map((li, i) => {
         const r = li.getBoundingClientRect();
-        return { name: li.querySelector('.board__name').textContent, i: Number(li.style.getPropertyValue('--_i')), out: li.dataset.state === 'out', top: r.top, h: r.height, w: r.width, score: Number(li.querySelector('.board__score').textContent.replace(/\./g, '')), op: Number(getComputedStyle(li).opacity) };
+        return { name: li.querySelector('.board__name').textContent, i, out: false, moving: new DOMMatrix(getComputedStyle(li).transform).m42 !== 0, top: r.top, h: r.height, w: r.width, score: Number(li.querySelector('.board__score').textContent.replace(/\./g, '')), op: Number(getComputedStyle(li).opacity) };
       }),
       step,
       wrap: document.querySelector('#live-players').getBoundingClientRect().top,
@@ -91,16 +91,17 @@ while (Date.now() - t0 < 16000) {
   await sleep(120);
 }
 const live = samples.map((s) => ({ ...s, rows: s.rows.filter((r) => !r.out) }));
-check('maks 5 baris tampil', live.every((s) => s.rows.length <= 5) && live.some((s) => s.rows.length === 5), `maks ${Math.max(...live.map((s) => s.rows.length))}`);
+const nKids = Math.max(...live.map((s) => s.rows.length));
+check('semua siswa tampil di papan skor (bisa di-scroll)', live.every((s) => s.rows.length === nKids) && nKids > 5, `${nKids} baris`);
 check('tiap slot hanya dipakai satu baris (tidak menumpuk)', live.every((s) => new Set(s.rows.map((r) => r.i)).size === s.rows.length));
 const orderChanges = live.reduce((n, s, k) => (k && JSON.stringify(s.rows.slice().sort((a, b) => a.i - b.i).map((r) => r.name)) !== JSON.stringify(live[k - 1].rows.slice().sort((a, b) => a.i - b.i).map((r) => r.name)) ? n + 1 : n), 0);
 check('peringkat bertukar selama uji (ada salip-menyalip)', orderChanges >= 2, `${orderChanges} perubahan urutan`);
-const mid = live.filter((s) => s.rows.some((r) => { const off = (r.top - s.wrap) / ((s.rows[0].h + 0) || 1); return Math.abs(off - Math.round(off * 1)) > 0.01 && r.i >= 0; }));
-check('baris berpindah mulus (terlihat posisi antara, bukan lompat)', mid.length >= 2, `${mid.length} sampel di tengah transisi`);
+const mid = live.filter((s) => s.rows.some((r) => r.moving));
+check('baris berpindah mulus (FLIP: terlihat posisi antara, bukan lompat)', mid.length >= 2, `${mid.length} sampel di tengah transisi`);
 check('tinggi baris 72–80px, lebar ≤ 900px', live.every((s) => s.rows.every((r) => r.h >= 71.5 && r.h <= 80.5 && r.w <= 900.5)), `${live[0].rows[0]?.h}px × ${live[0].rows[0]?.w}px`);
 const settled = live.filter((s, k) => k >= 3 && live.slice(k - 3, k + 1).every((q) => JSON.stringify(q.rows.map((r) => `${r.i}${r.name}${r.score}`)) === JSON.stringify(s.rows.map((r) => `${r.i}${r.name}${r.score}`))));
 check('saat tenang, urutan baris = skor tertinggi → terendah', settled.length > 0 && settled.every((s) => { const r = s.rows.slice().sort((a, b) => a.i - b.i); return r.every((x, k) => k === 0 || r[k - 1].score >= x.score - 0); }) , `${settled.length} sampel tenang`);
-check('tidak ada baris tumpang tindih saat tenang', settled.every((s) => { const r = s.rows.slice().sort((a, b) => a.top - b.top); return r.every((x, k) => k === 0 || x.top >= r[k - 1].top + r[k - 1].h - 0.5); }));
+check('tidak ada baris tumpang tindih saat tenang', settled.filter((s) => !s.rows.some((r) => r.moving)).every((s) => { const r = s.rows.slice().sort((a, b) => a.top - b.top); return r.every((x, k) => k === 0 || x.top >= r[k - 1].top + r[k - 1].h - 0.5); }));
 check('font nama/skor ≥ 28px, angka tabular', await host.evaluate(() => { const n = getComputedStyle(document.querySelector('#live-players .board__name')); const s = getComputedStyle(document.querySelector('#live-players .board__score')); return parseFloat(n.fontSize) >= 28 && parseFloat(s.fontSize) >= 28 && s.fontVariantNumeric.includes('tabular-nums'); }));
 check('skor naik (tidak ada skor menurun pada satu siswa)', (() => { const by = new Map(); let ok = true; for (const s of live) for (const r of s.rows) { if ((by.get(r.name) ?? 0) > r.score) ok = false; by.set(r.name, r.score); } return ok; })());
 

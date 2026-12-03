@@ -190,6 +190,49 @@
   }
 }
 
+/* papan skor guru: baris yang naik berdenyut kecil (properti scale, tidak bentrok dengan transform FLIP) */
+@keyframes board-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  20% {
+    scale: var(--board-flash-scale);
+  }
+}
+
+@keyframes board-shine {
+  0% {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+/* lencana ▲/▼: muncul, tahan, memudar */
+@keyframes board-delta {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
 @keyframes podium-rise {
   from {
     opacity: 0;

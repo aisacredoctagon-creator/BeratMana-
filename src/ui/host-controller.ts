@@ -47,6 +47,8 @@ export class HostController {
       showScreen('setup');
       s.setup.openBtn.focus({ preventScroll: true });
     });
+    // "Ikut Ruangan": alur gabung siswa yang sudah ada (?join = form kode + nama kosong)
+    s.home.joinBtn.addEventListener('click', () => location.assign(`${import.meta.env.BASE_URL}?join`));
     s.setup.backBtn.addEventListener('click', () => this.toHome());
     s.setup.openBtn.addEventListener('click', () => void this.open());
     s.lobby.startBtn.addEventListener('click', () => void this.command('host:start'));

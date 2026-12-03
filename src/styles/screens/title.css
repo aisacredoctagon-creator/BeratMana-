@@ -38,6 +38,30 @@
   margin-block-start: var(--space-12);
 }
 
+/* beranda guru (G1): "Buat Ruangan" (utama) + "Ikut Ruangan" (sekunder) berdampingan, lebar sama;
+   di HP bertumpuk dengan lebar penuh yang sama. Kedalaman 3D masing-masing dikompensasi oleh .btn (margin). */
+.play-block--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+  inline-size: min(100%, var(--panel-max-w));
+}
+
+.play-block--pair > .btn {
+  inline-size: 100%;
+  /* tinggi sama: sekunder memakai ukuran teks dan padding tombol utama; hierarki dari warna, bobot, dan kedalaman 3D */
+  padding-block: var(--space-14);
+  padding-inline: var(--space-16);
+  font-size: var(--fs-button);
+}
+
+@media (max-width: 720px) {
+  .play-block--pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+}
+
 .best {
   margin: 0;
   color: var(--text-muted-on-app);

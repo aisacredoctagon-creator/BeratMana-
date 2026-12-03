@@ -47,16 +47,13 @@ export interface PublicPlayer {
   rank: number;
 }
 
-/** Saat hitung mundur dan bermain, guru hanya menerima peringkat teratas sebanyak ini (papan skor menampilkan 5 baris). */
-export const LIVE_BOARD_ROWS = 5;
-
 export interface HostState {
   code: string;
   status: RoomStatus;
   settings: RoomSettings;
   /** Hitung mundur: sisa hitung mundur. Bermain: sisa waktu permainan. Lainnya: durasi penuh / 0. */
   remainingMs: number;
-  /** Lobi dan hasil: semua siswa. Hitung mundur dan bermain: hanya `LIVE_BOARD_ROWS` teratas (muatan kecil untuk kelas besar). */
+  /** Semua siswa, urut peringkat (papan skor live guru bisa di-scroll sampai siswa terakhir). */
   players: PublicPlayer[];
   endReason: EndReason | null;
   /** Jumlah percobaan masuk yang ditolak karena permainan sudah mulai. */

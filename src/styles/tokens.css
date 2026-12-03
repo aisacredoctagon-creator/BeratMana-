@@ -96,6 +96,8 @@
   --alpha-glow-rose: rgba(244, 63, 94, 0.22);
   --alpha-scrim: rgba(30, 41, 59, 0.45); /* turunan: slate-800 @45% */
   --alpha-ink-55: rgba(0, 0, 0, 0.55); /* turunan: latar gelap overlay hitung mundur */
+  --alpha-white-70: rgba(255, 255, 255, 0.7); /* turunan: kilau baris papan skor yang naik */
+  --mask-opaque: rgba(0, 0, 0, 1); /* turunan: bagian terlihat pada mask-image (fade tepi daftar gulir) */
   --transparent: rgba(255, 255, 255, 0);
 
   /* ---------- WARNA SEMANTIK ---------- */
@@ -121,6 +123,7 @@
      4,7:1 di putih. Panggung gelap (.screen--stage) memakai --focus-ring-on-dark (amber-300, 7,9:1 di indigo-900). */
   --focus-ring: var(--color-rose-600);
   --focus-ring-on-dark: var(--color-amber-300);
+  --focus-ring-light: var(--color-rose-600); /* sama dengan --focus-ring; dipakai layar terang di dalam .screen--stage */
 
   /* warna peringkat (turunan): latar/isi + varian gelap untuk garis dan teks di atas warna itu (kontras ≥ 4,5:1) */
   --rank-gold: var(--color-amber-400);
@@ -473,6 +476,7 @@
   --countdown-pop-peak: 1.14;
   --countdown-pop-end: 0.9;
   --room-code-text: var(--color-question-text);
+  --copy-highlight: var(--color-amber-200); /* turunan: sorotan kode ruangan yang tersalin (teks 12:1) */
   --qr-size: clamp(160px, calc(256 * var(--u)), 320px); /* layar kelas: QR membesar sampai 320px */
   --qr-pad: var(--space-12);
   --qr-bg: var(--color-white);
@@ -500,33 +504,49 @@
   --stage-self-line: var(--color-amber-300);
   --stage-bar-gap: var(--space-16);
 
-  /* papan skor guru: maks 5 baris, tinggi baris 72–80px, jarak 8–12px, font nama/skor ≥ 28px */
-  --board-slots: 5;
+  /* papan skor guru (G4b): semua siswa, daftar di-scroll; tinggi baris 72–80px (HP 60–64px), jarak 8–12px, font nama/skor ≥ 28px (HP ≥ 20px) */
   --board-max-w: min(calc(900 * var(--u)), 900px);
   --board-row-h: clamp(72px, calc(76 * var(--u)), 80px);
   --board-gap: clamp(8px, calc(12 * var(--u)), 12px);
-  --board-h: calc(var(--board-slots) * var(--board-row-h) + (var(--board-slots) - 1) * var(--board-gap));
-  --board-step: calc(var(--board-row-h) + var(--board-gap)); /* jarak antar slot baris (translateY per peringkat) */
   --board-rank: calc(var(--board-row-h) * 0.5);
+  --board-avatar: calc(var(--board-row-h) - 2 * var(--space-8));
   --board-pad-x: var(--space-16);
   --fs-board: max(1.75rem, calc(32 * var(--u))); /* nama dan skor ≥ 28px */
   --fs-board-rank: max(1.25rem, calc(24 * var(--u)));
   --fs-board-bar: max(1.0625rem, calc(20 * var(--u)));
   --board-score-min-w: 6ch;
-  --dur-board-move: 400ms; /* baris bertukar posisi */
+  --dur-board-move: 500ms; /* FLIP: baris meluncur ke posisi baru (400–600 ms) */
+  --ease-board: cubic-bezier(0.22, 1, 0.36, 1); /* luncur halus: cepat lalu mengerem */
   --dur-board-count: 500ms; /* hitung naik skor */
+  --dur-board-flash: 1400ms; /* kilau + indikator naik/turun sesaat */
+  --board-flash-scale: 1.02; /* denyut kecil baris yang naik */
+  --board-delta: max(18px, calc(24 * var(--u))); /* lencana ▲/▼ */
+  --board-fade: var(--space-24); /* fade tipis di tepi atas/bawah daftar yang bisa di-scroll */
+  --scrollbar-size: 8px; /* scrollbar tipis (WebKit); Firefox: scrollbar-width thin */
+  --scrollbar-thumb: var(--color-slate-300);
+  --scrollbar-track: var(--transparent);
+  /* baris peringkat 1–3 berwarna penuh (--rank-*), 4+ hanya garis di atas putih */
+  --board-row-bg: var(--surface-card);
+  --board-row-line: var(--line-control);
+  --board-text: var(--text-strong);
+  --board-text-muted: var(--text-muted);
+  --board-chip-bg: var(--surface-card); /* lingkaran nomor peringkat + latar avatar di baris berwarna */
+  --board-up-bg: var(--good-bg); /* lencana naik: emerald-700 + ikon putih */
+  --board-down-bg: var(--bad-bg); /* lencana turun: rose-700 + ikon putih */
 
   /* podium hasil (juara 1 tengah/tertinggi, 2 kiri, 3 kanan) */
   --avatar-lg: max(56px, calc(88 * var(--u)));
   --podium-max-w: calc(720 * var(--u));
   --podium-gap: var(--space-8);
-  --podium-h-1: max(112px, calc(176 * var(--u)));
-  --podium-h-2: max(88px, calc(128 * var(--u)));
-  --podium-h-3: max(72px, calc(96 * var(--u)));
-  --podium-block-bg: var(--alpha-white-20);
-  --podium-block-line: var(--alpha-white-40);
-  --podium-badge: max(40px, calc(56 * var(--u)));
-  --fs-podium-name: max(0.9375rem, calc(24 * var(--u)));
+  /* blok podium berisi nomor peringkat, nama, dan kotak skor; tinggi minimum per tingkat (konten panjang boleh memanjangkan) */
+  --podium-h-1: max(200px, calc(248 * var(--u)));
+  --podium-h-2: max(176px, calc(208 * var(--u)));
+  --podium-h-3: max(160px, calc(184 * var(--u)));
+  --podium-pad: var(--space-8);
+  --podium-badge: max(36px, calc(52 * var(--u)));
+  --podium-score-bg: var(--surface-card);
+  --podium-score-text: var(--text-strong);
+  --fs-podium-block-name: max(0.875rem, calc(20 * var(--u))); /* nama di dalam blok: ≥ 14px, maks 2 baris */
   --fs-podium-score: max(1.0625rem, calc(28 * var(--u)));
   --fs-podium-badge: max(1.25rem, calc(32 * var(--u)));
   --podium-step: 450ms; /* jeda naik 3 → 2 → 1 */
@@ -695,6 +715,11 @@
     --bubble-pad: calc(12 * var(--u));
     --fs-expr: clamp(1.125rem, 24cqi, calc(48 * var(--u)));
     --gutter: max(var(--space-12), var(--safe-left));
+    /* papan skor guru di HP: baris lebih rendah, font tetap ≥ 20px */
+    --board-row-h: clamp(56px, calc(64 * var(--u)), 64px);
+    --fs-board: 1.25rem;
+    --fs-board-rank: 1rem;
+    --board-pad-x: var(--space-12);
   }
 }
 

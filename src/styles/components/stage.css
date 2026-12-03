@@ -1,5 +1,6 @@
-/* ===== Panggung gelap: papan skor live guru (.board), podium hasil (.podium), daftar peringkat 4+ (.plist--stage) =====
-   Dipakai layar bermain guru dan layar hasil guru + siswa. Semua nilai dari tokens.css (DESIGN.md §4.22–4.23).
+/* ===== Panggung: papan skor live guru (.board), podium hasil (.podium), daftar peringkat 4+ (.plist--stage) =====
+   Layar guru (G4b, G5) memakai varian terang `.screen--light` (latar putih game); layar hasil siswa tetap gelap.
+   Semua nilai dari tokens.css (DESIGN.md §4.22–4.23).
    Animasi hanya transform/opacity; prefers-reduced-motion ditangani motion.css (durasi → instan) + hitung-naik di JS. */
 
 .screen--stage {
@@ -8,6 +9,20 @@
   padding: var(--screen-pad-start) var(--gutter) var(--screen-pad-end);
   background: var(--stage-bg);
   color: var(--stage-text);
+}
+
+/* varian terang: memetakan ulang token panggung ke token terang (komponen tidak perlu tahu temanya) */
+.screen--stage.screen--light {
+  --stage-bg: var(--app-glows), var(--surface-app);
+  --stage-text: var(--text-strong);
+  --stage-text-muted: var(--text-muted-on-app);
+  --stage-row-bg: var(--surface-card);
+  --stage-row-line: var(--line-control);
+  --stage-first-bg: var(--pill-score-bg);
+  --stage-first-line: var(--pill-score-line);
+  --stage-rank-bg: var(--surface-sunken);
+  --stage-self-line: var(--pill-score-label);
+  --focus-ring: var(--focus-ring-light);
 }
 
 .stage {
@@ -101,78 +116,188 @@
   font-size: var(--fs-body);
 }
 
-/* ---------- papan skor: baris menetap, posisi = translateY(indeks × langkah) ---------- */
+/* ---------- papan skor live (G4b): bilah atas tetap, daftar mengisi sisa tinggi layar dan di-scroll ---------- */
+.screen--live {
+  overflow: hidden;
+}
+
+.stage--live {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  margin-block: 0;
+}
+
 .board-wrap {
+  display: grid;
+  min-block-size: 0;
   inline-size: 100%;
 }
 
+.board-scroll {
+  --_ft: 0;
+  --_fb: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none; /* urutan berubah ≠ scroll melompat: posisi scroll tetap milik pengguna */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  -webkit-mask-image: linear-gradient(to bottom, var(--transparent), var(--mask-opaque) var(--_ft), var(--mask-opaque) calc(100% - var(--_fb)), var(--transparent));
+  mask-image: linear-gradient(to bottom, var(--transparent), var(--mask-opaque) var(--_ft), var(--mask-opaque) calc(100% - var(--_fb)), var(--transparent));
+}
+
+.board-scroll[data-fade-top='true'] {
+  --_ft: var(--board-fade);
+}
+
+.board-scroll[data-fade-bottom='true'] {
+  --_fb: var(--board-fade);
+}
+
+.board-scroll::-webkit-scrollbar {
+  inline-size: var(--scrollbar-size);
+}
+
+.board-scroll::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.board-scroll::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--scrollbar-thumb);
+}
+
 .board {
-  position: relative;
-  block-size: var(--board-h);
+  display: grid;
+  gap: var(--board-gap);
   margin: 0;
-  padding: 0;
+  /* ruang untuk denyut skala dan lencana ▲/▼ supaya tidak terpotong tepi wadah scroll */
+  padding: var(--space-12) var(--space-12) var(--space-24);
   list-style: none;
 }
 
 .board__row {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
+  --_ink: var(--board-text);
+  --_chip: var(--surface-sunken);
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-16);
-  block-size: var(--board-row-h);
+  min-block-size: var(--board-row-h);
   padding-inline: var(--board-pad-x);
-  border: var(--border-2) solid var(--stage-row-line);
+  border: var(--border-2) solid var(--board-row-line);
   border-radius: var(--radius-lg);
-  background: var(--stage-row-bg);
-  transform: translateY(calc(var(--_i, 0) * var(--board-step)));
+  background: var(--board-row-bg);
+  color: var(--_ink);
   transition:
-    transform var(--dur-board-move) var(--ease-in-out),
-    opacity var(--dur-board-move) var(--ease-out);
+    transform var(--dur-board-move) var(--ease-board),
+    background-color var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
   animation: board-row-in var(--dur-base) var(--ease-out) backwards;
-  will-change: transform;
 }
 
-.board__row[data-first='true'] {
-  border-color: var(--stage-first-line);
-  background: var(--stage-first-bg);
+/* peringkat 1–3: kotak berwarna penuh; teks/garis = varian gelapnya (kontras ≥ 4,5:1) */
+.board__row[data-tier='gold'] {
+  --_ink: var(--rank-gold-dark);
+  --_chip: var(--board-chip-bg);
+  border-color: var(--rank-gold-dark);
+  background: var(--rank-gold);
+}
+
+.board__row[data-tier='silver'] {
+  --_ink: var(--rank-silver-dark);
+  --_chip: var(--board-chip-bg);
+  border-color: var(--rank-silver-dark);
+  background: var(--rank-silver);
+}
+
+.board__row[data-tier='bronze'] {
+  --_ink: var(--rank-bronze-dark);
+  --_chip: var(--board-chip-bg);
+  border-color: var(--rank-bronze-dark);
+  background: var(--rank-bronze);
 }
 
 .board__row[data-away='true'] {
   opacity: var(--opacity-faded);
 }
 
-.board__row[data-state='out'] {
+/* kilau menyapu + denyut kecil pada baris yang naik */
+.board__row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, var(--transparent) 30%, var(--alpha-white-70) 50%, var(--transparent) 70%);
   opacity: 0;
+  transform: translateX(-100%);
   pointer-events: none;
+}
+
+.board__row[data-move='up'] {
+  animation: board-pulse var(--dur-board-flash) var(--ease-out);
+}
+
+.board__row[data-move='up']::after {
+  animation: board-shine var(--dur-board-flash) var(--ease-out);
+}
+
+.board__place {
+  position: relative;
+  flex: none;
 }
 
 .board__rank {
   display: grid;
   place-items: center;
-  flex: none;
   inline-size: var(--board-rank);
   block-size: var(--board-rank);
   border-radius: var(--radius-full);
-  background: var(--stage-rank-bg);
-  color: var(--stage-text);
+  background: var(--_chip);
+  color: var(--_ink);
   font-size: var(--fs-board-rank);
   font-weight: var(--fw-bold);
   line-height: var(--lh-h1);
   font-variant-numeric: tabular-nums;
 }
 
-.board__row[data-first='true'] .board__rank {
-  background: var(--stage-rank-first-bg);
-  color: var(--stage-rank-first-text);
+/* lencana ▲/▼ sesaat di pojok nomor peringkat (warna sendiri: kontras di semua latar baris) */
+.board__delta {
+  position: absolute;
+  /* di pojok kanan atas lingkaran peringkat, sebagian besar di luar lingkaran supaya nomor tetap terbaca */
+  inset-block-start: calc(var(--board-delta) * -0.55);
+  inset-inline-end: calc(var(--board-delta) * -0.7);
+  display: grid;
+  place-items: center;
+  inline-size: var(--board-delta);
+  block-size: var(--board-delta);
+  border: var(--border-2) solid var(--board-chip-bg);
+  border-radius: var(--radius-full);
+  color: var(--text-on-accent);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.board__row .avatar,
-.podium .avatar,
-.plist--stage .avatar {
+.board__delta .icon {
+  inline-size: 70%;
+  block-size: 70%;
+}
+
+.board__row[data-move='up'] .board__delta {
+  background: var(--board-up-bg);
+  animation: board-delta var(--dur-board-flash) var(--ease-out);
+}
+
+.board__row[data-move='down'] .board__delta {
+  background: var(--board-down-bg);
+  animation: board-delta var(--dur-board-flash) var(--ease-out);
+}
+
+.board__row .avatar {
+  --_size: var(--board-avatar); /* selalu lebih kecil dari tinggi baris (HP: baris 56–64px) */
   border-radius: var(--radius-full);
-  background: var(--stage-rank-bg);
+  background: var(--_chip);
 }
 
 .board__who {
@@ -186,7 +311,6 @@
 .board__name {
   min-inline-size: 0;
   overflow: hidden;
-  color: var(--stage-text);
   font-size: var(--fs-board);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-value);
@@ -196,7 +320,6 @@
 
 .board__note {
   flex: none;
-  color: var(--stage-text-muted);
   font-size: var(--fs-tag);
   line-height: var(--lh-tag);
 }
@@ -204,7 +327,6 @@
 .board__score {
   flex: none;
   min-inline-size: var(--board-score-min-w);
-  color: var(--stage-text);
   font-size: var(--fs-board);
   font-weight: var(--fw-bold);
   line-height: var(--lh-value);
@@ -217,6 +339,22 @@
   color: var(--stage-text-muted);
   font-size: var(--fs-body-lg);
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* tanpa luncur/kilau/denyut: lencana ▲/▼ tampil statis selama --dur-board-flash (dilepas JS) */
+  .board__row[data-move] {
+    animation: none;
+  }
+
+  .board__row[data-move]::after {
+    animation: none;
+  }
+
+  .board__row[data-move] .board__delta {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* ---------- hasil ---------- */
@@ -319,72 +457,90 @@
 .podium__who {
   display: grid;
   justify-items: center;
-  gap: var(--space-4);
   inline-size: 100%;
   padding-block-end: var(--space-8);
 }
 
-.podium__name {
-  display: -webkit-box;
-  max-inline-size: 100%;
-  overflow: hidden;
-  color: var(--stage-text);
-  font-size: var(--fs-podium-name);
-  font-weight: var(--fw-semibold);
-  line-height: var(--lh-tag);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.podium .avatar,
+.plist--stage .avatar {
+  border-radius: var(--radius-full);
+  background: var(--stage-rank-bg);
 }
 
-.podium__score {
-  color: var(--stage-text-muted);
-  font-size: var(--fs-podium-score);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-value);
-  font-variant-numeric: tabular-nums;
+/* blok berwarna sesuai peringkat (seri berbagi warna dan tinggi): nomor → nama → kotak skor, semuanya di dalam blok */
+.podium__slot[data-tier='1'] {
+  --_bg: var(--rank-gold);
+  --_ink: var(--rank-gold-dark);
+  --_h: var(--podium-h-1);
+}
+
+.podium__slot[data-tier='2'] {
+  --_bg: var(--rank-silver);
+  --_ink: var(--rank-silver-dark);
+  --_h: var(--podium-h-2);
+}
+
+.podium__slot[data-tier='3'] {
+  --_bg: var(--rank-bronze);
+  --_ink: var(--rank-bronze-dark);
+  --_h: var(--podium-h-3);
 }
 
 .podium__block {
-  display: grid;
-  place-items: start center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
   inline-size: 100%;
-  padding-block-start: var(--space-8);
-  border: var(--border-2) solid var(--podium-block-line);
+  min-block-size: var(--_h);
+  padding: var(--podium-pad) var(--podium-pad) var(--space-16);
+  border: var(--border-2) solid var(--_ink);
   border-block-end: 0;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--podium-block-bg);
-}
-
-.podium__slot[data-place='1'] .podium__block {
-  block-size: var(--podium-h-1);
-}
-
-.podium__slot[data-place='2'] .podium__block {
-  block-size: var(--podium-h-2);
-}
-
-.podium__slot[data-place='3'] .podium__block {
-  block-size: var(--podium-h-3);
+  background: var(--_bg);
+  color: var(--_ink);
 }
 
 .podium__badge {
   display: grid;
   place-items: center;
+  flex: none;
   inline-size: var(--podium-badge);
   block-size: var(--podium-badge);
   border-radius: var(--radius-full);
-  background: var(--stage-rank-bg);
-  color: var(--stage-text);
+  background: var(--podium-score-bg);
+  color: var(--_ink);
   font-size: var(--fs-podium-badge);
   font-weight: var(--fw-bold);
   line-height: var(--lh-h1);
   font-variant-numeric: tabular-nums;
 }
 
-.podium__slot[data-place='1'] .podium__badge {
-  background: var(--stage-rank-first-bg);
-  color: var(--stage-rank-first-text);
+/* nama panjang: maks 2 baris lalu terpotong rapi; kata tanpa spasi tetap dipatahkan */
+.podium__name {
+  display: -webkit-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--fs-podium-block-name);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tag);
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.podium__score {
+  max-inline-size: 100%;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--podium-score-bg);
+  color: var(--podium-score-text);
+  font-size: var(--fs-podium-score);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-value);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .podium__you {

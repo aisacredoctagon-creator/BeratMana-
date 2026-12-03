@@ -14,7 +14,7 @@ import { QuestionSequence } from '../../src/generator/sequence';
 import { cleanName, isRudeName } from '../../src/net/name-filter';
 import { parseAvatar, randomAvatar } from '../../src/game/avatar';
 import type { AvatarSpec } from '../../src/game/avatar';
-import { ERROR_TEXT, FRIENDS_MAX, LIVE_BOARD_ROWS, normalizeCode } from '../../src/net/protocol';
+import { ERROR_TEXT, FRIENDS_MAX, normalizeCode } from '../../src/net/protocol';
 import type {
   AnswerReply,
   BoardRow,
@@ -512,9 +512,7 @@ export class Room {
       status: this.status,
       settings: this.settings,
       remainingMs: this.remainingMs(now),
-      players: this.ranked()
-        .slice(0, this.status === 'countdown' || this.status === 'playing' ? LIVE_BOARD_ROWS : undefined)
-        .map(({ p, rank }) => this.publicPlayer(p, rank)),
+      players: this.ranked().map(({ p, rank }) => this.publicPlayer(p, rank)),
       endReason: this.endReason,
       rejected: this.rejected,
     };

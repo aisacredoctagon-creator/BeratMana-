@@ -25,7 +25,9 @@ export type IconName =
   | 'clock'
   | 'close'
   | 'strike'
-  | 'ban';
+  | 'ban'
+  | 'caretUp'
+  | 'caretDown';
 
 interface IconDef {
   viewBox: string;
@@ -138,6 +140,15 @@ const ICONS: Record<IconName, IconDef> = {
   ban: {
     viewBox: '0 0 24 24',
     body: `<circle cx="12" cy="12" r="8" ${STROKE} stroke-width="2.2"/><path d="M6.3 17.7L17.7 6.3" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** Segitiga membulat: indikator naik/turun peringkat di papan skor guru. */
+  caretUp: {
+    viewBox: '0 0 24 24',
+    body: '<path d="M12 6.5l7 10H5z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+  },
+  caretDown: {
+    viewBox: '0 0 24 24',
+    body: '<path d="M12 17.5l7-10H5z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
   },
   clock: {
     viewBox: '0 0 24 24',

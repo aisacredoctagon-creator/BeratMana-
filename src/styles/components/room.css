@@ -77,6 +77,47 @@
   padding-inline-start: var(--ls-code);
 }
 
+/* kode yang bisa disalin (G3a): sentuh/klik = seluruh kode terseleksi + tersalin */
+.room-code--copy {
+  justify-self: center;
+  padding-block: var(--space-8);
+  padding-inline-end: var(--space-12);
+  padding-inline-start: calc(var(--space-12) + var(--ls-code));
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  -webkit-user-select: all;
+  user-select: all;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.room-code--copy::selection {
+  background: var(--copy-highlight);
+  color: var(--room-code-text);
+}
+
+@media (hover: hover) {
+  .room-code--copy:hover {
+    background: var(--surface-sunken);
+  }
+}
+
+.room-code--copy[data-copied='true'] {
+  background: var(--copy-highlight);
+}
+
+.room-code__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tag);
+  text-align: center;
+}
+
+.room-code--copy[data-copied='true'] + .room-code__hint {
+  color: var(--good-bg);
+}
+
 /* ---------- QR ---------- */
 .qr {
   inline-size: var(--qr-size);

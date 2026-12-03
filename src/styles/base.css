@@ -89,6 +89,7 @@ canvas {
 :root[data-input='pointer'] {
   --focus-ring: var(--transparent);
   --focus-ring-on-dark: var(--transparent);
+  --focus-ring-light: var(--transparent);
 }
 
 /* panggung gelap (papan skor/hasil guru): cincin terang supaya kontras */

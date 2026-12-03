@@ -43,10 +43,10 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 
 **Guru**
 
-1. Beranda hanya berisi tombol **Buat Ruangan**.
+1. Beranda berisi tombol **Buat Ruangan** dan tombol sekunder **Ikut Ruangan** (membuka form gabung siswa, sama dengan link `?join`).
 2. Pilih **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (centang satu atau lebih: Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal; bila lebih dari satu, soal diacak di antara jenis yang dicentang), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Buka Ruangan**.
 3. Lobi menampilkan kode ruangan besar, QR, link (+ Salin Link), dan kisi avatar + nama siswa yang masuk secara langsung. **Mulai** aktif setelah ada minimal satu siswa.
-4. Setelah hitung mundur 3 detik, layar guru hanya menampilkan **papan skor live** (5 siswa teratas dengan avatar, nama, dan skor; baris berpindah halus saat peringkat bertukar), ikon jam + sisa waktu, dan tombol kecil **Akhiri** yang menghentikan permainan kapan saja.
+4. Setelah hitung mundur 3 detik, layar guru hanya menampilkan **papan skor live** (semua siswa dengan avatar, nama, dan skor, bisa di-scroll; peringkat 1–3 emas/perak/perunggu; baris meluncur halus saat peringkat bertukar dengan kilau dan lencana ▲/▼), ikon jam + sisa waktu, dan tombol kecil **Akhiri** yang menghentikan permainan kapan saja.
 5. Layar hasil menampilkan **podium** (juara 1 di tengah, 2 kiri, 3 kanan) dan daftar peringkat 4 dst., dengan pilihan **Main Lagi** (kembali ke lobi dengan kode yang sama; siswa tetap di ruangan) atau **Tutup Ruangan**.
 
 Token guru disimpan di `localStorage` (`bm:host`): refresh halaman guru kembali ke ruangan yang sama.
@@ -113,7 +113,7 @@ Logika ruangan ada di [`server/core/room.ts`](server/core/room.ts) dan tidak ber
 | Node (`ws` + HTTP + `dist/`) | `server/node/` | dev lokal, tes, **server internal** |
 | Cloudflare Worker + Durable Object (satu objek per kode ruangan) | `server/cloudflare/worker.ts`, `wrangler.toml` | produksi gratis |
 
-Pesan ke guru dibatasi: server menggabungkan perubahan dan mengirim `host:state` paling sering tiap 250 md (≤ 4/detik), dan selama hitung mundur/bermain hanya membawa **5 siswa teratas** (`LIVE_BOARD_ROWS`); lobi dan hasil membawa semua. Papan skor guru memakai baris tetap yang berpindah dengan `transform`, dan kisi lobi diperbarui per baris (hanya kartu yang berubah yang diganti).
+Pesan ke guru dibatasi: server menggabungkan perubahan dan mengirim `host:state` paling sering tiap 250 md (≤ 4/detik), dan selalu membawa semua siswa (±15–20 KB/detik untuk 30 siswa) supaya papan skor bisa di-scroll sampai siswa terakhir. Papan skor guru memakai baris tetap yang berpindah dengan `transform` (FLIP), dan kisi lobi diperbarui per baris (hanya kartu yang berubah yang diganti).
 
 Protokol: `POST /api/rooms {settings}` → `{code, hostToken}`; WebSocket `/ws?room=KODE` dengan pesan JSON `{id, op, data}` → `{t:'res', id, ok, data | error}` dan event `{t:'ev', ev, data}`. Lain-lain: `GET /api/info` (IP LAN), `GET /healthz`.
 

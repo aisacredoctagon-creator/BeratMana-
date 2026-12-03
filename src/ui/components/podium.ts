@@ -1,7 +1,9 @@
 /**
  * Hasil akhir: podium (juara 1 tengah dan tertinggi, 2 kiri, 3 kanan) + daftar peringkat 4 dan seterusnya.
- * Dipakai layar hasil guru dan siswa. Slot kosong (pemain < 3) tetap menempati tempatnya (visibility), jadi
- * tata letak tidak bergeser. Lihat DESIGN.md §4.23.
+ * Dipakai layar hasil guru (terang) dan siswa (gelap). Blok podium berwarna sesuai peringkat (emas/perak/perunggu) dan
+ * berisi nomor peringkat, nama, lalu kotak skor. Warna dan tinggi blok mengikuti PERINGKAT (seri berbagi warna/tinggi),
+ * posisi mengikuti urutan. Slot kosong (pemain < 3) tetap menempati tempatnya (visibility), jadi tata letak tidak
+ * bergeser. Lihat DESIGN.md §4.23.
  */
 import type { AvatarSpec } from '../../game/avatar';
 import { h } from '../dom';
@@ -37,14 +39,14 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
     const el = h(
       'li',
       { class: 'podium__slot', 'data-place': String(index + 1), 'data-empty': 'true' },
-      h('span', { class: 'podium__who' }, avatar, name, score),
-      h('span', { class: 'podium__block' }, badge),
+      h('span', { class: 'podium__who' }, avatar),
+      h('span', { class: 'podium__block' }, badge, name, score),
       you,
     );
     return { el, avatar, name, score, badge, index };
   });
   const podium = h('ol', { class: 'podium', 'aria-label': o.label }, ...slots.map((s) => s.el));
-  const rest = createPlayerList({ id: `${o.id}-rest`, label: 'Peringkat 4 dan seterusnya', empty: '', tone: 'stage' });
+  const rest = createPlayerList({ id: `${o.id}-rest`, label: 'Peringkat 4 dan seterusnya', empty: '', tone: 'stage' }); // warna mengikuti token panggung (terang di layar guru)
   const el = h('div', { id: o.id, class: 'result-board' }, podium, rest.el);
 
   return {
@@ -58,6 +60,7 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
         s.name.textContent = r.name;
         s.score.textContent = fmt(r.score);
         s.badge.textContent = String(r.rank);
+        s.el.dataset.tier = String(Math.min(3, Math.max(1, r.rank)));
         s.el.dataset.self = String(!!r.self);
         s.el.setAttribute('aria-label', `Peringkat ${r.rank}: ${r.name}, ${fmt(r.score)} poin`);
       }

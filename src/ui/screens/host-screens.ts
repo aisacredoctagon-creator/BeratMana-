@@ -1,6 +1,6 @@
 /**
- * Layar guru: beranda (hanya "Buat Ruangan"), pengaturan, lobi (kode + QR + link + daftar siswa), bermain, dan hasil.
- * Layar bermain guru = papan skor live saja (maks 5 baris); layar hasil = podium (dipakai juga siswa).
+ * Layar guru: beranda ("Buat Ruangan" + "Ikut Ruangan"), pengaturan, lobi (kode + QR + link + daftar siswa), bermain,
+ * dan hasil. Layar bermain guru = papan skor live semua siswa (di-scroll); layar hasil = podium (dipakai juga siswa).
  * Hanya pabrik DOM: alur dan jaringan ada di host-controller.ts.
  */
 import { DIFFICULTIES, DIFFICULTY_CONFIG, QTYPES, QTYPE_INFO, ROOM } from '../../config/difficulty';
@@ -15,6 +15,7 @@ import { createChip, createSegmented } from '../components/controls';
 import { icon } from '../components/icons';
 import type { IconName } from '../components/icons';
 import { toast } from '../components/toast';
+import { copyText } from '../../services/clipboard';
 import { createPlayerList } from '../components/player-list';
 import { createResultBoard } from '../components/podium';
 import { createScoreboard } from '../components/scoreboard';
@@ -30,23 +31,26 @@ const findItem = (id: string): Item => ITEMS.find((i) => i.id === id) ?? (ITEMS[
 export interface HomeScreen {
   el: HTMLElement;
   createBtn: HTMLButtonElement;
+  /** Ke alur gabung siswa (layar kode + nama). */
+  joinBtn: HTMLButtonElement;
 }
 
-/** Halaman pertama: HANYA judul, hiasan jungkat-jungkit, dan satu tombol "Buat Ruangan". */
+/** Halaman pertama: judul, hiasan jungkat-jungkit, tombol utama "Buat Ruangan" dan tombol sekunder "Ikut Ruangan". */
 export function createHomeScreen(): HomeScreen {
   const deco = new Seesaw({ rock: true });
   deco.showStatic([findItem('feather'), findItem('rock')]);
   const createBtn = createButton({ id: 'btn-create', label: 'Buat Ruangan', variant: 'primary' });
+  const joinBtn = createButton({ id: 'btn-join-room', label: 'Ikut Ruangan' });
   const el = h(
     'main',
     { id: 'screen-home', class: 'screen screen--title', 'aria-labelledby': 'game-title' },
     h(
       'div',
       { class: 'title title--single' },
-      h('section', { class: 'title__hero' }, createTitle('game-title', 'menu'), deco.el, h('div', { class: 'play-block' }, createBtn)),
+      h('section', { class: 'title__hero' }, createTitle('game-title', 'menu'), deco.el, h('div', { class: 'play-block play-block--pair' }, createBtn, joinBtn)),
     ),
   );
-  return { el, createBtn };
+  return { el, createBtn, joinBtn };
 }
 
 /* ================= pengaturan ================= */
@@ -141,7 +145,38 @@ export interface LobbyScreen {
 const playerDetail = (p: PublicPlayer): string | null => (p.left ? 'keluar' : p.online ? null : 'terputus');
 
 export function createLobbyScreen(): LobbyScreen {
-  const code = h('p', { id: 'lobby-code', class: 'room-code' }, '------');
+  const COPY_HINT = 'Klik atau ketuk kode untuk menyalin';
+  // kode bisa disentuh/diklik: seluruh kode terseleksi + tersalin ke papan klip, petunjuk berubah jadi "Tersalin!"
+  const code = h('p', { id: 'lobby-code', class: 'room-code room-code--copy', role: 'button', tabindex: 0, title: 'Salin kode' }, '------');
+  const codeHint = h('p', { id: 'lobby-code-hint', class: 'room-code__hint', 'aria-live': 'polite' }, COPY_HINT);
+  let roomCode = '';
+  let copiedTimer = 0;
+  const selectCode = (): void => {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  };
+  const copyCode = async (): Promise<void> => {
+    if (!roomCode) return;
+    selectCode();
+    const ok = await copyText(roomCode);
+    selectCode(); // cadangan execCommand memakai seleksinya sendiri; sorot kode lagi
+    window.clearTimeout(copiedTimer);
+    code.dataset.copied = String(ok);
+    setText(codeHint, ok ? 'Tersalin!' : 'Gagal menyalin. Salin manual ya.');
+    copiedTimer = window.setTimeout(() => {
+      delete code.dataset.copied;
+      setText(codeHint, COPY_HINT);
+    }, 1600);
+  };
+  code.addEventListener('click', () => void copyCode());
+  code.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    void copyCode();
+  });
   const qrSlot = h('div', { class: 'lobby__qr' });
   const link = h('a', { id: 'lobby-link', class: 'lobby__link', target: '_blank', rel: 'noopener' });
   const hint = h('p', { id: 'lobby-hint', class: 'muted', hidden: true });
@@ -164,6 +199,7 @@ export function createLobbyScreen(): LobbyScreen {
         { class: 'panel host__join' },
         h('h2', { id: 'lobby-title', class: 'eyebrow host__eyebrow' }, 'Kode Ruangan'),
         code,
+        codeHint,
         qrSlot,
         h('p', { class: 'lobby__url' }, 'Pindai QR, atau buka ', link),
         hint,
@@ -187,8 +223,9 @@ export function createLobbyScreen(): LobbyScreen {
     closeBtn,
     copyBtn,
     setRoom(c, url, lanHint) {
+      roomCode = c;
       setText(code, c);
-      code.setAttribute('aria-label', `Kode ruangan ${[...c].join(' ')}`);
+      code.setAttribute('aria-label', `Kode ruangan ${[...c].join(' ')}. Tekan untuk menyalin`);
       link.href = url;
       setText(link, url.replace(/^https?:\/\//, ''));
       qrSlot.replaceChildren(createQr(url, `Kode QR untuk bergabung ke ruangan ${c}`));
@@ -225,10 +262,10 @@ export function createLiveScreen(): LiveScreen {
   const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', variant: 'ghost', small: true });
   const el = h(
     'section',
-    { id: 'screen-live', class: 'screen screen--stage', hidden: true, 'aria-labelledby': 'live-title' },
+    { id: 'screen-live', class: 'screen screen--stage screen--light screen--live', hidden: true, 'aria-labelledby': 'live-title' },
     h(
       'div',
-      { class: 'stage' },
+      { class: 'stage stage--live' },
       h('header', { class: 'stage__bar' }, clock, h('h2', { id: 'live-title', class: 'stage__title' }, 'Papan Skor'), endBtn),
       board.el,
     ),
@@ -268,7 +305,7 @@ export function createResultScreen(): ResultScreen {
   const closeBtn = createButton({ id: 'btn-close-result', label: 'Tutup Ruangan', block: true });
   const el = h(
     'section',
-    { id: 'screen-result', class: 'screen screen--stage screen--scroll', hidden: true, 'aria-labelledby': 'result-title' },
+    { id: 'screen-result', class: 'screen screen--stage screen--light screen--scroll', hidden: true, 'aria-labelledby': 'result-title' },
     h(
       'div',
       { class: 'stage stage--result' },
