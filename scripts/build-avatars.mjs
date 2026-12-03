@@ -3,9 +3,13 @@
 //   node scripts/build-avatars.mjs --extract   salin SVG mentah dari paket npm
 //                                              @iconify-json/fluent-emoji-flat ke assets/avatar/src/
 //   node scripts/build-avatars.mjs             bangun src/assets/avatar/avatars.sprite.svg + avatars.meta.json
+//   node scripts/build-avatars.mjs --seed-config [--force]
+//                                              tulis src/config/avatar-config.json dari tata letak OTOMATIS di bawah
+//                                              (titik awal; --force menimpa berkas yang sudah disetel tangan!)
 //
-// Hanya dua berkas keluaran itu yang dimuat game. SVG mentah tidak ikut bundel.
-// Aturan penempatan aksesori ada di ACCESSORIES di bawah (angka dapat disetel).
+// Hanya sprite + meta (ukuran symbol) yang dimuat game. Posisi aksesori dan penyesuaian hewan TIDAK lagi dihitung
+// saat build: sumbernya src/config/avatar-config.json (disetel dengan alat kalibrasi calibrate.html, lihat README).
+// ACCESSORIES / OVERRIDES / FIT_* di bawah hanya dipakai --seed-config.
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +19,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(ROOT, 'package.json'));
 const SRC_DIR = join(ROOT, 'assets/avatar/src');
 const OUT_DIR = join(ROOT, 'src/assets/avatar');
+export const CONFIG_FILE = join(ROOT, 'src/config/avatar-config.json');
 const SIZE = 512; // piksel rasterisasi (kanvas Fluent 32 x 32 satuan)
 const RAW_UNITS = 32;
 const ALPHA = 40; // ambang "buram"
@@ -183,7 +188,8 @@ export async function analyzeAll() {
   return { animals, accessories };
 }
 
-export function computeMeta(an) {
+/** Tata letak otomatis (kanvas 100) per kombinasi; hanya untuk --seed-config. */
+export function computeTransforms(an) {
   const transforms = {};
   for (const [aid] of ANIMALS) {
     transforms[aid] = {};
@@ -192,14 +198,17 @@ export function computeMeta(an) {
       transforms[aid][xid] = { x: l.x, y: l.y, scale: l.scale, rotate: l.rotate };
     }
   }
+  return transforms;
+}
+
+/** Padding symbol aksesori (satuan mentah) supaya tepi gambar tidak terpangkas. */
+const SYMBOL_PAD = 0.08;
+
+/** Meta yang dimuat game: urutan id + ukuran symbol aksesori (termasuk padding). */
+export function computeMeta(an) {
   const box = {};
-  for (const [xid] of ACCESSORIES) box[xid] = { w: round(an.accessories[xid].w, 3), h: round(an.accessories[xid].h, 3) };
-  return {
-    animals: ANIMALS.map(([id]) => id),
-    accessories: ACCESSORIES.map(([id]) => id),
-    box,
-    transforms,
-  };
+  for (const [xid] of ACCESSORIES) box[xid] = { w: round(an.accessories[xid].w + SYMBOL_PAD * 2, 3), h: round(an.accessories[xid].h + SYMBOL_PAD * 2, 3) };
+  return { animals: ANIMALS.map(([id]) => id), accessories: ACCESSORIES.map(([id]) => id), box };
 }
 
 export function buildSpriteRaw(an) {
@@ -210,20 +219,17 @@ export function buildSpriteRaw(an) {
   }
   for (const [id, icon] of ACCESSORIES) {
     const b = an.accessories[id];
-    const pad = 0.08;
+    const pad = SYMBOL_PAD;
     parts.push(`<symbol id="x-${id}" viewBox="0 0 ${round(b.w + pad * 2, 3)} ${round(b.h + pad * 2, 3)}"><g transform="translate(${round(pad - b.x, 3)} ${round(pad - b.y, 3)})">${innerOf(icon)}</g></symbol>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }
 
-/** Markup <use> aksesori di kanvas 100 (sama persis dengan components/avatar.ts). */
-export function accessoryUse(meta, aid, t) {
+/** Markup <use> aksesori dari transform tata letak otomatis (kanvas 100); hanya untuk --seed-config. */
+function accessoryUse(meta, aid, t) {
   const b = meta.box[aid];
   return `<use href="#x-${aid}" width="${b.w}" height="${b.h}" transform="translate(${t.x} ${t.y}) rotate(${t.rotate}) scale(${t.scale}) translate(${-b.w / 2} ${-b.h / 2})"/>`;
 }
-
-/** Transformasi "penyesuaian hewan" di kanvas 100: geser Y lalu skala terhadap pusat (= CSS translateY(y%) scale(s)). */
-export const fitTransform = (f) => `translate(0 ${f.y}) translate(50 50) scale(${f.scale}) translate(-50 -50)`;
 
 /** Render kombinasi ke piksel RGBA. Kanvas diperluas `pad` satuan di tiap sisi supaya aksesori di atas kanvas tidak terpotong. */
 export async function renderCombo(sprite, inner, px, pad = 0) {
@@ -244,7 +250,7 @@ function opaquePoints({ data, info }, res, pad = 0) {
  * Penyesuaian hewan per aksesori: pusat vertikal rata-rata gabungan hewan + aksesori dibawa ke tengah lingkaran,
  * lalu diperkecil secukupnya agar SEMUA hewan dengan aksesori itu muat di lingkaran FIT_RADIUS.
  */
-export async function computeFit(sprite, meta) {
+async function computeFit(sprite, meta) {
   const fit = { none: { y: 0, scale: 1 } };
   for (const xid of meta.accessories) {
     if (FIT_OVERRIDES[xid]) { fit[xid] = FIT_OVERRIDES[xid]; continue; }
@@ -265,18 +271,48 @@ export async function computeFit(sprite, meta) {
   return fit;
 }
 
+/** Format avatar-config.json yang mudah diedit tangan: satu baris per aksesori / kombinasi. */
+export function formatConfig(cfg) {
+  const one = (v) => JSON.stringify(v).replace(/,/g, ', ').replace(/:/g, ': ');
+  const acc = Object.entries(cfg.accessories).map(([k, v]) => `    "${k}": ${one(v)}`).join(',\n');
+  const pl = Object.entries(cfg.placement)
+    .map(([a, xs]) => `    "${a}": {\n${Object.entries(xs).map(([k, v]) => `      "${k}": ${one(v)}`).join(',\n')}\n    }`)
+    .join(',\n');
+  return `{\n  "accessories": {\n${acc}\n  },\n  "placement": {\n${pl}\n  }\n}\n`;
+}
+
+/** avatar-config.json dari tata letak otomatis: size = median lebar aksesori, scale per kombinasi hanya bila berbeda ≥ 3%. */
+async function seedConfig(an, meta, sprite) {
+  const transforms = computeTransforms(an);
+  const fit = await computeFit(sprite, { ...meta, transforms });
+  const pct = (units) => (units / ANIMAL_WIDTH) * 100;
+  const cfg = { accessories: {}, placement: {} };
+  const size = {};
+  for (const [xid, , rule] of ACCESSORIES) {
+    const ws = ANIMALS.map(([aid]) => pct(transforms[aid][xid].scale * meta.box[xid].w)).sort((a, b) => a - b);
+    size[xid] = Math.round((ws[(ws.length - 1) >> 1] + ws[ws.length >> 1]) / 2);
+    cfg.accessories[xid] = { size: size[xid], rotate: rule.rotate ?? 0, animalShiftY: round(fit[xid].y, 1), animalScale: round(fit[xid].scale, 2) };
+  }
+  for (const [aid] of ANIMALS) {
+    cfg.placement[aid] = {};
+    for (const [xid] of ACCESSORIES) {
+      const t = transforms[aid][xid];
+      const p = { x: round(pct(t.x - CANVAS / 2), 1) || 0, y: round(pct(t.y - CANVAS / 2), 1) };
+      if (Math.abs(p.x) < 0.5) p.x = 0;
+      const k = round(pct(t.scale * meta.box[xid].w) / size[xid], 2);
+      if (Math.abs(k - 1) >= 0.03) p.scale = k;
+      cfg.placement[aid][xid] = p;
+    }
+  }
+  return cfg;
+}
+
 async function main() {
   if (process.argv.includes('--extract')) extractRaw();
   if (!existsSync(SRC_DIR)) throw new Error('assets/avatar/src/ belum ada. Jalankan dengan --extract dulu.');
   const { optimize } = require('svgo');
   const an = await analyzeAll();
   const meta = computeMeta(an);
-  // kotak symbol aksesori memakai padding: simpan juga agar <use> memakai ukuran yang sama
-  const pad = 0.08;
-  for (const id of meta.accessories) {
-    meta.box[id] = { w: round(an.accessories[id].w + pad * 2, 3), h: round(an.accessories[id].h + pad * 2, 3), pad };
-  }
-  // koreksi: layout dihitung dari kotak ketat; tambahkan padding agar pusat tetap sama (pusat kotak tidak berubah)
   const svg = optimize(buildSpriteRaw(an), {
     multipass: true,
     floatPrecision: 2, // 2 desimal cukup di kanvas 100×100 yang tampil ≤ 200px
@@ -284,11 +320,15 @@ async function main() {
       { name: 'preset-default', params: { overrides: { cleanupIds: false, removeHiddenElems: false, removeUselessDefs: false, collapseGroups: false } } },
     ],
   }).data;
-  meta.fit = await computeFit(svg, meta);
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(join(OUT_DIR, 'avatars.sprite.svg'), svg);
   writeFileSync(join(OUT_DIR, 'avatars.meta.json'), JSON.stringify(meta));
   console.log(`✓ avatars.sprite.svg ${(svg.length / 1024).toFixed(1)} KB, avatars.meta.json → src/assets/avatar/`);
+  if (process.argv.includes('--seed-config')) {
+    if (existsSync(CONFIG_FILE) && !process.argv.includes('--force')) throw new Error(`${CONFIG_FILE} sudah ada (mungkin sudah disetel tangan). Pakai --force untuk menimpa.`);
+    writeFileSync(CONFIG_FILE, formatConfig(await seedConfig(an, meta, svg)));
+    console.log('✓ src/config/avatar-config.json (tata letak otomatis)');
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

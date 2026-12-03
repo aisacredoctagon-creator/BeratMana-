@@ -1,19 +1,22 @@
 /**
  * Avatar siswa: SATU komponen untuk semua tempat (ruang tunggu + pemilih karakter, lobi guru, papan skor, podium, daftar
- * hasil). Gambar dari sprite `avatars.sprite.svg` (disisipkan sekali) lewat <use>; tata letak dari `avatars.meta.json`
- * (dibangun scripts/build-avatars.mjs). Semua dalam kanvas 100 × 100 = persen dari ukuran avatar, jadi hasilnya identik
- * dari 32px sampai lingkaran besar:
+ * hasil). Gambar dari sprite `avatars.sprite.svg` (disisipkan sekali) lewat <use>. Tata letak dari SATU berkas
+ * pengaturan `src/config/avatar-config.json` (rumus di avatar-layout.ts). Semua dalam kanvas 100 × 100 = persen dari
+ * ukuran avatar, jadi hasilnya identik dari 32px sampai lingkaran besar:
  *  - hewan: kotak ketatnya tepat di tengah (tanpa aksesori = geser 0, skala 1);
- *  - aksesori: ditempatkan relatif terhadap hewan, per kombinasi hewan × aksesori (`transforms`);
- *  - penyesuaian hewan per aksesori (`fit`: geser Y dalam %, skala) dikenakan ke hewan + aksesori sekaligus supaya
- *    keduanya muat utuh di lingkaran. Diterapkan lewat CSS transform (`.avatar__fig`) agar pergantian bertransisi halus.
- * Lihat DESIGN.md §4.19.
+ *  - aksesori: `placement[hewan][aksesori]` x/y relatif ke hewan;
+ *  - penyesuaian hewan per aksesori (`animalShiftY`, `animalScale`) dikenakan ke hewan + aksesori sekaligus lewat CSS
+ *    transform (`.avatar__fig`) agar pergantian bertransisi halus.
+ * Nilai disetel dengan alat kalibrasi (calibrate.html, hanya dev). Lihat DESIGN.md §4.19 dan README.
  */
 import meta from '../../assets/avatar/avatars.meta.json';
+import defaultConfig from '../../config/avatar-config.json';
 import spriteMarkup from '../../assets/avatar/avatars.sprite.svg?raw';
 import { ACCESSORY_LABEL, ANIMAL_LABEL } from '../../game/avatar';
 import type { AccessoryId, AnimalId, AvatarSpec } from '../../game/avatar';
 import { h } from '../dom';
+import { accessoryTransform, animalShift } from './avatar-layout';
+import type { AccessoryBoxes, AvatarConfig } from './avatar-layout';
 
 export type AvatarSize = 'xs' | 'sm' | 'thumb' | 'lg' | 'hero';
 
@@ -23,13 +26,13 @@ export interface AvatarInput {
   accessory?: AccessoryId;
 }
 
-interface Meta {
-  box: Record<string, { w: number; h: number }>;
-  transforms: Record<string, Record<string, { x: number; y: number; scale: number; rotate: number }>>;
-  fit: Record<string, { y: number; scale: number }>;
+const BOXES = (meta as { box: AccessoryBoxes }).box;
+let config = defaultConfig as AvatarConfig;
+
+/** Hanya untuk alat kalibrasi (dev): pakai pengaturan lain lalu gambar ulang avatar dengan `setAvatar(el, spec, true)`. */
+export function useAvatarConfig(next: AvatarConfig): void {
+  config = next;
 }
-const M = meta as Meta;
-const NO_FIT = { y: 0, scale: 1 };
 
 const NS = 'http://www.w3.org/2000/svg';
 const SPRITE_ID = 'avatar-sprite';
@@ -73,18 +76,17 @@ function paint(svg: SVGSVGElement, spec: AvatarSpec): void {
   if (!fig || !animal) return;
   animal.setAttribute('href', `#a-${spec.animal}`);
   fig.querySelector('.avatar__acc')?.remove();
-  const t = spec.accessory === 'none' ? undefined : M.transforms[spec.animal]?.[spec.accessory];
-  const b = spec.accessory === 'none' ? undefined : M.box[spec.accessory];
-  if (t && b) {
+  const t = accessoryTransform(config, BOXES, spec.animal, spec.accessory);
+  if (t) {
     const acc = document.createElementNS(NS, 'use');
     acc.setAttribute('class', 'avatar__acc');
     acc.setAttribute('href', `#x-${spec.accessory}`);
-    acc.setAttribute('width', String(b.w));
-    acc.setAttribute('height', String(b.h));
-    acc.setAttribute('transform', `translate(${t.x} ${t.y}) rotate(${t.rotate}) scale(${t.scale}) translate(${-b.w / 2} ${-b.h / 2})`);
+    acc.setAttribute('width', String(t.w));
+    acc.setAttribute('height', String(t.h));
+    acc.setAttribute('transform', t.transform);
     fig.append(acc);
   }
-  const fit = (t && b ? M.fit[spec.accessory] : undefined) ?? NO_FIT;
+  const fit = t ? animalShift(config, spec.accessory) : animalShift(config, 'none');
   fig.style.setProperty('--avatar-fig-y', `${fit.y}%`);
   fig.style.setProperty('--avatar-fig-scale', String(fit.scale));
 }
@@ -95,10 +97,10 @@ export function avatarLabel(spec: AvatarSpec): string {
 }
 
 /** Ganti isi avatar yang sudah ada di tempat (elemen dan <svg> tetap, jadi tidak ada loncatan tata letak). */
-export function setAvatar(el: HTMLElement, input: AvatarInput): void {
+export function setAvatar(el: HTMLElement, input: AvatarInput, force = false): void {
   const spec = specOf(input);
   const key = `${spec.animal}|${spec.accessory}`;
-  if (el.dataset.avatar === key) return;
+  if (el.dataset.avatar === key && !force) return;
   el.dataset.avatar = key;
   let svg = el.querySelector<SVGSVGElement>(':scope > svg');
   if (!svg) {

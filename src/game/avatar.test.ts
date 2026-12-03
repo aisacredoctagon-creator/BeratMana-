@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import meta from '../assets/avatar/avatars.meta.json';
+import config from '../config/avatar-config.json';
 import { ACCESSORY_IDS, ANIMAL_IDS, parseAvatar, randomAvatar, sameAvatar } from './avatar';
 
 describe('avatar', () => {
-  it('id sama dengan sprite hasil build-avatars (8 hewan, 8 aksesori termasuk "none")', () => {
+  it('id sama dengan sprite hasil build-avatars dan avatar-config.json (8 hewan, 8 aksesori termasuk "none")', () => {
     expect(ANIMAL_IDS).toHaveLength(8);
     expect(ACCESSORY_IDS).toHaveLength(8);
     expect([...ANIMAL_IDS]).toEqual(meta.animals);
     expect(ACCESSORY_IDS.filter((a) => a !== 'none')).toEqual(meta.accessories);
-    for (const a of ANIMAL_IDS) for (const x of meta.accessories) expect(meta.transforms[a as keyof typeof meta.transforms]).toHaveProperty(x);
+    expect(Object.keys(config.accessories)).toEqual(meta.accessories);
+    for (const a of ANIMAL_IDS) for (const x of meta.accessories) expect(config.placement[a as keyof typeof config.placement]).toHaveProperty(x);
   });
 
   it('tidak ada aksesori terlarang (kacamata/headphone)', () => {

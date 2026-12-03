@@ -67,17 +67,34 @@ Token siswa disimpan di `sessionStorage` (`bm:student`): refresh atau koneksi pu
 
 Karakter hanya dua parameter: `animal` (kucing, anjing, beruang, panda, harimau, monyet, babi, koala) dan `accessory` (`none`, topi wisuda, mahkota, topi tinggi, topi baseball, topi wanita, pita, bunga). Yang dikirim lewat jaringan hanya dua id pendek itu (`{animal, accessory}`); server memvalidasinya (`src/game/avatar.ts`), memberi avatar acak saat siswa masuk tanpa pilihan, dan mengunci perubahan setelah permainan dimulai (`student:avatar` → `avatar-locked`).
 
-Gambar: sprite SVG tunggal + metadata penempatan, dibangun dari SVG mentah Microsoft Fluent Emoji (`assets/avatar/src/`, lihat [CREDITS.md](CREDITS.md)):
+Gambar: sprite SVG tunggal + ukuran symbol, dibangun dari SVG mentah Microsoft Fluent Emoji (`assets/avatar/src/`, lihat [CREDITS.md](CREDITS.md)). Semua hewan dinormalkan ke lebar 64 pada kanvas 100×100 dengan kotak ketat tepat di tengah:
 
 ```
 npm run build:avatars   # → src/assets/avatar/avatars.sprite.svg + avatars.meta.json
-npm run check:avatars   # semua 8×7 kombinasi: aksesori di dalam kanvas, menempel di kepala, ukuran hewan konsisten
-node scripts/check-avatars.mjs --sheet   # + lembar kontak ke .shots/_avatars.png untuk dilihat mata
+npm run check:avatars   # semua 8×7 kombinasi: hewan di tengah, aksesori menempel, semuanya muat di lingkaran
+npm run check:avatars -- --sheet   # + lembar kontak ke .shots/_avatars.png untuk dilihat mata
 ```
 
-`scripts/build-avatars.mjs` merasterisasi tiap SVG, mengukur kotak ketat, lalu menormalkan semua hewan ke lebar 64 pada kanvas 100×100 (kotak ketat tepat di tengah) dan menempatkan aksesori dengan aturan: lebar = `ratio` × lebar kepala, pusat x = pusat kepala + `offsetX` × lebar kepala, garis dasar aksesori = puncak tengkorak + `overlap` × tinggi aksesori (menempel, bukan melayang), lalu rotasi. Angka per aksesori ada di `ACCESSORIES` (setel di sana), penyesuaian khusus pasangan di `OVERRIDES`. Untuk tiap aksesori skrip juga menghitung **penyesuaian hewan** (`fit`: geser Y dalam %, skala) supaya hewan + aksesori muat di lingkaran avatar (r = `FIT_RADIUS`); timpa lewat `FIT_OVERRIDES`. Tanpa aksesori hewan tetap di tengah. Komponen `createAvatar` (`src/ui/components/avatar.ts`) hanya memuat dua berkas hasil build itu dan menggambar lewat `<use>` (tanpa permintaan jaringan per avatar).
+### Posisi aksesori: `src/config/avatar-config.json`
 
-**Menambah hewan/aksesori:** tambahkan baris di `ANIMALS`/`ACCESSORIES` (`build-avatars.mjs`) dan id-nya di `src/game/avatar.ts` (+ label Indonesia), jalankan `node scripts/build-avatars.mjs --extract`, lalu `npm run check:avatars -- --sheet`. Grid pemilih berisi 8 sel; mengubah jumlah pilihan berarti menyesuaikan UI pemilih juga. Tidak ada kacamata/headphone/kelinci/katak.
+Satu-satunya sumber posisi (komponen Avatar, alat kalibrasi, dan `check:avatars` membacanya; rumus di `src/ui/components/avatar-layout.ts`):
+
+- `accessories.<aksesori>`: `animalShiftY` (hewan + aksesori turun, % ukuran avatar), `animalScale` (1 = tetap), `size` (lebar aksesori, % lebar hewan), `rotate` (derajat). Berlaku untuk semua hewan.
+- `placement.<hewan>.<aksesori>`: `x`, `y` = pusat aksesori relatif ke pusat hewan, % lebar hewan (x positif = kanan, y positif = bawah); `scale` opsional (bawaan 1).
+- Tanpa aksesori hewan selalu tepat di tengah (tidak ada entri).
+
+Nilai awal dibuat otomatis oleh `node scripts/build-avatars.mjs --seed-config` (aturan `ACCESSORIES` di skrip: kepala diukur, aksesori menempel di puncak tengkorak); berkas yang sudah disetel tangan tidak ditimpa kecuali dengan `--force`.
+
+### Alat kalibrasi (dev saja)
+
+1. Jalankan `npm run dev` (atau `npm run dev:all`), lalu buka **http://localhost:5173/BeratMana-/calibrate.html**. Dari HP di WiFi yang sama: ganti `localhost` dengan IP LAN komputer (Vite menampilkannya sebagai "Network"). Halaman ini tidak ikut `npm run build` dan tidak ditautkan dari game.
+2. Pilih hewan dan aksesori (chip di atas). Pratinjau besar = lingkaran avatar; di bawahnya ukuran nyata kartu siswa, papan skor, dan tumpukan teman.
+3. Geser aksesori: seret langsung di pratinjau besar (mouse atau jari), tombol panah (ditahan = berulang), tombol panah keyboard saat pratinjau difokus, atau ketik angka X/Y. Langkah 0,5%; nyalakan **Langkah halus 0,1%** untuk penyetelan akhir. "Skala aksesori" hanya untuk kombinasi itu.
+4. "Geser hewan saat memakai aksesori ini" (`animalShiftY`, `animalScale`, ukuran dasar, rotasi) berlaku untuk semua hewan dengan aksesori itu. Bagian **Perbandingan** menampilkan semua hewan dengan aksesori terpilih (ketuk untuk memilih). Keterangan di bawah pratinjau memberi tahu bila gambar keluar lingkaran (sama dengan `check:avatars`).
+5. Semua perubahan tersimpan otomatis di localStorage browser itu. **Reset kombinasi** / **Reset geser hewan** / **Reset semua** mengembalikan nilai berkas. Tabel koordinat menandai sel yang berubah (kuning).
+6. Ekspor: **Salin JSON** atau **Unduh avatar-config.json**, timpakan ke `src/config/avatar-config.json`, lalu jalankan `npm run check:avatars` dan `npm test` sebelum commit. (Di alamat LAN tanpa HTTPS, clipboard bisa ditolak browser: teks JSON otomatis dipilih untuk disalin manual, atau pakai Unduh.)
+
+**Menambah hewan/aksesori:** tambahkan baris di `ANIMALS`/`ACCESSORIES` (`build-avatars.mjs`) dan id-nya di `src/game/avatar.ts` (+ label Indonesia), jalankan `node scripts/build-avatars.mjs --extract`, tambahkan entrinya di `src/config/avatar-config.json` (atau buat ulang dengan `--seed-config --force` lalu kalibrasi), lalu `npm run check:avatars -- --sheet`. Grid pemilih berisi 8 sel; mengubah jumlah pilihan berarti menyesuaikan UI pemilih juga. Tidak ada kacamata/headphone/kelinci/katak.
 
 ## Bot siswa
 
@@ -155,6 +172,8 @@ GitHub Pages hanya menyajikan berkas statis, jadi butuh server ruangan terpisah.
 src/
   config/difficulty.ts   DIFFICULTY_CONFIG, jenis soal (QTYPES), durasi ruangan (ROOM)
   config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pasangan ber-seed, preload
+  config/avatar-config.json  posisi aksesori per hewan + geser hewan per aksesori (disetel dengan calibrate.html)
+  dev/calibrate.ts       alat kalibrasi avatar (hanya dev, halaman calibrate.html; tidak ikut build)
   generator/             PURE, tanpa DOM, dipakai klien DAN server
     sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
     rational.ts  expression.ts  types/  index.ts  *.test.ts
