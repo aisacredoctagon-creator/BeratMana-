@@ -41,14 +41,14 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-16);
-  padding: var(--space-12) var(--lobby-pad);
+  padding: var(--space-16) var(--lobby-pad);
   border-block-end: var(--border-2) solid var(--line-bar);
 }
 
 .lobby__brand {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-4);
   min-inline-size: 0;
 }
 
@@ -63,7 +63,13 @@
   min-inline-size: 0;
 }
 
+/* tepi kiri logo sejajar padding header (ruang miring "BERAT" hanya ke kanan/atas/bawah) */
+.lobby__logo .title-line {
+  margin-inline-start: 0;
+}
+
 .lobby__code-box {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: var(--space-2);
@@ -83,41 +89,45 @@
 .lobby__body {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     'join students'
-    'soal students'
-    'start students';
+    'actions students';
   min-block-size: 0;
 }
 
 .lobby__join,
-.lobby__soal,
-.lobby__start {
+.lobby__actions {
   padding: var(--lobby-section-pad) var(--lobby-pad);
   border-inline-end: var(--border-2) solid var(--line-bar);
 }
 
+/* panel QR: mengisi sisa tinggi kolom, isi di tengah (vertikal + horizontal) */
 .lobby__join {
   grid-area: join;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lobby-join-gap);
+  min-block-size: 0;
 }
 
-.lobby__soal {
-  grid-area: soal;
+/* grup bawah: Soal + Mulai dengan jarak tetap */
+.lobby__actions {
+  grid-area: actions;
   display: grid;
-  gap: var(--space-12);
+  gap: var(--lobby-actions-gap);
   border-block-start: var(--border-2) solid var(--line-bar);
 }
 
-.lobby__start {
-  grid-area: start;
+.lobby__soal {
   display: grid;
-  align-content: end;
-  /* tanpa garis atas: Mulai duduk di dasar kolom kiri, ruang kosong di atasnya bukan bagian baru */
+  gap: var(--space-12);
+}
+
+.lobby__start {
+  display: grid;
 }
 
 .lobby__label {
@@ -132,13 +142,24 @@
   justify-self: start;
 }
 
+.lobby__join .lobby__label {
+  font-size: var(--fs-lobby-qr-title);
+}
+
+/* wadah QR = sisa ruang panel (container query): QR sebesar sisi terpendek wadah, dibatasi min/maks */
 .lobby__qr {
+  container-type: size;
   display: grid;
   place-items: center;
+  flex: 1 1 0;
+  inline-size: 100%;
+  min-block-size: var(--lobby-qr-min);
+  max-block-size: var(--lobby-qr-max);
 }
 
 .lobby__qr .qr {
-  inline-size: var(--lobby-qr);
+  inline-size: var(--lobby-qr-fit);
+  max-inline-size: var(--lobby-qr-max);
 }
 
 /* pemisah "atau": garis tipis di kiri-kanan kata */
@@ -318,6 +339,19 @@
 
 /* lebar: keadaan kosong mengisi tinggi kolom kanan, isi di tengah */
 @media (min-width: 769px) {
+  /* kode ruangan tepat di garis tengah header bersama logo, "i", dan Keluar: petunjuk salin di bawahnya tidak ikut
+     menghitung tinggi (menempati padding bawah header) */
+  .lobby__head {
+    padding-block-end: var(--lobby-head-pad-end);
+  }
+
+  .lobby__code-box .room-code__hint {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    white-space: nowrap;
+  }
+
   .lobby__scroll {
     display: flex;
     flex-direction: column;
@@ -376,20 +410,25 @@
     grid-area: code;
   }
 
+  /* layar pendek: grup Soal + Mulai tepat di bawah QR (tidak menempel, supaya daftar siswa tidak tertutup) */
   .lobby__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas:
       'join'
-      'soal'
-      'students'
-      'start';
+      'actions'
+      'students';
   }
 
   .lobby__join,
-  .lobby__soal,
-  .lobby__start {
+  .lobby__actions {
     border-inline-end: 0;
+  }
+
+  .lobby__qr {
+    flex: none;
+    block-size: var(--lobby-qr-mobile);
+    min-block-size: 0;
   }
 
   .lobby__students {
@@ -408,13 +447,28 @@
     overflow: visible;
   }
 
-  .lobby__start {
+}
+
+/* HP cukup tinggi: grup Soal + Mulai menempel di bawah layar, daftar siswa di atasnya */
+@media (max-width: 768px) and (min-height: 700px) {
+  .lobby__body {
+    grid-template-areas:
+      'join'
+      'students'
+      'actions';
+  }
+
+  .lobby__actions {
     position: sticky;
     inset-block-end: 0;
     z-index: var(--z-sticky);
     padding-block: var(--space-12) calc(var(--space-12) + var(--safe-bottom));
     background: var(--surface-card);
     box-shadow: var(--shadow-sticky-bar);
+  }
+
+  .lobby__actions .lobby__label {
+    font-size: var(--fs-body-lg);
   }
 }
 

@@ -118,6 +118,7 @@
   --title-plain: var(--color-slate-800); /* judul: kata normal (13,6:1 di atas latar) */
   --title-emphasis: var(--color-rose-500); /* judul: kata tekanan, flat sesuai referensi (3,4:1; teks besar ≥ 3:1) */
   --icon-neutral: var(--color-slate-600);
+  --icon-plain: var(--text-muted); /* turunan: ikon tanpa tombol (info "i" di header lobi), 4,8:1 di putih */
 
   /* cincin fokus keyboard (:focus-visible) = warna tema koral, bukan biru bawaan browser. rose-600: 4,4:1 di latar app,
      4,7:1 di putih. Panggung gelap (.screen--stage) memakai --focus-ring-on-dark (amber-300, 7,9:1 di indigo-900). */
@@ -495,7 +496,14 @@
   --lobby-screen-pad-y: max(var(--space-24), var(--safe-top), var(--safe-bottom));
   --lobby-pad: var(--space-24); /* padding samping isi kartu */
   --lobby-section-pad: var(--space-20); /* padding atas/bawah tiap bagian */
-  --lobby-qr: clamp(140px, 26dvh, 240px); /* QR mengikuti tinggi layar supaya kolom kiri muat tanpa scroll */
+  --lobby-qr-min: 140px; /* QR di panel kiri: sebesar sisa ruang panel, antara min dan maks */
+  --lobby-qr-max: 320px;
+  --lobby-qr-fit: min(100cqi, 100cqb); /* dipakai di dalam wadah container-type: size (.lobby__qr) */
+  --lobby-qr-mobile: clamp(132px, min(48vw, calc(100dvh - 500px)), 240px); /* HP: tidak terlalu kecil, tidak mendorong grup bawah keluar layar */
+  --lobby-join-gap: var(--space-16);
+  --lobby-head-pad-end: calc(var(--space-16) + var(--space-12)); /* desktop: ruang untuk petunjuk "Ketuk kode untuk menyalin" */
+  --lobby-actions-gap: var(--space-16); /* jarak Soal ↔ Mulai di grup bawah */
+  --fs-lobby-qr-title: max(1.25rem, calc(26 * var(--u)));
   --lobby-or-w: calc(240 * var(--u));
   --fs-lobby-code: clamp(1.75rem, calc(48 * var(--u)), 3rem);
   --fs-lobby-students: max(1.375rem, calc(28 * var(--u)));
@@ -504,7 +512,7 @@
   --lobby-empty-icon: calc(72 * var(--u));
   --shadow-sticky-bar: 0 calc(-8 * var(--u)) calc(16 * var(--u)) var(--alpha-ink-05); /* bilah Mulai yang menempel di bawah (HP) */
   /* logo kecil di header lobi = judul "BERAT Mana?" diperkecil (rasio sama dengan --fs-title-heavy) */
-  --logo-sm: clamp(1.375rem, calc(32 * var(--u)), 2rem);
+  --logo-sm: clamp(1.5rem, calc(44 * var(--u)), 3rem); /* ±35% lebih besar dari sebelumnya di desktop */
   --logo-sm-plain: calc(var(--logo-sm) * 0.5);
   --logo-sm-gap: calc(var(--logo-sm) * 0.26);
   --logo-sm-room-block: calc(var(--logo-sm) * 0.12);
@@ -731,7 +739,7 @@
   :root {
     --lobby-pad: var(--gutter);
     --lobby-section-pad: var(--space-16);
-    --lobby-qr: clamp(132px, 40vw, 180px);
+    --lobby-join-gap: var(--space-12);
   }
 }
 

@@ -173,7 +173,7 @@ export function createLobbyScreen(): LobbyScreen {
   /* ---- header: logo + info ---- */
   const logo = createTitle('lobby-logo', 'menu');
   logo.dataset.tilt = 'done'; // logo kecil: langsung miring statis, tanpa animasi jatuh
-  const infoBtn = createIconButton({ id: 'btn-lobby-info', icon: 'info', label: 'Info permainan' });
+  const infoBtn = createIconButton({ id: 'btn-lobby-info', icon: 'info', label: 'Info permainan', className: 'icon-btn--plain' });
   infoBtn.setAttribute('aria-haspopup', 'dialog');
   infoBtn.setAttribute('aria-expanded', 'false');
   const infoClose = createSymbolButton({ id: 'btn-lobby-info-close', label: 'Tutup', icon: 'close' });
@@ -332,14 +332,19 @@ export function createLobbyScreen(): LobbyScreen {
           copyStatus,
           hint,
         ),
+        // grup bawah: Soal + Mulai berdekatan (desktop: dasar kolom kiri; HP: menempel di bawah layar bila muat)
         h(
-          'section',
-          { class: 'lobby__soal', 'aria-labelledby': 'lobby-soal-title' },
-          h('h3', { id: 'lobby-soal-title', class: 'lobby__label lobby__label--start' }, 'Soal:'),
-          settingsBtn,
-          summaryRow,
+          'div',
+          { class: 'lobby__actions' },
+          h(
+            'section',
+            { class: 'lobby__soal', 'aria-labelledby': 'lobby-soal-title' },
+            h('h3', { id: 'lobby-soal-title', class: 'lobby__label lobby__label--start' }, 'Soal:'),
+            settingsBtn,
+            summaryRow,
+          ),
+          h('div', { class: 'lobby__start' }, startBtn),
         ),
-        h('div', { class: 'lobby__start' }, startBtn),
         h(
           'section',
           { class: 'lobby__students', 'aria-labelledby': 'lobby-students-title' },
