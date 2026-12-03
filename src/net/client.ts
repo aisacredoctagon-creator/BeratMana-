@@ -24,13 +24,13 @@ export function serverBase(): string {
   return (env || location.origin).replace(/\/+$/, '');
 }
 
-/** POST /api/rooms: membuat ruangan baru, mengembalikan kode + token guru. */
-export async function createRoom(settings: RoomSettings): Promise<Result<CreateRoomResponse>> {
+/** POST /api/rooms: membuat ruangan baru (tanpa pengaturan = soal belum diatur), mengembalikan kode + token guru. */
+export async function createRoom(settings?: RoomSettings): Promise<Result<CreateRoomResponse>> {
   try {
     const res = await fetch(`${serverBase()}/api/rooms`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ settings }),
+      body: JSON.stringify(settings ? { settings } : {}),
     });
     const body = (await res.json().catch(() => ({}))) as Partial<CreateRoomResponse> & { message?: string };
     if (res.ok && body.code && body.hostToken) return { ok: true, data: { code: body.code, hostToken: body.hostToken } };

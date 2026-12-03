@@ -226,7 +226,7 @@ class Bot {
     this.lastState = st;
     this.status = st.status;
     this.score = st.stats.score;
-    if (st.status !== 'playing') {
+    if (st.status !== 'playing' || !st.settings) {
       this.stop();
       if (st.status === 'ended') this.ended = true;
       if (st.status === 'lobby') {

@@ -1,5 +1,6 @@
 /**
- * Alur guru: beranda → pengaturan → (POST /api/rooms) → lobi → bermain → hasil → Main Lagi / Tutup.
+ * Alur guru: beranda → "Buat Ruangan" (POST /api/rooms tanpa pengaturan) → lobi (soal diatur lewat pop-up Atur Permainan,
+ * 'host:settings') → bermain → hasil → Main Lagi (pengaturan tetap) / Tutup.
  * Token guru disimpan (localStorage) sehingga refresh / tab tertutup bisa kembali ke ruangan yang sama
  * (host:restore, pola Pacuan-Kuda). Semua keadaan ruangan datang dari server ('host:state').
  */
@@ -10,12 +11,11 @@ import type { HostSession } from '../net/session-store';
 import { loadSettings, saveSettings } from '../services/storage';
 import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
-import type { HomeScreen, LiveScreen, LobbyScreen, ResultScreen, SetupScreen } from './screens/host-screens';
+import type { HomeScreen, LiveScreen, LobbyScreen, ResultScreen } from './screens/host-screens';
 import { currentScreen, showScreen } from './screens/router';
 
 export interface HostScreens {
   home: HomeScreen;
-  setup: SetupScreen;
   lobby: LobbyScreen;
   live: LiveScreen;
   result: ResultScreen;
@@ -39,17 +39,17 @@ export class HostController {
   /** Sinkron jam: sisa waktu dari server + kapan diterima (jam lokal monotonic). */
   private remaining = { ms: 0, at: 0 };
   private wasDisconnected = false;
+  private creating = false;
 
   constructor(private readonly s: HostScreens) {
-    s.home.createBtn.addEventListener('click', () => {
-      s.setup.set(loadSettings());
-      showScreen('setup');
-      s.setup.openBtn.focus({ preventScroll: true });
-    });
+    s.home.createBtn.addEventListener('click', () => void this.open());
     // "Ikut Ruangan": alur gabung siswa yang sudah ada (?join = form kode + nama kosong)
     s.home.joinBtn.addEventListener('click', () => location.assign(`${import.meta.env.BASE_URL}?join`));
-    s.setup.backBtn.addEventListener('click', () => this.toHome());
-    s.setup.openBtn.addEventListener('click', () => void this.open());
+    // Atur / pensil: pop-up berisi pengaturan ruangan, atau pengaturan terakhir guru bila belum diatur
+    const openSettings = (): void => s.lobby.openSettings(this.state?.settings ?? loadSettings());
+    s.lobby.settingsBtn.addEventListener('click', openSettings);
+    s.lobby.editSettingsBtn.addEventListener('click', openSettings);
+    s.lobby.saveSettingsBtn.addEventListener('click', () => void this.saveSettings());
     s.lobby.startBtn.addEventListener('click', () => void this.command('host:start'));
     s.lobby.closeBtn.addEventListener('click', () => void this.closeRoom());
     s.live.endBtn.addEventListener('click', () => void this.command('host:end'));
@@ -71,15 +71,17 @@ export class HostController {
     this.s.home.createBtn.focus({ preventScroll: true });
   }
 
+  /** "Buat Ruangan": ruangan dibuat tanpa pengaturan; tombol nonaktif + memuat selama proses (tidak ada ruangan ganda). */
   private async open(): Promise<void> {
-    const settings = this.s.setup.value();
-    saveSettings(settings);
-    const btn = this.s.setup.openBtn;
-    btn.disabled = true;
-    const res = await createRoom(settings);
-    btn.disabled = false;
+    if (this.creating) return;
+    this.creating = true;
+    this.s.home.setCreating(true);
+    const res = await createRoom();
+    this.creating = false;
+    this.s.home.setCreating(false);
     if (!res.ok) {
       toast(res.message, 4000);
+      this.s.home.createBtn.focus({ preventScroll: true });
       return;
     }
     const session = { code: res.data.code, hostToken: res.data.hostToken };
@@ -143,6 +145,22 @@ export class HostController {
     if (res && !res.ok) toast(res.message, 3500);
   }
 
+  /** Simpan di pop-up Atur Permainan: kirim ke server (acuan), lalu ingat sebagai pengaturan terakhir guru. */
+  private async saveSettings(): Promise<void> {
+    const btn = this.s.lobby.saveSettingsBtn;
+    if (!this.socket || btn.disabled) return;
+    const settings = this.s.lobby.settingsValue();
+    btn.disabled = true;
+    const res = await this.socket.request('host:settings', settings);
+    btn.disabled = false;
+    if (!res.ok) {
+      toast(res.message, 3500);
+      return;
+    }
+    saveSettings(res.data);
+    this.s.lobby.closeSettings();
+  }
+
   private async closeRoom(): Promise<void> {
     await this.socket?.request('host:close', {});
     this.forget();
@@ -175,7 +193,9 @@ export class HostController {
   private go(id: 'lobby' | 'live' | 'result'): void {
     if (currentScreen() === id) return;
     showScreen(id);
-    const focus = { lobby: this.s.lobby.startBtn, live: this.s.live.endBtn, result: this.s.result.againBtn }[id];
+    // lobi: Mulai bila soal sudah diatur, selain itu tombol Atur (Mulai masih nonaktif)
+    const lobbyFocus = this.state?.settings ? this.s.lobby.startBtn : this.s.lobby.settingsBtn;
+    const focus = { lobby: lobbyFocus, live: this.s.live.endBtn, result: this.s.result.againBtn }[id];
     focus.focus({ preventScroll: true });
   }
 

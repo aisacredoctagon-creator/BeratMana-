@@ -514,7 +514,6 @@
   --pop-y: var(--gutter);
   --pop-gap: var(--space-8);
   --pop-max-w: calc(420 * var(--u));
-  --setup-max-w: calc(640 * var(--u));
 
   /* panggung gelap: papan skor guru + layar hasil/podium (turunan; DESIGN.md §4.22–4.23). Palet indigo/ungu yang sudah ada, bukan warna baru */
   --stage-bg: linear-gradient(180deg, var(--color-indigo-900) 0%, var(--color-purple-950) 100%);

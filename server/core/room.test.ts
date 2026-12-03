@@ -44,10 +44,10 @@ class FakeConn implements Conn {
   }
 }
 
-function setup(settings: RoomSettings = SETTINGS) {
+function setup(settings: RoomSettings | null = SETTINGS) {
   let now = 1_000_000;
   const clock = { advance: (ms: number) => (now += ms), get: () => now };
-  const room = new Room('ABC234', { ...settings }, { now: () => now, countdownMs: 3000, lobbyDropMs: 30_000, offlineEndMs: 60_000 });
+  const room = new Room('ABC234', settings && { ...settings }, { now: () => now, countdownMs: 3000, lobbyDropMs: 30_000, offlineEndMs: 60_000 });
   const host = new FakeConn(room);
   expect(host.req('host:restore', { code: 'ABC234', hostToken: room.hostToken }).ok).toBe(true);
   return { room, host, clock };
@@ -119,6 +119,52 @@ describe('Room: masuk ruangan', () => {
     expect(tab2.req('host:restore', { code: 'ABC234', hostToken: room.hostToken }).ok).toBe(true);
     expect(host.events('host:replaced')).toHaveLength(1);
     expect(host.req('host:start').error).toBe('not-host');
+  });
+});
+
+describe('Room: pengaturan soal diatur di lobi', () => {
+  it('ruangan baru tanpa pengaturan: guru melihat null, Mulai ditolak sampai diatur', () => {
+    const { room, host } = setup(null);
+    join(room, 'Ani');
+    expect(room.hostState().settings).toBeNull();
+    expect(host.req('host:start').error).toBe('no-settings');
+    expect(room.status).toBe('lobby');
+    const res = host.req('host:settings', { difficulty: 'hard', types: ['mul', 'add'], duration: 180 });
+    expect(res.ok).toBe(true);
+    expect(res.data).toEqual({ difficulty: 'hard', types: ['add', 'mul'], duration: 180 });
+    expect(host.last<HostState>('host:state').settings).toEqual({ difficulty: 'hard', types: ['add', 'mul'], duration: 180 });
+    expect(host.req('host:start').ok).toBe(true);
+  });
+
+  it('pengaturan tidak sah ditolak, hanya guru yang boleh mengatur', () => {
+    const { room, host } = setup(null);
+    expect(host.req('host:settings', { difficulty: 'super', types: ['add'], duration: 60 }).error).toBe('bad-request');
+    expect(host.req('host:settings', { difficulty: 'easy', types: [], duration: 60 }).error).toBe('bad-request');
+    expect(host.req('host:settings', { difficulty: 'easy', types: ['add'], duration: 61 }).error).toBe('bad-request');
+    expect(join(room, 'Ani').c.req('host:settings', SETTINGS).error).toBe('not-host');
+    expect(room.settings).toBeNull();
+  });
+
+  it('pengaturan terkunci setelah Mulai dan tetap berlaku saat Main Lagi', () => {
+    const { room, host, clock } = setup(null);
+    join(room, 'Ani');
+    host.req('host:settings', SETTINGS);
+    host.req('host:start');
+    expect(host.req('host:settings', { ...SETTINGS, duration: 300 }).error).toBe('settings-locked');
+    clock.advance(3000);
+    room.tick();
+    clock.advance(60_000);
+    room.tick();
+    expect(room.status).toBe('ended');
+    expect(host.req('host:again').ok).toBe(true);
+    expect(room.hostState().settings).toEqual(SETTINGS);
+  });
+
+  it('siswa di lobi tetap bisa masuk walau soal belum diatur', () => {
+    const { room } = setup(null);
+    const a = join(room, 'Ani');
+    expect(a.r.ok).toBe(true);
+    expect(a.state.settings).toBeNull();
   });
 });
 

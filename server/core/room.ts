@@ -9,6 +9,7 @@
 import { ROOM } from '../../src/config/difficulty';
 import { EMPTY_STATS, applyAnswer } from '../../src/game/engine';
 import type { EndReason, PlayerStats } from '../../src/game/engine';
+import { canonicalSettings, isValidSettings } from '../../src/game/settings';
 import type { RoomSettings } from '../../src/game/settings';
 import { QuestionSequence } from '../../src/generator/sequence';
 import { cleanName, isRudeName } from '../../src/net/name-filter';
@@ -117,7 +118,8 @@ export class Room {
 
   constructor(
     readonly code: string,
-    public settings: RoomSettings,
+    /** null = belum diatur guru; diisi lewat 'host:settings' saat lobi. */
+    public settings: RoomSettings | null,
     opts: RoomOptions = {},
   ) {
     this.now = opts.now ?? Date.now;
@@ -199,6 +201,9 @@ export class Room {
     switch (op) {
       case 'host:restore':
         return this.hostRestore(conn, data);
+      case 'host:settings':
+        this.requireHost(conn);
+        return this.setSettings(data);
       case 'host:start':
         this.requireHost(conn);
         this.start();
@@ -245,19 +250,30 @@ export class Room {
     return this.hostState();
   }
 
+  /** Guru mengatur soal di lobi (validasi ketat, sama dengan pembuatan ruangan). Tetap berlaku saat Main Lagi. */
+  private setSettings(data: Record<string, unknown>): RoomSettings {
+    if (this.status !== 'lobby') throw new RoomError('settings-locked');
+    if (!isValidSettings(data)) throw new RoomError('bad-request');
+    this.settings = canonicalSettings(data);
+    this.broadcastState();
+    return this.settings;
+  }
+
   private start(): void {
     if (this.status !== 'lobby') throw new RoomError('not-playing');
+    const settings = this.settings;
+    if (!settings) throw new RoomError('no-settings');
     const active = [...this.players.values()].filter((p) => !p.left);
     if (active.length === 0) throw new RoomError('no-players');
     this.seed = newSeed();
-    this.sequence = new QuestionSequence({ seed: this.seed, difficulty: this.settings.difficulty, types: this.settings.types });
+    this.sequence = new QuestionSequence({ seed: this.seed, difficulty: settings.difficulty, types: settings.types });
     for (const p of this.players.values()) {
       p.stats = { ...EMPTY_STATS };
       p.lastAnswerAt = 0;
     }
     this.status = 'countdown';
     this.startAt = this.now() + this.countdownMs;
-    this.endsAt = this.startAt + this.settings.duration * 1000;
+    this.endsAt = this.startAt + settings.duration * 1000;
     this.endReason = null;
     this.broadcastState();
   }
@@ -391,7 +407,7 @@ export class Room {
     const p = this.playerOf(conn);
     if (!p) throw new RoomError('not-found');
     const now = this.now();
-    if (this.status !== 'playing' || now >= this.endsAt || !this.sequence) throw new RoomError('not-playing');
+    if (this.status !== 'playing' || now >= this.endsAt || !this.sequence || !this.settings) throw new RoomError('not-playing');
     const no = data.no;
     const side = data.side;
     if (!Number.isInteger(no) || (side !== 'left' && side !== 'right')) throw new RoomError('bad-request');
@@ -471,7 +487,7 @@ export class Room {
   remainingMs(now = this.now()): number {
     switch (this.status) {
       case 'lobby':
-        return this.settings.duration * 1000;
+        return (this.settings?.duration ?? 0) * 1000;
       case 'countdown':
         return Math.max(0, this.startAt - now);
       case 'playing':

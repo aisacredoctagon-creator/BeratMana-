@@ -1,7 +1,7 @@
 // Menangkap screenshot piksel-akurat dari dev server memakai Chrome yang terpasang. Butuh `npm run dev:all`.
 // Hasil ke .shots/ (diabaikan git). CHROME_PATH=... untuk Chrome/Edge di lokasi lain; REDUCED=1 untuk reduced-motion.
 // Pemakaian: node shot.mjs <nama> <lebar> <tinggi> [skenario]
-//   guru : home | setup | lobby | live | result
+//   guru : home | setup (pop-up Atur Permainan di lobi) | lobby | live | result
 //   siswa: join | wait | game | game-correct | game-wrong | menu | howto | over
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -70,11 +70,13 @@ if (HOST.includes(scenario)) {
   await page.waitForSelector('#screen-home:not([hidden])');
   if (scenario !== 'home') {
     await page.click('#btn-create');
-    await page.waitForSelector('#screen-setup:not([hidden])');
+    await page.waitForSelector('#screen-lobby:not([hidden])');
+    await page.click('#btn-lobby-settings');
+    await page.waitForSelector('#overlay-settings:not([hidden])');
   }
   if (scenario !== 'home' && scenario !== 'setup') {
-    await page.click('#btn-open-room');
-    await page.waitForSelector('#screen-lobby:not([hidden])');
+    await page.click('#btn-settings-save');
+    await page.waitForSelector('#overlay-settings', { state: 'hidden' });
     await page.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobby-code').textContent.trim()));
     const code = (await page.textContent('#lobby-code')).trim();
     const kids = await fakeStudents(code, ['Ani', 'Budi', 'Citra', 'Dewi', 'Eko']);

@@ -1,5 +1,4 @@
 import type { EndReason, RunSummary } from '../../game/engine';
-import type { RoomSettings } from '../../game/settings';
 import type { BoardRow } from '../../net/protocol';
 import { createButton } from '../components/button';
 import { createResultBoard } from '../components/podium';
@@ -7,7 +6,6 @@ import { h, setText } from '../dom';
 
 export interface OverData {
   summary: RunSummary;
-  settings: RoomSettings;
   reason: EndReason;
   rank: number;
   count: number;

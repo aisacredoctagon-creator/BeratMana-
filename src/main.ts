@@ -28,7 +28,7 @@ import { installFocusModality } from './ui/focus-modality';
 import { GameView } from './ui/game-view';
 import { HostController } from './ui/host-controller';
 import { createGameScreen } from './ui/screens/game-screen';
-import { createHomeScreen, createLiveScreen, createLobbyScreen, createResultScreen, createSetupScreen } from './ui/screens/host-screens';
+import { createHomeScreen, createLiveScreen, createLobbyScreen, createResultScreen } from './ui/screens/host-screens';
 import { createHowtoModal, createMenuModal } from './ui/screens/overlays';
 import { createOverScreen } from './ui/screens/over-screen';
 import { currentScreen, setTitleImpact } from './ui/screens/router';
@@ -44,7 +44,6 @@ const audio = new AudioManager();
 audio.startMusic(); // baru benar-benar berbunyi setelah interaksi pertama (aturan autoplay)
 
 const home = createHomeScreen();
-const setup = createSetupScreen();
 const lobby = createLobbyScreen();
 const live = createLiveScreen();
 const result = createResultScreen();
@@ -58,7 +57,6 @@ const countdown = createCountdownOverlay(); // satu overlay hitung mundur untuk 
 
 $('app').append(
   home.el,
-  setup.el,
   lobby.el,
   live.el,
   result.el,
@@ -73,7 +71,7 @@ $('app').append(
   h('div', { id: 'sr-status', class: 'sr-only', role: 'status', 'aria-live': 'polite' }),
 );
 // semua layar mulai tersembunyi; controller memilih layar pertama
-for (const el of [home.el, setup.el, lobby.el, live.el, result.el, join.el, wait.el, gameScreen.el, over.el]) el.hidden = true;
+for (const el of [home.el, lobby.el, live.el, result.el, join.el, wait.el, gameScreen.el, over.el]) el.hidden = true;
 setTitleImpact(() => audio.play('thud')); // SFX "buk" saat judul jatuh (mengikuti toggle SFX)
 
 /* ================= audio ================= */
@@ -99,12 +97,12 @@ document.addEventListener('click', (e) => {
   if (['btn-pause', 'btn-resume', 'tgl-sfx-pause'].includes(btn.id)) return;
   audio.play('click');
 });
-setup.el.addEventListener('change', () => audio.play('click'));
+lobby.settingsEl.addEventListener('change', () => audio.play('click')); // pilihan di pop-up Atur Permainan
 
 /* ================= alur: guru atau siswa ================= */
 const game = new GameView(audio, gameScreen, menu);
 const student = new StudentController({ join, wait, over, howto, countdown }, game, audio);
-const host = new HostController({ home, setup, lobby, live, result, countdown });
+const host = new HostController({ home, lobby, live, result, countdown });
 
 menu.resumeBtn.addEventListener('click', () => game.closeMenu());
 menu.quitBtn.addEventListener('click', () => {

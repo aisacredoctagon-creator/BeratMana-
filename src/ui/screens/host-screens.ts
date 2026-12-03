@@ -1,5 +1,5 @@
 /**
- * Layar guru: beranda ("Buat Ruangan" + "Ikut Ruangan"), pengaturan, lobi (kode + QR + link + daftar siswa), bermain,
+ * Layar guru: beranda ("Buat Ruangan" + "Ikut Ruangan"), lobi (kode + QR + daftar siswa + pop-up Atur Permainan), bermain,
  * dan hasil. Layar bermain guru = papan skor live semua siswa (di-scroll); layar hasil = podium (dipakai juga siswa).
  * Hanya pabrik DOM: alur dan jaringan ada di host-controller.ts.
  */
@@ -34,6 +34,8 @@ const findItem = (id: string): Item => ITEMS.find((i) => i.id === id) ?? (ITEMS[
 export interface HomeScreen {
   el: HTMLElement;
   createBtn: HTMLButtonElement;
+  /** Selama ruangan dibuat: tombol nonaktif + label "Membuat ruangan…" (cegah tap ganda). */
+  setCreating(busy: boolean): void;
   /** Ke alur gabung siswa (layar kode + nama). */
   joinBtn: HTMLButtonElement;
 }
@@ -53,18 +55,20 @@ export function createHomeScreen(): HomeScreen {
       h('section', { class: 'title__hero' }, createTitle('game-title', 'menu'), deco.el, h('div', { class: 'play-block play-block--pair' }, createBtn, joinBtn)),
     ),
   );
-  return { el, createBtn, joinBtn };
+  const createLabel = createBtn.querySelector('span') as HTMLElement;
+  return {
+    el,
+    createBtn,
+    joinBtn,
+    setCreating(busy) {
+      createBtn.disabled = busy;
+      createBtn.setAttribute('aria-busy', String(busy));
+      setText(createLabel, busy ? 'Membuat ruangan…' : 'Buat Ruangan');
+    },
+  };
 }
 
-/* ================= pengaturan ================= */
-export interface SetupScreen {
-  el: HTMLElement;
-  openBtn: HTMLButtonElement;
-  backBtn: HTMLButtonElement;
-  value(): RoomSettings;
-  set(s: RoomSettings): void;
-}
-
+/* ================= form pengaturan soal (pop-up "Atur Permainan" di lobi) ================= */
 const QTYPE_ICON: Record<QType, IconName> = {
   add: 'plus',
   sub: 'minus',
@@ -74,8 +78,15 @@ const QTYPE_ICON: Record<QType, IconName> = {
   decimal: 'decimal',
 };
 
-/** Guru memilih Tingkat kesulitan, Jenis soal (satu atau lebih; banyak jenis = soal diacak), dan Durasi. */
-export function createSetupScreen(): SetupScreen {
+interface SettingsForm {
+  /** Isi form (tiga kelompok pilihan) untuk dimasukkan ke pop-up. */
+  fields: HTMLElement[];
+  value(): RoomSettings;
+  set(s: RoomSettings): void;
+}
+
+/** Tingkat kesulitan, Jenis soal (satu atau lebih; banyak jenis = soal diacak), dan Durasi. */
+function createSettingsForm(): SettingsForm {
   const diff = createSegmented({
     name: 'difficulty',
     legend: 'Tingkat kesulitan',
@@ -101,35 +112,18 @@ export function createSetupScreen(): SetupScreen {
     legend: 'Durasi',
     options: ROOM.durations.map((d) => ({ value: String(d), label: durationLabel(d) })),
   });
-  const openBtn = createButton({ id: 'btn-open-room', label: 'Buka Ruangan', variant: 'primary', block: true });
-  const backBtn = createButton({ id: 'btn-setup-back', label: 'Kembali', block: true });
-  const el = h(
-    'section',
-    { id: 'screen-setup', class: 'screen screen--scroll', hidden: true, 'aria-labelledby': 'setup-title' },
-    h(
-      'div',
-      { class: 'panel setup' },
-      h('h2', { id: 'setup-title', class: 'h2' }, 'Atur Permainan'),
-      diff.el,
-      types,
-      duration.el,
-      h('div', { class: 'setup__actions' }, openBtn, backBtn),
-    ),
-  );
   const checked = (inputs: HTMLInputElement[]): string => inputs.find((i) => i.checked)?.value ?? '';
   return {
-    el,
-    openBtn,
-    backBtn,
+    fields: [diff.el, types, duration.el],
     value: () => ({
       difficulty: checked(diff.inputs) as Difficulty,
       types: QTYPES.filter((t) => chipInputs.get(t)?.checked),
       duration: Number(checked(duration.inputs)),
     }),
-    set(s) {
-      for (const i of diff.inputs) i.checked = i.value === s.difficulty;
-      for (const [t, i] of chipInputs) i.checked = s.types.includes(t);
-      for (const i of duration.inputs) i.checked = i.value === String(s.duration);
+    set(st) {
+      for (const i of diff.inputs) i.checked = i.value === st.difficulty;
+      for (const [t, i] of chipInputs) i.checked = st.types.includes(t);
+      for (const i of duration.inputs) i.checked = i.value === String(st.duration);
     },
   };
 }
@@ -141,9 +135,16 @@ export interface LobbyScreen {
   /** Tombol "Tutup Ruangan" di dialog konfirmasi (dialog dibuka tombol Keluar di header). */
   closeBtn: HTMLButtonElement;
   copyBtn: HTMLButtonElement;
-  /** Bagian "Soal:" — tombol Atur (belum diatur) dan tombol pensil (ubah). Perilakunya dipasang controller. */
+  /** Bagian "Soal:" — tombol Atur (belum diatur) dan tombol pensil (ubah); keduanya membuka pop-up Atur Permainan. */
   settingsBtn: HTMLButtonElement;
   editSettingsBtn: HTMLButtonElement;
+  /** Pop-up "Atur Permainan": Simpan (dipasang controller), isi form, dan elemen form (bunyi klik). */
+  saveSettingsBtn: HTMLButtonElement;
+  settingsEl: HTMLElement;
+  /** Membuka pop-up dengan pilihan awal `initial` (pengaturan ruangan, atau pengaturan terakhir guru). */
+  openSettings(initial: RoomSettings): void;
+  closeSettings(): void;
+  settingsValue(): RoomSettings;
   /** Kode, link, dan QR ruangan (sekali per ruangan). */
   setRoom(code: string, link: string, hint: string | null): void;
   render(state: HostState): void;
@@ -279,6 +280,18 @@ export function createLobbyScreen(): LobbyScreen {
   const summary = h('p', { id: 'lobby-summary', class: 'lobby__summary' });
   const editSettingsBtn = createSymbolButton({ id: 'btn-lobby-settings-edit', label: 'Ubah pengaturan soal', icon: 'pencil' });
   const summaryRow = h('div', { class: 'lobby__summary-row', hidden: true }, summary, editSettingsBtn);
+  const form = createSettingsForm();
+  const saveSettingsBtn = createButton({ id: 'btn-settings-save', label: 'Simpan', variant: 'primary', block: true });
+  const cancelSettingsBtn = createButton({ id: 'btn-settings-cancel', label: 'Batal', block: true });
+  const settingsModal = createModal({
+    id: 'overlay-settings',
+    title: 'Atur Permainan',
+    wide: true,
+    body: form.fields,
+    actions: [h('div', { class: 'sheet__actions' }, saveSettingsBtn, cancelSettingsBtn)],
+  });
+  wireDismiss(settingsModal);
+  cancelSettingsBtn.addEventListener('click', () => settingsModal.close());
 
   /* ---- kanan: siswa ---- */
   const count = h('span', { id: 'lobby-count' }, '0');
@@ -338,6 +351,7 @@ export function createLobbyScreen(): LobbyScreen {
     ),
     info.el,
     confirm.el,
+    settingsModal.el,
   );
 
   return {
@@ -347,6 +361,14 @@ export function createLobbyScreen(): LobbyScreen {
     copyBtn,
     settingsBtn,
     editSettingsBtn,
+    saveSettingsBtn,
+    settingsEl: settingsModal.el,
+    openSettings(initial) {
+      form.set(initial);
+      settingsModal.open(saveSettingsBtn);
+    },
+    closeSettings: () => settingsModal.close(),
+    settingsValue: () => form.value(),
     setRoom(c, url, lanHint) {
       roomCode = c;
       roomLink = url;
@@ -361,9 +383,10 @@ export function createLobbyScreen(): LobbyScreen {
     render(state) {
       const active = state.players.filter((p) => !p.left);
       setText(count, String(active.length));
-      startBtn.disabled = active.length === 0;
-      // ruangan selalu punya pengaturan (dipilih sebelum ruangan dibuka): tampil ringkasan + pensil; "Atur" = belum diatur
-      const text = settingsSummary(state.settings);
+      // Mulai pudar sampai ada siswa DAN soal sudah diatur (server juga menolak Mulai tanpa pengaturan)
+      startBtn.disabled = active.length === 0 || !state.settings;
+      // belum diatur = tombol "Atur"; sudah diatur = ringkasan + pensil
+      const text = state.settings ? settingsSummary(state.settings) : '';
       setText(summary, text);
       summaryRow.hidden = !text;
       settingsBtn.hidden = !!text;

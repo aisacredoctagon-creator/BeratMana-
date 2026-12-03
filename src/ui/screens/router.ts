@@ -2,14 +2,13 @@ import { playTitleTilt } from '../components/title';
 import { $ } from '../dom';
 
 /**
- * Layar aplikasi. Guru: home → setup → lobby → live → result. Siswa: join → wait → game → over.
+ * Layar aplikasi. Guru: home → lobby → live → result. Siswa: join → wait → game → over.
  * Hanya satu layar tampil; elemen layar dibuat sekali oleh main.ts.
  */
-export type ScreenId = 'home' | 'setup' | 'lobby' | 'live' | 'result' | 'join' | 'wait' | 'game' | 'over';
+export type ScreenId = 'home' | 'lobby' | 'live' | 'result' | 'join' | 'wait' | 'game' | 'over';
 
 const IDS: Record<ScreenId, string> = {
   home: 'screen-home',
-  setup: 'screen-setup',
   lobby: 'screen-lobby',
   live: 'screen-live',
   result: 'screen-result',

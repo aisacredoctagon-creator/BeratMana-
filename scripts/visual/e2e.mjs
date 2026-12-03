@@ -73,26 +73,30 @@ await host.goto(APP_URL);
 await host.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
 await host.reload();
 await onScreen(host, 'screen-home');
-check('beranda hanya berisi judul + satu tombol "Buat Ruangan"', await host.evaluate(() => { const s = document.querySelector('#screen-home'); const btns = [...s.querySelectorAll('button, a, input, select')].filter((b) => b.getBoundingClientRect().width > 0); return btns.length === 1 && btns[0].id === 'btn-create' && btns[0].textContent.trim() === 'Buat Ruangan' && !!s.querySelector('#game-title'); }));
+check('beranda: judul + "Buat Ruangan" + "Ikut Ruangan"', await host.evaluate(() => { const s = document.querySelector('#screen-home'); const btns = [...s.querySelectorAll('button, a, input, select')].filter((b) => b.getBoundingClientRect().width > 0); return btns.map((b) => b.id).join() === 'btn-create,btn-join-room' && btns[0].textContent.trim() === 'Buat Ruangan' && !!s.querySelector('#game-title'); }));
 check('judul beranda: "BERAT" tekanan (Black, kapital, merah), "Mana?" normal (Poppins 600, slate, ≈50%)', await host.evaluate(() => { const t = document.querySelector('#game-title'); const [em, pl] = t.children; const cs = getComputedStyle; const fs = (e) => parseFloat(cs(e).fontSize); return t.tagName === 'H1' && t.textContent === 'Berat Mana?' && cs(em).fontWeight === '900' && cs(em).textTransform === 'uppercase' && cs(em).color === 'rgb(244, 63, 94)' && cs(pl).fontWeight === '600' && /Poppins/.test(cs(pl).fontFamily) && Math.abs(fs(pl) / fs(em) - 0.5) < 0.01; }));
 check('tidak ada sisa nyawa / pilihan mode / rekor di halaman', await host.evaluate(() => !/nyawa|time attack|mode normal|rekor/i.test(document.body.textContent) && !document.querySelector('.hearts, .heart, input[name="mode"], #title-best')));
 
 await host.click('#btn-create');
-await onScreen(host, 'screen-setup');
-check('pengaturan: Kesulitan 3, Jenis soal 6 (kotak centang, tanpa "Campuran"), Durasi 4 pilihan', await host.evaluate(() => document.querySelectorAll('#screen-setup input[name="difficulty"]').length === 3 && document.querySelectorAll('#screen-setup .chips input[type="checkbox"]').length === 6 && document.querySelectorAll('#screen-setup input[name="duration"]').length === 4 && !/campuran/i.test(document.querySelector('#screen-setup').textContent)));
-check('pengaturan bawaan: Medium, Penjumlahan + Perkalian, 2 menit', await host.evaluate(() => ['difficulty', 'duration'].map((n) => document.querySelector(`#screen-setup input[name="${n}"]:checked`)?.value).join() === 'medium,120' && [...document.querySelectorAll('#screen-setup .chips input:checked')].map((i) => i.value).join() === 'add,mul'));
-check('label durasi 1/2/3/5 menit', /1 menit.*2 menit.*3 menit.*5 menit/s.test(await text(host, '#screen-setup')));
-await host.click('#screen-setup label:has(input[name="difficulty"][value="easy"])');
-// jenis soal: pilih beberapa; jenis terakhir tidak bisa dimatikan
-await host.click('#screen-setup .chip:has(input[value="mul"])');
-await host.click('#screen-setup .chip:has(input[value="add"])');
-check('jenis soal terakhir tidak bisa dimatikan + toast pesan', (await host.$$eval('#screen-setup .chips input:checked', (e) => e.length)) === 1 && (await text(host, '.toast')) === 'Pilih minimal 1 jenis soal');
-await host.click('#screen-setup .chip:has(input[value="sub"])');
-check('jenis soal bisa lebih dari satu (Penjumlahan + Pengurangan)', (await host.$$eval('#screen-setup .chips input:checked', (e) => e.map((i) => i.value).join())) === 'add,sub');
-await host.click('#screen-setup label:has(input[name="duration"][value="180"])');
-await host.click('#btn-open-room');
 await onScreen(host, 'screen-lobby');
 await host.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobby-code').textContent.trim()), null, { timeout: 5000 });
+check('lobi baru: soal belum diatur (tombol Atur), Mulai nonaktif', (await host.isVisible('#btn-lobby-settings')) && !(await host.isVisible('#lobby-summary')) && (await host.isDisabled('#btn-start')));
+await host.click('#btn-lobby-settings');
+await host.waitForSelector('#overlay-settings:not([hidden])');
+check('pengaturan: Kesulitan 3, Jenis soal 6 (kotak centang, tanpa "Campuran"), Durasi 4 pilihan', await host.evaluate(() => document.querySelectorAll('#overlay-settings input[name="difficulty"]').length === 3 && document.querySelectorAll('#overlay-settings .chips input[type="checkbox"]').length === 6 && document.querySelectorAll('#overlay-settings input[name="duration"]').length === 4 && !/campuran/i.test(document.querySelector('#overlay-settings').textContent)));
+check('pengaturan bawaan: Medium, Penjumlahan + Perkalian, 2 menit', await host.evaluate(() => ['difficulty', 'duration'].map((n) => document.querySelector(`#overlay-settings input[name="${n}"]:checked`)?.value).join() === 'medium,120' && [...document.querySelectorAll('#overlay-settings .chips input:checked')].map((i) => i.value).join() === 'add,mul'));
+check('label durasi 1/2/3/5 menit', /1 menit.*2 menit.*3 menit.*5 menit/s.test(await text(host, '#overlay-settings')));
+await host.click('#overlay-settings label:has(input[name="difficulty"][value="easy"])');
+// jenis soal: pilih beberapa; jenis terakhir tidak bisa dimatikan
+await host.click('#overlay-settings .chip:has(input[value="mul"])');
+await host.click('#overlay-settings .chip:has(input[value="add"])');
+check('jenis soal terakhir tidak bisa dimatikan + toast pesan', (await host.$$eval('#overlay-settings .chips input:checked', (e) => e.length)) === 1 && (await text(host, '.toast')) === 'Pilih minimal 1 jenis soal');
+await host.click('#overlay-settings .chip:has(input[value="sub"])');
+check('jenis soal bisa lebih dari satu (Penjumlahan + Pengurangan)', (await host.$$eval('#overlay-settings .chips input:checked', (e) => e.map((i) => i.value).join())) === 'add,sub');
+await host.click('#overlay-settings label:has(input[name="duration"][value="180"])');
+check('pop-up Atur Permainan: tombol utama "Simpan"', (await text(host, '#btn-settings-save')) === 'Simpan');
+await host.click('#btn-settings-save');
+await host.waitForSelector('#overlay-settings', { state: 'hidden' });
 const code = await text(host, '#lobby-code');
 check('lobi: kode 6 karakter tampil besar', /^[A-Z2-9]{6}$/.test(code) && parseFloat(await host.$eval('#lobby-code', (e) => getComputedStyle(e).fontSize)) >= 40, code);
 check('lobi: QR, link ?room=KODE, tombol Salin', (await host.$('#screen-lobby .qr svg, #screen-lobby .qr img, #screen-lobby .qr canvas')) !== null && (await host.getAttribute('#btn-copy-link', 'data-link')).includes(`?room=${code}`) && (await host.isVisible('#btn-copy-link')));
@@ -336,14 +340,19 @@ check('Tutup Ruangan → guru kembali ke beranda', (await visibleScreen(host)) =
 
 /* ================= area sentuh & radius ================= */
 section('area sentuh');
-const smallOf = (p) => p.evaluate(() => [...document.querySelectorAll('button, .seg__opt, input.tfield__input, .tfield input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 47.5; }).map((el) => `${el.id || el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`));
+const smallOf = (p, scope = 'body') => p.evaluate((sc) => [...document.querySelector(sc).querySelectorAll('button, .seg__opt, input.tfield__input, .tfield input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 47.5; }).map((el) => `${el.id || el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`), scope);
 await host.click('#btn-create');
-await onScreen(host, 'screen-setup');
-check('pengaturan: semua kontrol ≥ 48px', (await smallOf(host)).length === 0, (await smallOf(host)).join(', '));
+await onScreen(host, 'screen-lobby');
+await host.click('#btn-lobby-settings');
+await host.waitForSelector('#overlay-settings:not([hidden])');
+await host.waitForTimeout(400); // animasi masuk pop-up selesai
+check('pengaturan: semua kontrol ≥ 48px', (await smallOf(host, '#overlay-settings')).length === 0, (await smallOf(host, '#overlay-settings')).join(', '));
 check('join: kolom dan tombol ≥ 48px', (await smallOf(s1)).length === 0, (await smallOf(s1)).join(', '));
 const radii = await host.evaluate(() => [...new Set([...document.querySelectorAll('.btn, .icon-btn, .answer, .seg__face')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => getComputedStyle(e).borderTopLeftRadius))]);
 check('semua tombol memakai satu radius', radii.length === 1, radii.join(', '));
-await host.click('#btn-setup-back');
+await host.click('#btn-settings-cancel');
+await host.click('#btn-lobby-exit');
+await host.click('#btn-close-room');
 await onScreen(host, 'screen-home');
 for (const p of [host, s1, s2, s3]) await p.context().close();
 

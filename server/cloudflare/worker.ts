@@ -46,11 +46,12 @@ export default {
         return json(400, { message: ERROR_TEXT['bad-request'] });
       }
       const settings = typeof body === 'object' && body !== null ? (body as { settings?: unknown }).settings : null;
-      if (!isValidSettings(settings)) return json(400, { message: 'Pengaturan tidak sah.' });
+      // tanpa pengaturan = soal belum diatur (guru mengatur di lobi); bila dikirim harus sah
+      if (settings !== undefined && settings !== null && !isValidSettings(settings)) return json(400, { message: 'Pengaturan tidak sah.' });
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = roomCode();
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const res = await stub.fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, settings }) });
+        const res = await stub.fetch('https://room/init', { method: 'POST', body: JSON.stringify({ code, settings: settings ?? null }) });
         if (res.status === 200) return json(200, (await res.json()) as CreateRoomResponse);
         if (res.status !== 409) return json(500, { message: ERROR_TEXT.server });
       }
@@ -80,8 +81,8 @@ export class RoomObject {
     if (url.pathname === '/init' && request.method === 'POST') {
       if (this.room && !this.room.closed) return new Response('dipakai', { status: 409 });
       const { code, settings } = (await request.json()) as { code: string; settings: unknown };
-      if (!isValidSettings(settings)) return new Response('pengaturan', { status: 400 });
-      this.room = new Room(code, canonicalSettings(settings));
+      if (settings !== null && !isValidSettings(settings)) return new Response('pengaturan', { status: 400 });
+      this.room = new Room(code, settings === null ? null : canonicalSettings(settings));
       this.startTimer();
       const out: CreateRoomResponse = { code, hostToken: this.room.hostToken };
       return Response.json(out);

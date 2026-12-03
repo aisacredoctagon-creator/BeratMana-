@@ -278,13 +278,15 @@ export class StudentController {
       return;
     }
 
-    if (st.status === 'playing') {
+    if (st.status === 'playing' && st.settings) {
+      // pengaturan selalu ada saat bermain (server menolak Mulai tanpa pengaturan)
+      const settings = st.settings;
       if (this.playingSeed !== st.seed || !this.game.isRunning) {
         this.playingSeed = st.seed;
         showScreen('game');
         this.game.start({
-          difficulty: st.settings.difficulty,
-          sequence: new QuestionSequence({ seed: st.seed, difficulty: st.settings.difficulty, types: st.settings.types }),
+          difficulty: settings.difficulty,
+          sequence: new QuestionSequence({ seed: st.seed, difficulty: settings.difficulty, types: settings.types }),
           seed: st.seed,
           stats: st.stats,
           remainingMs: this.remainingMs,
@@ -301,7 +303,6 @@ export class StudentController {
     this.s.countdown.hide();
     over.render({
       summary: summarize(st.stats),
-      settings: st.settings,
       reason: st.endReason ?? 'time',
       rank: st.rank,
       count: st.count,

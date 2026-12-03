@@ -4,7 +4,8 @@
  * skor dan waktu; klien hanya menampilkan.
  *
  * Alur koneksi:
- *  - Guru: POST /api/rooms {settings} → {code, hostToken}; lalu WS /ws?room=KODE dan kirim 'host:restore'.
+ *  - Guru: POST /api/rooms {settings?} → {code, hostToken}; lalu WS /ws?room=KODE dan kirim 'host:restore'.
+ *    Ruangan boleh dibuat tanpa pengaturan (null = belum diatur); guru mengaturnya di lobi lewat 'host:settings'.
  *  - Siswa: WS /ws?room=KODE lalu kirim 'student:join' {code, name, token?} (token = sambung ulang).
  */
 import type { EndReason, PlayerStats } from '../game/engine';
@@ -50,7 +51,8 @@ export interface PublicPlayer {
 export interface HostState {
   code: string;
   status: RoomStatus;
-  settings: RoomSettings;
+  /** null = soal belum diatur guru (Mulai ditolak sampai diatur). */
+  settings: RoomSettings | null;
   /** Hitung mundur: sisa hitung mundur. Bermain: sisa waktu permainan. Lainnya: durasi penuh / 0. */
   remainingMs: number;
   /** Semua siswa, urut peringkat (papan skor live guru bisa di-scroll sampai siswa terakhir). */
@@ -75,7 +77,8 @@ export interface StudentState {
   me: { id: number; name: string; avatar: AvatarSpec };
   /** Avatar teman di ruangan (selain aku), paling baru bergabung dulu, paling banyak FRIENDS_MAX. */
   friends: AvatarSpec[];
-  settings: RoomSettings;
+  /** null = soal belum diatur (hanya mungkin di lobi). */
+  settings: RoomSettings | null;
   /** Seed urutan soal ronde ini (0 di lobi). */
   seed: number;
   stats: PlayerStats;
@@ -101,6 +104,8 @@ export interface AnswerReply {
 /** Permintaan klien → server, dengan balasan. */
 export interface Requests {
   'host:restore': { req: { code: string; hostToken: string }; res: HostState };
+  /** Atur/ubah soal; hanya saat lobi. Balasan = pengaturan yang disimpan server. */
+  'host:settings': { req: RoomSettings; res: RoomSettings };
   'host:start': { req: Record<string, never>; res: Record<string, never> };
   'host:end': { req: Record<string, never>; res: Record<string, never> };
   'host:again': { req: Record<string, never>; res: Record<string, never> };
@@ -138,6 +143,8 @@ export type ErrorCode =
   | 'full'
   | 'not-host'
   | 'no-players'
+  | 'no-settings'
+  | 'settings-locked'
   | 'not-playing'
   | 'stale'
   | 'bad-request'
@@ -155,6 +162,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   full: 'Ruangan sudah penuh.',
   'not-host': 'Kamu bukan guru ruangan ini.',
   'no-players': 'Belum ada siswa. Tunggu minimal satu siswa.',
+  'no-settings': 'Atur soal dulu sebelum mulai.',
+  'settings-locked': 'Pengaturan soal hanya bisa diubah sebelum permainan dimulai.',
   'not-playing': 'Permainan tidak sedang berjalan.',
   stale: 'Soal sudah berganti.',
   'bad-request': 'Permintaan tidak sah.',

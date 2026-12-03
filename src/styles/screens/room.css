@@ -15,19 +15,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---------- pengaturan ---------- */
-.setup {
-  flex: none;
-  inline-size: min(100%, var(--setup-max-w));
-  margin: auto;
-}
-
-.setup__actions {
-  display: grid;
-  gap: var(--space-12);
-  inline-size: 100%;
-}
-
 /* ---------- lobi guru (G3a): kartu di tengah; header (logo + info | kode | Keluar), kiri = QR + Soal + Mulai,
    kanan = Siswa (N) dengan grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, satu scroll, Mulai menempel di bawah.
    Lihat DESIGN.md §4.26. ---------- */

@@ -147,4 +147,13 @@ describe('server Node: 1 guru + 3 siswa', () => {
     const bad = await fetch(`http://127.0.0.1:${srv.port}/api/rooms`, { method: 'POST', body: JSON.stringify({ settings: { difficulty: 'super' } }) });
     expect(bad.status).toBe(400);
   });
+
+  it('ruangan bisa dibuat tanpa pengaturan (soal diatur di lobi)', async () => {
+    srv = await startServer({ port: 0 });
+    const res = await fetch(`http://127.0.0.1:${srv.port}/api/rooms`, { method: 'POST', body: JSON.stringify({}) });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { code: string; hostToken: string };
+    expect(body.code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(body.hostToken.length).toBeGreaterThan(10);
+  });
 });

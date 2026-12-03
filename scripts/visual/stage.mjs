@@ -45,9 +45,11 @@ async function openRoom(host, duration = '60') {
   await host.reload();
   await onScreen(host, 'screen-home');
   await host.click('#btn-create');
-  await host.click(`#screen-setup label:has(input[name="duration"][value="${duration}"])`).catch(() => {});
-  await host.click('#btn-open-room');
   await onScreen(host, 'screen-lobby');
+  await host.click('#btn-lobby-settings');
+  await host.click(`#overlay-settings label:has(input[name="duration"][value="${duration}"])`).catch(() => {});
+  await host.click('#btn-settings-save');
+  await host.waitForSelector('#overlay-settings', { state: 'hidden' });
   await host.waitForFunction(() => /^[A-Z0-9]{6}$/.test(document.querySelector('#lobby-code')?.textContent ?? ''));
   return text(host, '#lobby-code');
 }

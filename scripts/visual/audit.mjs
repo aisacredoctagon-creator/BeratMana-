@@ -118,10 +118,12 @@ for (const w of widths) {
   await onScreen(host, 'screen-home');
   await audit(host, w, 'home', true);
   await host.click('#btn-create');
-  await onScreen(host, 'screen-setup');
-  await audit(host, w, 'setup', true);
-  await host.click('#btn-open-room');
   await onScreen(host, 'screen-lobby');
+  await host.click('#btn-lobby-settings');
+  await host.waitForSelector('#overlay-settings:not([hidden])');
+  await audit(host, w, 'setup', true);
+  await host.click('#btn-settings-save');
+  await host.waitForSelector('#overlay-settings', { state: 'hidden' });
   await host.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobby-code').textContent.trim()));
   const code = (await text(host, '#lobby-code')).trim();
   await audit(host, w, 'lobby-empty');

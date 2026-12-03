@@ -3,6 +3,7 @@
  * Durable Object tersendiri, jadi kelas ini tidak dipakai di sana.
  */
 import { canonicalSettings, isValidSettings } from '../../src/game/settings';
+import type { RoomSettings } from '../../src/game/settings';
 import { normalizeCode } from '../../src/net/protocol';
 import { roomCode } from './random';
 import { Room } from './room';
@@ -17,12 +18,13 @@ export class RoomManager {
 
   constructor(private readonly opts: RoomOptions & { idleMs?: number; maxRooms?: number } = {}) {}
 
-  /** Membuat ruangan baru. Mengembalikan null bila pengaturan tidak sah atau server penuh. */
-  create(settings: unknown): Room | null {
-    if (!isValidSettings(settings)) return null;
+  /** Membuat ruangan baru. Tanpa pengaturan (undefined/null) = soal belum diatur. Null bila pengaturan tidak sah atau server penuh. */
+  create(settings?: unknown): Room | null {
+    const unset = settings === undefined || settings === null;
+    if (!unset && !isValidSettings(settings)) return null;
     if (this.rooms.size >= (this.opts.maxRooms ?? MAX_ROOMS)) return null;
     const code = roomCode((c) => this.rooms.has(c));
-    const room = new Room(code, canonicalSettings(settings), this.opts);
+    const room = new Room(code, unset ? null : canonicalSettings(settings as RoomSettings), this.opts);
     this.rooms.set(code, room);
     return room;
   }
