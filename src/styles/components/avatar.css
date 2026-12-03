@@ -25,6 +25,15 @@
   overflow: visible;
 }
 
+/* penyesuaian hewan per aksesori (--avatar-fig-y dalam % kanvas, --avatar-fig-scale) diisi components/avatar.ts;
+   transform-box view-box = persen dari ukuran avatar, sama di semua ukuran */
+.avatar__fig {
+  transform-box: view-box;
+  transform-origin: center;
+  transform: translateY(var(--avatar-fig-y)) scale(var(--avatar-fig-scale));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
 .avatar--xs {
   --_size: var(--avatar-xs);
 }

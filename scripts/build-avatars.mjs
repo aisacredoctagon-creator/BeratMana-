@@ -49,13 +49,27 @@ export const ACCESSORIES = [
   ['flower', 'cherry-blossom', { ratio: 0.38, overlap: 0.4, offsetX: 0.26, rotate: 15, anchor: 1 }],
 ];
 
-/** Penyetelan khusus pasangan: `${hewan}/${aksesori}` → {dx, dy, scale, rotate} (dx/dy dalam × headWidth). */
+/**
+ * Offset aksesori per kombinasi hewan × aksesori (relatif terhadap hewan, BUKAN lingkaran):
+ * `${hewan}/${aksesori}` → {dx, dy, scale, rotate} (dx/dy dalam × headWidth). Kosong = tata letak otomatis.
+ */
 export const OVERRIDES = {};
+
+/**
+ * Penyesuaian hewan per aksesori (geser Y dalam % ukuran avatar, skala), diterapkan ke hewan + aksesori sekaligus.
+ * Bawaan dihitung otomatis (FIT_RADIUS); isi di sini untuk menimpa, mis. { 'top-hat': { y: 12, scale: 0.8 } }.
+ * "Tanpa aksesori" selalu { y: 0, scale: 1 }: hewan tepat di tengah.
+ */
+export const FIT_OVERRIDES = {};
 
 export const CANVAS = 100;
 export const ANIMAL_WIDTH = 64;
-export const ANIMAL_BASE_Y = 98;
+/** Hewan tanpa aksesori: kotak ketatnya tepat di tengah kanvas. */
+export const ANIMAL_CENTER_Y = CANVAS / 2;
 export const ACCESSORY_MAX_H = 36;
+/** Semua piksel hewan + aksesori harus di dalam lingkaran berjari-jari ini (kanvas 100, lingkaran avatar r = 50). */
+export const FIT_RADIUS = 46;
+const FIT_RES = 4; // piksel per satuan saat mengukur kombinasi
 
 const sharp = () => require('sharp');
 const svgFile = (icon) => join(SRC_DIR, `${icon}.svg`);
@@ -127,11 +141,11 @@ async function analyzeIcon(icon, isAnimal) {
 
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
-/** Transformasi hewan mentah → kanvas 100 (lebar 64, tengah, dasar y=98). */
+/** Transformasi hewan mentah → kanvas 100 (lebar 64, kotak ketat tepat di tengah). */
 export function animalTransform(a) {
   const s = ANIMAL_WIDTH / a.box.w;
   const tx = CANVAS / 2 - s * (a.box.x + a.box.w / 2);
-  const ty = ANIMAL_BASE_Y - s * (a.box.y + a.box.h);
+  const ty = ANIMAL_CENTER_Y - s * (a.box.y + a.box.h / 2);
   return { s, tx, ty };
 }
 
@@ -202,6 +216,55 @@ export function buildSpriteRaw(an) {
   return `<svg xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }
 
+/** Markup <use> aksesori di kanvas 100 (sama persis dengan components/avatar.ts). */
+export function accessoryUse(meta, aid, t) {
+  const b = meta.box[aid];
+  return `<use href="#x-${aid}" width="${b.w}" height="${b.h}" transform="translate(${t.x} ${t.y}) rotate(${t.rotate}) scale(${t.scale}) translate(${-b.w / 2} ${-b.h / 2})"/>`;
+}
+
+/** Transformasi "penyesuaian hewan" di kanvas 100: geser Y lalu skala terhadap pusat (= CSS translateY(y%) scale(s)). */
+export const fitTransform = (f) => `translate(0 ${f.y}) translate(50 50) scale(${f.scale}) translate(-50 -50)`;
+
+/** Render kombinasi ke piksel RGBA. Kanvas diperluas `pad` satuan di tiap sisi supaya aksesori di atas kanvas tidak terpotong. */
+export async function renderCombo(sprite, inner, px, pad = 0) {
+  const defs = sprite.replace(/^<svg[^>]*>/, '<defs>').replace(/<\/svg>$/, '</defs>');
+  const side = CANVAS + 2 * pad;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${side} ${side}" width="${px}" height="${px}">${defs}${inner}</svg>`;
+  return sharp()(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+}
+
+/** Titik buram (satuan kanvas) dari hasil render (`res` piksel per satuan, kanvas diperluas `pad`). */
+function opaquePoints({ data, info }, res, pad = 0) {
+  const pts = [];
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * info.channels + 3] > ALPHA) pts.push([(x + 0.5) / res - pad, (y + 0.5) / res - pad]);
+  return pts;
+}
+
+/**
+ * Penyesuaian hewan per aksesori: pusat vertikal rata-rata gabungan hewan + aksesori dibawa ke tengah lingkaran,
+ * lalu diperkecil secukupnya agar SEMUA hewan dengan aksesori itu muat di lingkaran FIT_RADIUS.
+ */
+export async function computeFit(sprite, meta) {
+  const fit = { none: { y: 0, scale: 1 } };
+  for (const xid of meta.accessories) {
+    if (FIT_OVERRIDES[xid]) { fit[xid] = FIT_OVERRIDES[xid]; continue; }
+    const sets = [];
+    for (const aid of meta.animals) {
+      const P = CANVAS / 2; // ruang ekstra: sebelum penyesuaian aksesori boleh di luar kanvas
+      const pts = opaquePoints(await renderCombo(sprite, `<use href="#a-${aid}" width="${CANVAS}" height="${CANVAS}"/>${accessoryUse(meta, xid, meta.transforms[aid][xid])}`, (CANVAS + 2 * P) * FIT_RES, P), FIT_RES, P);
+      let y0 = Infinity, y1 = -Infinity;
+      for (const [, y] of pts) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      sets.push({ pts, cy: (y0 + y1) / 2 });
+    }
+    const cy = sets.reduce((a, b) => a + b.cy, 0) / sets.length;
+    let far = 0;
+    for (const { pts } of sets) for (const [x, y] of pts) far = Math.max(far, Math.hypot(x - CANVAS / 2, y - cy));
+    const scale = Math.min(1, FIT_RADIUS / far);
+    fit[xid] = { y: round(scale * (CANVAS / 2 - cy)), scale: round(scale, 4) };
+  }
+  return fit;
+}
+
 async function main() {
   if (process.argv.includes('--extract')) extractRaw();
   if (!existsSync(SRC_DIR)) throw new Error('assets/avatar/src/ belum ada. Jalankan dengan --extract dulu.');
@@ -221,6 +284,7 @@ async function main() {
       { name: 'preset-default', params: { overrides: { cleanupIds: false, removeHiddenElems: false, removeUselessDefs: false, collapseGroups: false } } },
     ],
   }).data;
+  meta.fit = await computeFit(svg, meta);
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(join(OUT_DIR, 'avatars.sprite.svg'), svg);
   writeFileSync(join(OUT_DIR, 'avatars.meta.json'), JSON.stringify(meta));
