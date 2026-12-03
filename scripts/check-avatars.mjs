@@ -35,7 +35,7 @@ function accUse(aid, xid) {
   const t = accessoryTransform(config, meta.box, aid, xid);
   return t ? `<use href="#x-${xid}" width="${t.w}" height="${t.h}" transform="${t.transform}"/>` : '';
 }
-const shifted = (xid, inner) => `<g transform="${shiftTransform(animalShift(config, xid))}">${inner}</g>`;
+const shifted = (aid, xid, inner) => `<g transform="${shiftTransform(animalShift(config, xid, aid))}">${inner}</g>`;
 
 const errors = [];
 const fail = (m) => errors.push(m);
@@ -49,7 +49,7 @@ for (const [xid] of ACCESSORIES) {
   else if (a.animalScale <= 0.3 || a.animalScale > 1.5) fail(`accessories.${xid}.animalScale ${a.animalScale} di luar (0,3; 1,5]`);
   for (const [aid] of ANIMALS) {
     const p = config.placement?.[aid]?.[xid];
-    if (!p || !num(p.x) || !num(p.y) || (p.scale !== undefined && !num(p.scale))) fail(`placement.${aid}.${xid}: x/y wajib angka (scale opsional)`);
+    if (!p || !num(p.x) || !num(p.y) || (p.scale !== undefined && !num(p.scale)) || (p.animalShiftY !== undefined && !num(p.animalShiftY))) fail(`placement.${aid}.${xid}: x/y wajib angka (scale, animalShiftY opsional)`);
   }
 }
 
@@ -74,15 +74,15 @@ if (!errors.length) {
   for (const [aid] of ANIMALS) {
     for (const xid of ['none', ...ACCESSORIES.map(([id]) => id)]) {
       const key = `${aid}/${xid}`;
-      const all = await render(shifted(xid, animalUse(aid) + accUse(aid, xid)));
+      const all = await render(shifted(aid, xid, animalUse(aid) + accUse(aid, xid)));
       let far = 0;
       const { data, info } = all;
       for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * 4 + 3] > ALPHA) far = Math.max(far, Math.hypot((x + 0.5) / R - 50, (y + 0.5) / R - 50));
       if (far > worst.r) worst = { r: far, key };
       if (far > FIT_RADIUS + 0.5) fail(`${key}: keluar lingkaran (r=${far.toFixed(1)} > ${FIT_RADIUS}); turunkan/perkecil lewat alat kalibrasi`);
       if (xid === 'none') continue;
-      const animalImg = await render(shifted(xid, animalUse(aid)));
-      const accImg = await render(shifted(xid, accUse(aid, xid)));
+      const animalImg = await render(shifted(aid, xid, animalUse(aid)));
+      const accImg = await render(shifted(aid, xid, accUse(aid, xid)));
       let overlap = 0;
       for (let i = 0; i < info.width * info.height; i++) if (accImg.data[i * 4 + 3] > ALPHA && animalImg.data[i * 4 + 3] > ALPHA) overlap++;
       if (overlap < 10) fail(`${key}: aksesori tidak menyentuh hewan (melayang), ${overlap}px`);
@@ -100,7 +100,7 @@ if (process.argv.includes('--sheet')) {
     const aid = ANIMALS[r][0];
     for (let c = 0; c < cols; c++) {
       const xid = c === 0 ? 'none' : ACCESSORIES[c - 1][0];
-      const inner = `<circle cx="50" cy="50" r="49" fill="#e0f2fe" stroke="#bae6fd"/>${shifted(xid, animalUse(aid) + accUse(aid, xid))}`;
+      const inner = `<circle cx="50" cy="50" r="49" fill="#e0f2fe" stroke="#bae6fd"/>${shifted(aid, xid, animalUse(aid) + accUse(aid, xid))}`;
       tiles.push({ input: await sharp(Buffer.from(wrap(inner, S))).png().toBuffer(), left: c * (S + 6) + 6, top: r * (S + 6) + 6 });
     }
   }

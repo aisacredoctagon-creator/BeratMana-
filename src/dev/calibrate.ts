@@ -56,7 +56,7 @@ function load(): Saved {
         if (a) for (const k of ['size', 'rotate', 'animalShiftY', 'animalScale'] as const) if (isNum(a[k])) cfg.accessories[x][k] = a[k];
         for (const an of ANIMAL_IDS) {
           const p = raw.cfg.placement?.[an]?.[x];
-          if (p && isNum(p.x) && isNum(p.y)) cfg.placement[an][x] = { x: p.x, y: p.y, ...(isNum(p.scale) ? { scale: p.scale } : {}) };
+          if (p && isNum(p.x) && isNum(p.y)) cfg.placement[an][x] = { x: p.x, y: p.y, ...(isNum(p.scale) ? { scale: p.scale } : {}), ...(isNum(p.animalShiftY) ? { animalShiftY: p.animalShiftY } : {}) };
         }
       }
     }
@@ -175,6 +175,20 @@ const fs = field({
     else p.scale = Math.max(0.2, v);
   },
 });
+// geser hewan khusus kombinasi ini (menimpa nilai aksesori; mis. kucing yang kepalanya lebih pendek)
+const fOwnShift = field({
+  label: 'Geser hewan (kombinasi)',
+  hint: '% ukuran avatar · hanya hewan ini dengan aksesori ini · "Ikuti aksesori" = hapus',
+  step,
+  digits: 1,
+  get: () => place().animalShiftY ?? accCfg().animalShiftY,
+  set: (v) => (place().animalShiftY = v),
+});
+const followAcc = h('button', { type: 'button', class: 'btn' }, 'Ikuti aksesori');
+followAcc.addEventListener('click', () => {
+  delete place().animalShiftY;
+  refresh();
+});
 const fShift = field({ label: 'Geser hewan (Y)', hint: '% ukuran avatar · + = turun · semua hewan dengan aksesori ini', step, digits: 1, get: () => accCfg().animalShiftY, set: (v) => (accCfg().animalShiftY = v) });
 const fScale = field({ label: 'Skala hewan', hint: 'hewan + aksesori · semua hewan dengan aksesori ini', step: () => (state.fine ? 0.01 : 0.02), digits: 2, get: () => accCfg().animalScale, set: (v) => (accCfg().animalScale = Math.min(1.5, Math.max(0.35, v))) });
 const fSize = field({ label: 'Ukuran dasar', hint: '% lebar hewan · semua hewan dengan aksesori ini', step: () => (state.fine ? 0.2 : 1), digits: 1, get: () => accCfg().size, set: (v) => (accCfg().size = Math.max(5, v)) });
@@ -277,7 +291,8 @@ root.append(
       fx.el,
       fy.el,
       fs.el,
-      h('div', { class: 'toggles' }, fineBtn, resetCombo),
+      fOwnShift.el,
+      h('div', { class: 'toggles' }, fineBtn, followAcc, resetCombo),
       h('div', { class: 'sep' }),
       h('h2', {}, 'Geser hewan saat memakai aksesori ini'),
       fShift.el,
@@ -288,7 +303,7 @@ root.append(
     ),
   ),
   h('section', { class: 'card' }, h('h2', {}, 'Perbandingan: semua hewan'), h('div', { class: 'compare' }, ...compareBtns.map((c) => c.b))),
-  h('section', { class: 'card' }, h('h2', {}, 'Koordinat aksesori (x, y)'), h('p', { class: 'muted' }, 'Kuning = berbeda dari berkas. Ketuk sel untuk memilih kombinasi.'), h('div', { class: 'table-wrap' }, table)),
+  h('section', { class: 'card' }, h('h2', {}, 'Koordinat aksesori (x, y)'), h('p', { class: 'muted' }, 'Kuning = berbeda dari berkas. ×N = skala, ↓N = geser hewan khusus kombinasi. Ketuk sel untuk memilih kombinasi.'), h('div', { class: 'table-wrap' }, table)),
   h('section', { class: 'card controls' }, h('h2', {}, 'JSON (avatar-config.json)'), json, h('div', { class: 'toggles' }, copyBtn, dlBtn), status),
 );
 
@@ -302,7 +317,7 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) return;
   // piksel → % lebar hewan: lebar hewan di layar = ukuran avatar × 64% × skala hewan
-  const perPct = (big.getBoundingClientRect().width * (ANIMAL_W / 100) * animalShift(state.cfg, state.accessory).scale) / 100;
+  const perPct = (big.getBoundingClientRect().width * (ANIMAL_W / 100) * animalShift(state.cfg, state.accessory, state.animal).scale) / 100;
   const p = place();
   p.x = round(drag.px + (e.clientX - drag.x) / perPct);
   p.y = round(drag.py + (e.clientY - drag.y) / perPct);
@@ -330,7 +345,7 @@ function checkFit(): void {
   fitTimer = window.setTimeout(async () => {
     const { animal, accessory } = state;
     const t = accessoryTransform(state.cfg, BOXES, animal, accessory);
-    const inner = `<g transform="${shiftTransform(animalShift(state.cfg, accessory))}"><use href="#a-${animal}" width="100" height="100"/>${t ? `<use href="#x-${accessory}" width="${t.w}" height="${t.h}" transform="${t.transform}"/>` : ''}</g>`;
+    const inner = `<g transform="${shiftTransform(animalShift(state.cfg, accessory, animal))}"><use href="#a-${animal}" width="100" height="100"/>${t ? `<use href="#x-${accessory}" width="${t.w}" height="${t.h}" transform="${t.transform}"/>` : ''}</g>`;
     const S = 600; // kanvas -50..150 satuan → 3 piksel per satuan
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 200 200" width="${S}" height="${S}"><defs>${spriteDefs}</defs>${inner}</svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -377,8 +392,8 @@ function renderTable(): void {
       ...WORN.map((x) => {
         const p = state.cfg.placement[a][x];
         const f = FILE.placement[a][x];
-        const changed = p.x !== f.x || p.y !== f.y || (p.scale ?? 1) !== (f.scale ?? 1);
-        const cell = h('td', { class: [changed ? 'changed' : '', a === state.animal && x === state.accessory ? 'current' : ''].filter(Boolean).join(' ') }, `${p.x}, ${p.y}${p.scale !== undefined ? ` ×${p.scale}` : ''}`);
+        const changed = p.x !== f.x || p.y !== f.y || (p.scale ?? 1) !== (f.scale ?? 1) || p.animalShiftY !== f.animalShiftY;
+        const cell = h('td', { class: [changed ? 'changed' : '', a === state.animal && x === state.accessory ? 'current' : ''].filter(Boolean).join(' ') }, `${p.x}, ${p.y}${p.scale !== undefined ? ` ×${p.scale}` : ''}${p.animalShiftY !== undefined ? ` ↓${p.animalShiftY}` : ''}`);
         cell.addEventListener('click', () => select(a, x));
         return cell;
       }),
@@ -403,6 +418,7 @@ function refresh(syncInputs = true): void {
     fy.input.value = String(place().y);
     fs.input.value = String(place().scale ?? 1);
     fShift.input.value = String(accCfg().animalShiftY);
+    fOwnShift.input.value = String(place().animalShiftY ?? accCfg().animalShiftY);
     fScale.input.value = String(accCfg().animalScale);
     fSize.input.value = String(accCfg().size);
     fRot.input.value = String(accCfg().rotate);

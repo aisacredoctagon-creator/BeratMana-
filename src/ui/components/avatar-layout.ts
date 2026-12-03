@@ -9,6 +9,8 @@
  *  - accessories[aksesori].rotate       : derajat, searah jarum jam
  *  - placement[hewan][aksesori].x / .y  : pusat aksesori relatif ke pusat hewan, % lebar hewan (x+ kanan, y+ bawah)
  *  - placement[hewan][aksesori].scale   : opsional, pengali `size` (bawaan 1)
+ *  - placement[hewan][aksesori].animalShiftY : opsional, menimpa animalShiftY aksesori untuk kombinasi ini saja
+ *    (mis. kepala kucing lebih pendek, jadi dengan aksesori perlu turun lebih sedikit supaya tetap di tengah)
  * Lebar hewan = ANIMAL_W satuan kanvas (64% ukuran avatar) untuk semua hewan; pusat kotak ketat hewan = pusat avatar.
  */
 import type { AccessoryId, AnimalId } from '../../game/avatar';
@@ -30,6 +32,7 @@ export interface Placement {
   x: number;
   y: number;
   scale?: number;
+  animalShiftY?: number;
 }
 
 export interface AvatarConfig {
@@ -42,11 +45,16 @@ export type AccessoryBoxes = Record<string, { w: number; h: number }>;
 
 export const NO_SHIFT = { y: 0, scale: 1 } as const;
 
-/** Penyesuaian hewan (geser Y %, skala) untuk aksesori ini; tanpa aksesori = tepat di tengah. */
-export function animalShift(cfg: AvatarConfig, accessory: AccessoryId): { y: number; scale: number } {
+/**
+ * Penyesuaian hewan (geser Y %, skala) untuk aksesori ini; tanpa aksesori = tepat di tengah. Geser Y bisa ditimpa per
+ * kombinasi lewat `placement[hewan][aksesori].animalShiftY`.
+ */
+export function animalShift(cfg: AvatarConfig, accessory: AccessoryId, animal?: AnimalId): { y: number; scale: number } {
   if (accessory === 'none') return NO_SHIFT;
   const a = cfg.accessories[accessory];
-  return a ? { y: a.animalShiftY, scale: a.animalScale } : NO_SHIFT;
+  if (!a) return NO_SHIFT;
+  const own = animal ? cfg.placement[animal]?.[accessory]?.animalShiftY : undefined;
+  return { y: own ?? a.animalShiftY, scale: a.animalScale };
 }
 
 /** Atribut `transform` <use> aksesori di kanvas (sebelum penyesuaian hewan); null bila tanpa aksesori / tidak dikenal. */

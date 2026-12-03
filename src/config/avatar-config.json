@@ -10,13 +10,13 @@
   },
   "placement": {
     "cat": {
-      "graduation-cap": {"x": 0, "y": -30.5},
-      "crown": {"x": 0, "y": -46},
-      "top-hat": {"x": 0, "y": -45},
-      "billed-cap": {"x": -10.5, "y": -38.4},
-      "womans-hat": {"x": 0, "y": -37},
-      "ribbon": {"x": 20.4, "y": -22},
-      "flower": {"x": 22.1, "y": -25.8}
+      "graduation-cap": {"x": 0, "y": -30.5, "animalShiftY": 4.5},
+      "crown": {"x": 0, "y": -46, "animalShiftY": 7.3},
+      "top-hat": {"x": 0, "y": -45, "animalShiftY": 8.1},
+      "billed-cap": {"x": -10.5, "y": -38.4, "animalShiftY": 5.3},
+      "womans-hat": {"x": 0, "y": -37, "animalShiftY": 6.5},
+      "ribbon": {"x": 20.4, "y": -22, "animalShiftY": 0.1},
+      "flower": {"x": 22.1, "y": -25.8, "animalShiftY": -0.1}
     },
     "dog": {
       "graduation-cap": {"x": 0, "y": -46.7},

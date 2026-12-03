@@ -86,7 +86,7 @@ function paint(svg: SVGSVGElement, spec: AvatarSpec): void {
     acc.setAttribute('transform', t.transform);
     fig.append(acc);
   }
-  const fit = t ? animalShift(config, spec.accessory) : animalShift(config, 'none');
+  const fit = t ? animalShift(config, spec.accessory, spec.animal) : animalShift(config, 'none');
   fig.style.setProperty('--avatar-fig-y', `${fit.y}%`);
   fig.style.setProperty('--avatar-fig-scale', String(fit.scale));
 }

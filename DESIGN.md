@@ -426,6 +426,7 @@ Satu kartu putih di tengah (`--lobby-max-w` ±1160px, tinggi = layar dikurangi `
 | A88 | Lobi guru: tombol info "i" (popover Cara Main) dan petunjuk WiFi di bawah Salin Link dihapus; kode ruangan sedikit diperkecil; header dirapikan (ruang atas = bawah, jarak kode → petunjuk salin tetap) | permintaan pemilik proyek |
 | A89 | Avatar: hewan tanpa aksesori tepat di tengah lingkaran (sebelumnya rata bawah dengan ruang kosong untuk topi); dengan aksesori hewan + aksesori digeser turun/diperkecil per aksesori secukupnya agar muat utuh di lingkaran | permintaan pemilik proyek |
 | A90 | Posisi avatar dipindah ke berkas pengaturan `src/config/avatar-config.json` (x/y aksesori per hewan, geser/skala hewan per aksesori) dengan alat kalibrasi dev `calibrate.html` (seret, tombol panah, angka; ekspor JSON); build tidak lagi menghitung posisi | permintaan pemilik proyek |
+| A91 | Kucing dengan aksesori memakai geser hewan sendiri (`placement.cat.<aksesori>.animalShiftY`, 0–8%) sehingga kucing + aksesori tepat di tengah lingkaran; hewan lain tetap memakai nilai per aksesori | permintaan pemilik proyek (kucing terlihat lebih rendah) |
 
 ## 11. Verifikasi visual & fungsional
 - `references/Figma_17-248_game.png` = screenshot sumber; `references/impl_game_1280x992.png` = hasil implementasi (folder `references/` hanya lokal, tidak di-commit) pada ukuran yang sama (selisih geometri ≤ 1–2px; selisih sisanya hanya data berbeda: skor, ekspresi, benda).

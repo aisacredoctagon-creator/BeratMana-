@@ -80,7 +80,7 @@ npm run check:avatars -- --sheet   # + lembar kontak ke .shots/_avatars.png untu
 Satu-satunya sumber posisi (komponen Avatar, alat kalibrasi, dan `check:avatars` membacanya; rumus di `src/ui/components/avatar-layout.ts`):
 
 - `accessories.<aksesori>`: `animalShiftY` (hewan + aksesori turun, % ukuran avatar), `animalScale` (1 = tetap), `size` (lebar aksesori, % lebar hewan), `rotate` (derajat). Berlaku untuk semua hewan.
-- `placement.<hewan>.<aksesori>`: `x`, `y` = pusat aksesori relatif ke pusat hewan, % lebar hewan (x positif = kanan, y positif = bawah); `scale` opsional (bawaan 1).
+- `placement.<hewan>.<aksesori>`: `x`, `y` = pusat aksesori relatif ke pusat hewan, % lebar hewan (x positif = kanan, y positif = bawah); `scale` opsional (bawaan 1); `animalShiftY` opsional = geser hewan khusus kombinasi ini, menimpa nilai aksesori (dipakai kucing: kepalanya lebih pendek, jadi dengan aksesori cukup turun sedikit supaya tetap di tengah).
 - Tanpa aksesori hewan selalu tepat di tengah (tidak ada entri).
 
 Nilai awal dibuat otomatis oleh `node scripts/build-avatars.mjs --seed-config` (aturan `ACCESSORIES` di skrip: kepala diukur, aksesori menempel di puncak tengkorak); berkas yang sudah disetel tangan tidak ditimpa kecuali dengan `--force`.
