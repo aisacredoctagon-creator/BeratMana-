@@ -75,6 +75,10 @@
   gap: var(--space-2);
 }
 
+.lobby__code-box .room-code__hint {
+  margin-block-start: calc(-1 * var(--lobby-code-hint-pull));
+}
+
 .lobby__code {
   font-size: var(--fs-lobby-code);
   min-block-size: var(--tap-min);
@@ -339,10 +343,10 @@
 
 /* lebar: keadaan kosong mengisi tinggi kolom kanan, isi di tengah */
 @media (min-width: 769px) {
-  /* kode ruangan tepat di garis tengah header bersama logo, "i", dan Keluar: petunjuk salin di bawahnya tidak ikut
-     menghitung tinggi (menempati padding bawah header) */
+  /* kode ruangan tepat di garis tengah header bersama logo dan Keluar: petunjuk salin di bawahnya tidak ikut
+     menghitung tinggi (menempati padding bawah header); ruang kosong atas = bawah supaya header simetris */
   .lobby__head {
-    padding-block-end: var(--lobby-head-pad-end);
+    padding-block: var(--lobby-head-pad-y) calc(var(--lobby-head-pad-y) + var(--lobby-head-hint-h));
   }
 
   .lobby__code-box .room-code__hint {
@@ -395,7 +399,7 @@
       'brand exit'
       'code code';
     row-gap: var(--space-8);
-    padding-block-start: calc(var(--space-12) + var(--safe-top));
+    padding-block-start: calc(var(--space-16) + var(--safe-top));
   }
 
   .lobby__brand {

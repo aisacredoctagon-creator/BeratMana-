@@ -203,17 +203,13 @@ export class HostController {
   private async prepareLink(code: string): Promise<void> {
     this.linkFor = code;
     let origin = location.origin;
-    let hint: string | null = null;
     if (isLocalHost(location.hostname)) {
       const lan = (await lanAddresses())[0];
-      if (lan) {
-        origin = `${location.protocol}//${lan}${location.port ? `:${location.port}` : ''}`;
-        hint = 'Siswa harus tersambung ke WiFi yang sama dengan komputer ini.';
-      }
+      if (lan) origin = `${location.protocol}//${lan}${location.port ? `:${location.port}` : ''}`;
     }
     if (this.linkFor !== code) return;
     this.link = joinUrl(origin, code);
-    this.s.lobby.setRoom(code, this.link, hint);
+    this.s.lobby.setRoom(code, this.link);
   }
 
   private frame(): void {

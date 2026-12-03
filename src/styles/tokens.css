@@ -118,7 +118,6 @@
   --title-plain: var(--color-slate-800); /* judul: kata normal (13,6:1 di atas latar) */
   --title-emphasis: var(--color-rose-500); /* judul: kata tekanan, flat sesuai referensi (3,4:1; teks besar ≥ 3:1) */
   --icon-neutral: var(--color-slate-600);
-  --icon-plain: var(--text-muted); /* turunan: ikon tanpa tombol (info "i" di header lobi), 4,8:1 di putih */
 
   /* cincin fokus keyboard (:focus-visible) = warna tema koral, bukan biru bawaan browser. rose-600: 4,4:1 di latar app,
      4,7:1 di putih. Panggung gelap (.screen--stage) memakai --focus-ring-on-dark (amber-300, 7,9:1 di indigo-900). */
@@ -501,11 +500,14 @@
   --lobby-qr-fit: min(100cqi, 100cqb); /* dipakai di dalam wadah container-type: size (.lobby__qr) */
   --lobby-qr-mobile: clamp(132px, min(48vw, calc(100dvh - 500px)), 240px); /* HP: tidak terlalu kecil, tidak mendorong grup bawah keluar layar */
   --lobby-join-gap: var(--space-16);
-  --lobby-head-pad-end: calc(var(--space-16) + var(--space-12)); /* desktop: ruang untuk petunjuk "Ketuk kode untuk menyalin" */
+  --lobby-head-pad-y: var(--space-20); /* desktop: ruang kosong di atas header = di bawah petunjuk salin */
+  /* petunjuk salin naik sebanyak sisa area sentuh kode (48px) di bawah teksnya: jarak teks kode → petunjuk selalu sama di semua lebar */
+  --lobby-code-hint-pull: max(0px, calc(var(--tap-min) - var(--space-4) - var(--fs-lobby-code) * var(--lh-h1)));
+  --lobby-head-hint-h: calc(var(--fs-tag) * var(--lh-tag) - var(--lobby-code-hint-pull)); /* ruang petunjuk salin di bawah garis kode */
   --lobby-actions-gap: var(--space-16); /* jarak Soal ↔ Mulai di grup bawah */
   --fs-lobby-qr-title: max(1.25rem, calc(26 * var(--u)));
   --lobby-or-w: calc(240 * var(--u));
-  --fs-lobby-code: clamp(1.75rem, calc(48 * var(--u)), 3rem);
+  --fs-lobby-code: clamp(1.5rem, calc(40 * var(--u)), 2.5rem);
   --fs-lobby-students: max(1.375rem, calc(28 * var(--u)));
   --lobby-tile-min: clamp(96px, calc(104 * var(--u)), 110px);
   --lobby-tile-in-scale: 0.85; /* siswa baru: mulai dari 85% lalu membesar */
@@ -517,11 +519,6 @@
   --logo-sm-gap: calc(var(--logo-sm) * 0.26);
   --logo-sm-room-block: calc(var(--logo-sm) * 0.12);
   --logo-sm-room-inline: calc(var(--logo-sm) * 0.1);
-  /* popover (info "i"): posisi diisi JS dari tombol pemicu */
-  --pop-x: var(--gutter);
-  --pop-y: var(--gutter);
-  --pop-gap: var(--space-8);
-  --pop-max-w: calc(420 * var(--u));
 
   /* panggung gelap: papan skor guru + layar hasil/podium (turunan; DESIGN.md §4.22–4.23). Palet indigo/ungu yang sudah ada, bukan warna baru */
   --stage-bg: linear-gradient(180deg, var(--color-indigo-900) 0%, var(--color-purple-950) 100%);

@@ -40,15 +40,13 @@ export interface IconButtonOptions {
   label: string;
   id?: string;
   dataHud?: string;
-  /** Kelas tambahan, mis. `icon-btn--plain` (ikon saja, tanpa tombol 3D). */
-  className?: string;
 }
 
 /** Tombol ikon 40px (area sentuh 48px). Lihat DESIGN.md §4.2. */
 export function createIconButton(o: IconButtonOptions): HTMLButtonElement {
   return h(
     'button',
-    { type: 'button', id: o.id, class: ['icon-btn', o.className ?? ''].filter(Boolean).join(' '), 'aria-label': o.label, 'data-hud': o.dataHud },
+    { type: 'button', id: o.id, class: 'icon-btn', 'aria-label': o.label, 'data-hud': o.dataHud },
     icon(o.icon),
   );
 }

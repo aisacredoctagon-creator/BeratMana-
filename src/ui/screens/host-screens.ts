@@ -10,7 +10,7 @@ import type { RoomSettings } from '../../game/settings';
 import type { HostState, PublicPlayer } from '../../net/protocol';
 import { ITEMS } from '../../config/items';
 import type { Item } from '../../config/items';
-import { createButton, createIconButton } from '../components/button';
+import { createButton } from '../components/button';
 import { createChip, createSegmented, createSymbolButton } from '../components/controls';
 import { createModal } from '../components/modal';
 import type { Modal } from '../components/modal';
@@ -26,7 +26,6 @@ import { createTitle } from '../components/title';
 import { h, setText } from '../dom';
 import { formatTime } from '../hud';
 import { Seesaw } from '../seesaw';
-import { createHowtoList } from './overlays';
 
 const findItem = (id: string): Item => ITEMS.find((i) => i.id === id) ?? (ITEMS[0] as Item);
 
@@ -146,7 +145,7 @@ export interface LobbyScreen {
   closeSettings(): void;
   settingsValue(): RoomSettings;
   /** Kode, link, dan QR ruangan (sekali per ruangan). */
-  setRoom(code: string, link: string, hint: string | null): void;
+  setRoom(code: string, link: string): void;
   render(state: HostState): void;
 }
 
@@ -170,32 +169,9 @@ function wireDismiss(modal: Modal): void {
  * grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, Mulai menempel di bawah layar. Lihat DESIGN.md §4.26.
  */
 export function createLobbyScreen(): LobbyScreen {
-  /* ---- header: logo + info ---- */
+  /* ---- header: logo ---- */
   const logo = createTitle('lobby-logo', 'menu');
   logo.dataset.tilt = 'done'; // logo kecil: langsung miring statis, tanpa animasi jatuh
-  const infoBtn = createIconButton({ id: 'btn-lobby-info', icon: 'info', label: 'Info permainan', className: 'icon-btn--plain' });
-  infoBtn.setAttribute('aria-haspopup', 'dialog');
-  infoBtn.setAttribute('aria-expanded', 'false');
-  const infoClose = createSymbolButton({ id: 'btn-lobby-info-close', label: 'Tutup', icon: 'close' });
-  const info = createModal({
-    id: 'overlay-lobby-info',
-    title: 'Cara Main',
-    className: 'overlay--pop',
-    body: [createHowtoList()],
-    closeButton: infoClose,
-    onClose: () => infoBtn.setAttribute('aria-expanded', 'false'),
-  });
-  wireDismiss(info);
-  infoClose.addEventListener('click', () => info.close());
-  infoBtn.addEventListener('click', () => {
-    // popover desktop: menempel di bawah tombol "i" (posisi dari tata letak saat ini; di HP CSS menjadikannya bottom sheet)
-    const r = infoBtn.getBoundingClientRect();
-    const host = el.getBoundingClientRect();
-    info.el.style.setProperty('--pop-x', `${Math.round(r.left - host.left)}px`);
-    info.el.style.setProperty('--pop-y', `${Math.round(r.bottom - host.top)}px`);
-    infoBtn.setAttribute('aria-expanded', 'true');
-    info.open(infoClose);
-  });
 
   /* ---- header: kode ruangan (sentuh/klik = terseleksi + tersalin, petunjuk jadi "Tersalin!") ---- */
   const COPY_HINT = 'Ketuk kode untuk menyalin';
@@ -249,7 +225,6 @@ export function createLobbyScreen(): LobbyScreen {
 
   /* ---- kiri: QR + Salin Link ---- */
   const qrSlot = h('div', { class: 'lobby__qr' });
-  const hint = h('p', { id: 'lobby-hint', class: 'lobby__hint', hidden: true });
   const COPY_LABEL = 'Salin Link';
   const copyBtn = createButton({ id: 'btn-copy-link', label: COPY_LABEL, icon: 'share' });
   const copyLabel = copyBtn.querySelector('span') as HTMLElement;
@@ -315,7 +290,7 @@ export function createLobbyScreen(): LobbyScreen {
       h(
         'header',
         { class: 'lobby__head' },
-        h('div', { class: 'lobby__brand' }, h('div', { class: 'lobby__logo' }, logo), infoBtn),
+        h('div', { class: 'lobby__brand' }, h('div', { class: 'lobby__logo' }, logo)),
         h('div', { class: 'lobby__code-box' }, h('h2', { id: 'lobby-code-label', class: 'sr-only' }, 'Kode Ruangan'), code, codeHint),
         exitBtn,
       ),
@@ -330,7 +305,6 @@ export function createLobbyScreen(): LobbyScreen {
           h('p', { class: 'lobby__or', 'aria-hidden': 'true' }, h('span', {}, 'atau')),
           copyBtn,
           copyStatus,
-          hint,
         ),
         // grup bawah: Soal + Mulai berdekatan (desktop: dasar kolom kiri; HP: menempel di bawah layar bila muat)
         h(
@@ -354,7 +328,6 @@ export function createLobbyScreen(): LobbyScreen {
         ),
       ),
     ),
-    info.el,
     confirm.el,
     settingsModal.el,
   );
@@ -374,7 +347,7 @@ export function createLobbyScreen(): LobbyScreen {
     },
     closeSettings: () => settingsModal.close(),
     settingsValue: () => form.value(),
-    setRoom(c, url, lanHint) {
+    setRoom(c, url) {
       roomCode = c;
       roomLink = url;
       setText(code, c);
@@ -382,8 +355,6 @@ export function createLobbyScreen(): LobbyScreen {
       copyBtn.title = url;
       copyBtn.dataset.link = url;
       qrSlot.replaceChildren(createQr(url, `Kode QR untuk bergabung ke ruangan ${c}`));
-      hint.hidden = !lanHint;
-      setText(hint, lanHint ?? '');
     },
     render(state) {
       const active = state.players.filter((p) => !p.left);

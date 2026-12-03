@@ -118,41 +118,6 @@
   color: var(--btn-off-solid);
 }
 
-/* ikon saja (mis. info "i" di header lobi): tanpa garis/bayangan/latar; area sentuh 48px transparan,
-   lingkaran tipis muncul saat hover/tekan, fokus memakai cincin tema */
-.icon-btn--plain {
-  inline-size: var(--tap-min);
-  block-size: var(--tap-min);
-  border-color: var(--transparent);
-  border-radius: var(--radius-full);
-  background: var(--transparent);
-  color: var(--icon-plain);
-  box-shadow: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.icon-btn--plain::after {
-  content: none;
-}
-
-.icon-btn--plain .icon {
-  inline-size: var(--icon-md);
-  block-size: var(--icon-md);
-}
-
-@media (hover: hover) {
-  .icon-btn--plain:hover:not(:disabled) {
-    transform: none;
-    background: var(--surface-sunken);
-  }
-}
-
-.icon-btn--plain:active:not(:disabled) {
-  transform: none;
-  background: var(--line-bar);
-  box-shadow: none;
-}
-
 /* ---------- .answer ---------- */
 .answer {
   container-type: inline-size; /* panah proporsional terhadap lebar tombol (cqi) */
