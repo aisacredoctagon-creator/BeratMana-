@@ -174,6 +174,7 @@ src/
   config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pasangan ber-seed, preload
   config/avatar-config.json  posisi aksesori per hewan + geser hewan per aksesori (disetel dengan calibrate.html)
   dev/calibrate.ts       alat kalibrasi avatar (hanya dev, halaman calibrate.html; tidak ikut build)
+  dev/board-sim.ts       simulasi papan skor guru G4b (hanya dev, halaman board-sim.html; tidak ikut build)
   generator/             PURE, tanpa DOM, dipakai klien DAN server
     sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
     rational.ts  expression.ts  types/  index.ts  *.test.ts
@@ -268,6 +269,7 @@ Hasil uji terakhir (Chrome headless di laptop pengembangan, server Node lokal):
 - **30 siswa** (`npm run e2e:load`): semua masuk lobi ≈ 2 dtk; kisi 30 kartu rapi di 360/768/1280/1920 tanpa overflow atau tumpang tindih; saat bermain guru menerima ≈ 3,6 pesan/dtk (≈ 1 KB/pesan, ≈ 3,7 KB/dtk); layar guru dan siswa 0% frame lambat (p95 8,4 md/frame), nol tugas panjang, nol error console.
 - **Ketahanan** (`npm run e2e:resilience`): refresh siswa di lobi dan saat bermain mempertahankan skor; tab baru dengan nama yang sama mengambil alih siswa terputus tanpa membuat siswa kembar; refresh guru di lobi, saat bermain (waktu terus berjalan, papan skor kembali), dan di layar hasil memulihkan layar yang sama.
 - **Tata letak** (`npm run audit`): 0 temuan overflow/terpotong/tumpang tindih di semua layar dan 4 lebar; target sentuh ≥ 44 px di HP (tombol ikon memperluas area sentuh lewat `::after`).
+- **Papan skor live (G4b)**: simulasi dev **http://localhost:5173/BeratMana-/board-sim.html?n=40** (layar asli, 30–45 siswa tiruan menjawab tiap 200–1000 ms dengan banyak skor seri, dikirim tiap 250 ms seperti server; `&burst=1` = sesekali satu siswa melonjak jauh; panel ukur di pojok, R = reset, Spasi = jeda). `node scripts/visual/board-sim.mjs [detik] [lebar] [tinggi] [n]` (butuh `npm run dev`) mengukur render/dtk, baris/avatar dibuat ulang, baris berkedip (fade masuk diputar ulang), animasi yang dimulai, dan frame > 50 md; gagal bila ada baris berkedip, baris/avatar dibuat ulang, atau frame > 100 md. Hasil terakhir (40 siswa, 60 dtk, 1280×800): 0 baris/avatar dibuat ulang, 0 kedip, 7 frame > 50 md (maks 58 md); sebelum perbaikan A93: 1372 kedip, 195 frame > 50 md (maks 167 md).
 - **Aset:** sprite avatar ±17 KB (presisi path 2 desimal); animasi hanya `transform`/`opacity`, kecuali satu: pembukaan baris nilai kartu setelah menjawab (`grid-template-rows`, 200 md, lihat DESIGN.md §10).
 
 ## Audio

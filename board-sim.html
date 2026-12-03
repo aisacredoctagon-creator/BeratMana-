@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>Simulasi papan skor · BeratMana (dev)</title>
+    <!--
+      Simulasi papan skor live guru (G4b): HANYA dev server (npm run dev). Tidak ikut build produksi karena Vite hanya
+      membangun index.html. Buka: http://localhost:5173/BeratMana-/board-sim.html?n=36 (lihat src/dev/board-sim.ts).
+      Gaya panel di bawah khusus alat ini.
+    -->
+    <style>
+      .sim-panel {
+        position: fixed;
+        inset-inline-end: 8px;
+        inset-block-end: 8px;
+        z-index: 100;
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.86);
+        color: #f8fafc;
+        font: 11px/1.45 ui-monospace, Consolas, monospace;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app"></div>
+    <script type="module" src="/src/dev/board-sim.ts"></script>
+  </body>
+</html>

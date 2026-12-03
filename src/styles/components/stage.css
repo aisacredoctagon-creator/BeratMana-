@@ -194,6 +194,11 @@
     transform var(--dur-board-move) var(--ease-board),
     background-color var(--dur-base) var(--ease-out),
     opacity var(--dur-base) var(--ease-out);
+}
+
+/* fade masuk HANYA untuk baris baru (atribut dilepas JS setelah selesai). Baris tidak punya animasi dasar: bila ada,
+   melepas data-move atau memindah node di DOM memutar ulang fade dari transparan = baris berkedip (A93). */
+.board__row[data-enter] {
   animation: board-row-in var(--dur-base) var(--ease-out) backwards;
 }
 

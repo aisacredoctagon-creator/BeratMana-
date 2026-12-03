@@ -116,7 +116,7 @@ check('podium: 3 slot terisi, juara 1 tertinggi di tengah', await host.evaluate(
   const s = [...document.querySelectorAll('#result-players .podium__slot')];
   const h = (p) => s.find((x) => x.dataset.place === String(p)).querySelector('.podium__block').getBoundingClientRect().height;
   const x = (p) => s.find((e) => e.dataset.place === String(p)).getBoundingClientRect().left;
-  return s.length === 3 && s.every((e) => e.dataset.empty === 'false') && h(1) > h(2) && h(2) > h(3) && x(2) < x(1) && x(1) < x(3);
+  return s.length === 3 && s.every((e) => e.dataset.empty === 'false') && h(1) > h(2) && h(2) >= h(3) /* seri berbagi tinggi (A81) */ && x(2) < x(1) && x(1) < x(3);
 }));
 check('peringkat 4+ di daftar bawah', (await host.$$eval('#result-players-rest li', (e) => e.length)) === 4, String(await host.$$eval('#result-players-rest li', (e) => e.length)));
 check('guru hanya punya Main Lagi + Tutup Ruangan', (await host.$$eval('#screen-result button', (b) => b.map((x) => x.id).join())) === 'btn-again-room,btn-close-result');
@@ -124,6 +124,7 @@ await host.click('#btn-again-room');
 await onScreen(host, 'screen-lobby');
 check('Main Lagi → lobi, kode sama', (await text(host, '#lobby-code')) === code);
 stopBots();
+await host.click('#btn-lobby-exit'); // Tutup Ruangan ada di dialog konfirmasi Keluar (header lobi)
 await host.click('#btn-close-room');
 
 /* ================= B. hasil dengan 1, 2, 3, dan 8 pemain ================= */
