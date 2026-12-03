@@ -528,14 +528,18 @@
   display: grid;
   gap: var(--space-16);
   inline-size: 100%;
-  max-inline-size: var(--wait-picker-max-w);
+  min-inline-size: var(--pick-grid-w);
+  max-inline-size: max(var(--wait-picker-max-w), var(--pick-grid-w));
 }
 
 .wait__foot {
   display: grid;
   justify-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   inline-size: 100%;
+  /* sama persis dengan .wait__picker: tepi baris tombol sejajar tab Hewan/Aksesori */
+  min-inline-size: var(--pick-grid-w);
+  max-inline-size: max(var(--wait-picker-max-w), var(--pick-grid-w));
 }
 
 .wait__friends {
@@ -550,11 +554,14 @@
   margin: 0;
 }
 
+/* Keluar (melebar) + "?" persegi di kanan; tepi kiri/kanan sejajar tab Hewan/Aksesori, jarak = jarak antar tab (.seg) */
 .wait__actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-8);
+  inline-size: 100%;
+  margin-block-start: var(--space-8);
 }
 
 .wait__status {
@@ -571,7 +578,7 @@
     grid-template-areas:
       'top top'
       'stage picker'
-      'foot foot';
+      'stage foot';
     align-items: center;
     column-gap: var(--space-40);
   }
@@ -591,5 +598,7 @@
 
   .wait__foot {
     grid-area: foot;
+    justify-self: center;
+    align-self: start;
   }
 }

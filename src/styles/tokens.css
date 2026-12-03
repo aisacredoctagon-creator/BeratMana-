@@ -604,6 +604,8 @@
   --pick-check-bg: var(--color-indigo-600);
   --wait-max-w: calc(880 * var(--u));
   --wait-picker-max-w: calc(400 * var(--u));
+  /* turunan: lebar grid pilihan 4 kolom (= .pick-grid); tab dan baris Keluar + "?" minimal selebar ini supaya tepinya sejajar */
+  --pick-grid-w: calc(4 * var(--pick-cell) + 3 * var(--space-8));
   --room-chip-bg: var(--surface-card);
   --room-chip-line: var(--line-bar);
 

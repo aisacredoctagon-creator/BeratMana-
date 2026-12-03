@@ -179,7 +179,7 @@ export function createWaitScreen(): WaitScreen {
         { class: 'wait__foot' },
         status,
         h('div', { class: 'wait__friends' }, stack, room),
-        h('div', { class: 'wait__actions' }, howtoBtn, leaveBtn),
+        h('div', { class: 'wait__actions' }, leaveBtn, howtoBtn),
       ),
     ),
   );

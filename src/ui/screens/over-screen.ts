@@ -43,7 +43,7 @@ export function createOverScreen(): OverScreen {
 
   const el = h(
     'section',
-    { id: 'screen-over', class: 'screen screen--stage screen--scroll', hidden: true, 'aria-labelledby': 'over-title' },
+    { id: 'screen-over', class: 'screen screen--stage screen--light screen--scroll', hidden: true, 'aria-labelledby': 'over-title' },
     h('div', { class: 'stage stage--result' }, h('header', { class: 'stage__head' }, title), me, board.el, h('div', { class: 'stage__actions' }, leaveBtn)),
   );
 

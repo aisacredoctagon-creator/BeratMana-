@@ -1,5 +1,5 @@
 /* ===== Panggung: papan skor live guru (.board), podium hasil (.podium), daftar peringkat 4+ (.plist--stage) =====
-   Layar guru (G4b, G5) memakai varian terang `.screen--light` (latar putih game); layar hasil siswa tetap gelap.
+   Layar guru (G4b, G5) dan hasil siswa (S6) memakai varian terang `.screen--light` (latar putih game, A92).
    Semua nilai dari tokens.css (DESIGN.md §4.22–4.23).
    Animasi hanya transform/opacity; prefers-reduced-motion ditangani motion.css (durasi → instan) + hitung-naik di JS. */
 
