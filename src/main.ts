@@ -13,6 +13,7 @@ import './styles/components/overlay.css';
 import './styles/components/room.css';
 import './styles/components/avatar.css';
 import './styles/components/stage.css';
+import './styles/components/countdown-overlay.css';
 import './styles/screens/title.css';
 import './styles/screens/game.css';
 import './styles/screens/room.css';
@@ -20,8 +21,10 @@ import './styles/motion.css';
 
 import { AudioManager } from './services/audio';
 import { setAudioToggle } from './ui/components/controls';
+import { createCountdownOverlay } from './ui/components/countdown-overlay';
 import { $, h } from './ui/dom';
 import { installSpringEasing } from './ui/effects';
+import { installFocusModality } from './ui/focus-modality';
 import { GameView } from './ui/game-view';
 import { HostController } from './ui/host-controller';
 import { createGameScreen } from './ui/screens/game-screen';
@@ -34,6 +37,7 @@ import { StudentController } from './ui/student-controller';
 import { studentSession } from './net/session-store';
 
 installSpringEasing();
+installFocusModality();
 
 /* ================= merakit layar dari komponen ================= */
 const audio = new AudioManager();
@@ -50,6 +54,7 @@ const gameScreen = createGameScreen();
 const over = createOverScreen();
 const menu = createMenuModal();
 const howto = createHowtoModal();
+const countdown = createCountdownOverlay(); // satu overlay hitung mundur untuk guru dan siswa
 
 $('app').append(
   home.el,
@@ -63,6 +68,7 @@ $('app').append(
   over.el,
   menu.modal.el,
   howto.modal.el,
+  countdown.el,
   h('div', { id: 'flash', class: 'flash', 'aria-hidden': 'true' }),
   h('div', { id: 'sr-status', class: 'sr-only', role: 'status', 'aria-live': 'polite' }),
 );
@@ -97,8 +103,8 @@ setup.el.addEventListener('change', () => audio.play('click'));
 
 /* ================= alur: guru atau siswa ================= */
 const game = new GameView(audio, gameScreen, menu);
-const student = new StudentController({ join, wait, over, howto }, game, audio);
-const host = new HostController({ home, setup, lobby, live, result });
+const student = new StudentController({ join, wait, over, howto, countdown }, game, audio);
+const host = new HostController({ home, setup, lobby, live, result, countdown });
 
 menu.resumeBtn.addEventListener('click', () => game.closeMenu());
 menu.quitBtn.addEventListener('click', () => {

@@ -44,7 +44,9 @@ Warna berlabel **"turunan"** di `tokens.css` tidak ada di Figma (lihat §10).
 | Permukaan | `--surface-app` `--surface-bar` `--surface-card` `--surface-sunken` `--surface-scrim` |
 | Garis | `--line-bar` `--line-control` |
 | Teks | `--text-strong` `--text-body` `--text-muted` `--text-muted-on-app` `--text-subtle` `--text-on-accent` |
-| Fokus | `--focus-ring` |
+| Fokus | `--focus-ring` (koral rose-600, bukan biru) `--focus-ring-on-dark` (amber-300, panggung gelap); lihat §4.25 |
+| Peringkat *(turunan)* | `--rank-gold` / `--rank-gold-dark` (amber-400 / amber-900, 5,4:1) · `--rank-silver` / `--rank-silver-dark` (slate-300 / slate-700, 7,0:1) · `--rank-bronze` / `--rank-bronze-dark` (bronze-400 `#d4884a` / bronze-900 `#4a2208`, 4,9:1). Varian `-dark` = garis dan teks di atas warna dasarnya. `--stage-rank-first-*` = emas |
+| Hitung mundur *(turunan)* | `--countdown-scrim` (hitam 55%) `--countdown-text` `--countdown-go-text` `--fs-countdown-num` (`clamp(6rem, 40vmin, 26rem)`) `--fs-countdown-go` `--countdown-pop-{from,peak,end}` `--dur-countdown-{step,go}` `--z-countdown`; lihat §4.24 |
 | Hasil | `--good-bg` `--good-soft` `--good-line` `--bad-bg` `--bad-soft` `--flash-good` `--flash-bad` |
 | Sisi kiri | `--side-left-{bg,line,solid,glow,tag-bg,tag-line,tag-text}` |
 | Sisi kanan | `--side-right-{bg,line,solid,glow,tag-bg,tag-line,tag-text}` |
@@ -53,7 +55,7 @@ Warna berlabel **"turunan"** di `tokens.css` tidak ada di Figma (lihat §10).
 | Pil | `--pill-{score,level,combo,time}-*` `--star-tile-*` (HUD memakai skor dan waktu; level/combo hanya di layar selesai) |
 | Segmented | `--seg-selected-{bg,line,text}` (opsi terpilih, ungu) |
 | Kolom teks *(turunan)* | `--field-h` `--field-pad-x` `--field-bg` `--field-line` `--field-text` `--field-placeholder` `--field-error` `--fs-field` |
-| Kode ruangan & hitung mundur *(turunan)* | `--fs-room-code` `--ls-code` `--room-code-text` `--fs-countdown` |
+| Kode ruangan *(turunan)* | `--fs-room-code` `--ls-code` `--room-code-text` |
 | QR *(turunan)* | `--qr-size` `--qr-pad` `--qr-bg` `--qr-ink` |
 | Daftar siswa *(turunan)* | `--plist-max-h` `--plist-rank` `--plist-rank-bg` `--plist-rank-text` `--plist-self-bg` `--plist-self-line` |
 | Tata letak ruangan *(turunan)* | `--host-max-w` (lobi/pantau guru) `--setup-max-w` (pengaturan, gabung, ruang tunggu) |
@@ -77,7 +79,7 @@ Warna berlabel **"turunan"** di `tokens.css` tidak ada di Figma (lihat §10).
 Aturan: angka dan teks UI = Fredoka; **judul game (`.title-line`, §4.14) = Poppins SemiBold 600 untuk kata normal + Montserrat Black 900 untuk kata tekanan, HANYA di judul**; **Titan One HANYA untuk notifikasi combo** (§4.12). Label kecil selalu UPPERCASE + tracking. Angka memakai `font-variant-numeric: tabular-nums` pada skor/timer. Jangan pakai bobot di luar 500/600/700 (kecuali judul: 700/900).
 
 ### 3.4 Spasi, radius, garis
-- **Spasi** `--space-{2,4,6,8,10,12,14,16,20,22,24,30,40,64,128}` (nama = px di kanvas desain).
+- **Spasi** `--space-{2,4,6,8,10,12,14,16,20,22,24,32,40,64}` (nama = px di kanvas desain). **Skala standar untuk UI baru = 4/8/12/16/24/32**: `--space-xs` 4 · `--space-sm` 8 · `--space-md` 12 · `--space-lg` 16 · `--space-xl` 24 · `--space-2xl` 32 (alias ke `--space-N`, ikut skala fluid). Nilai lain (2, 6, 10, 14, 20, 22, 40, 64) hanya untuk ukuran Figma yang sudah ada; jangan dipakai untuk jarak baru.
 - **Radius** `--radius-sm` 8 (kotak centang, badge, tombol di Cara Main), `-md` 12 (ubin bintang), `-lg` 16 (pil, ubin ikon jawab), `-xl` 24 (kartu, panel, sheet), `-full` (tag, lencana, pita, toast, papan, pin).
 - **`--radius-button`** (= `-xl`, 24) = SATU-SATUNYA radius untuk semua tombol: tombol utama/sekunder, tombol ikon, tombol jawab, toggle, segmented control, chip. Dipilih karena itu radius paling membulat di antara tombol saat audit. Pil, tag, dan badge bukan tombol dan tidak memakainya. Tombol baru wajib memakai token ini.
 - **Garis** `--border-1` (kartu), `--border-2` (pil, tombol), `--ring-width`/`--ring-offset` (fokus).
@@ -217,7 +219,7 @@ Satu komponen untuk judul layar game (`variant="ingame"`: "Mana yang lebih **BER
 Label di atas (`<label for>`, gaya eyebrow), kolom tinggi `--field-h` (≥ 48px), radius `--radius-button`, garis `--field-line`, teks `--fs-field` (≥ 16px agar iOS tidak memperbesar halaman). Fokus: cincin `--focus-ring`. Error: teks `--field-error` di bawah kolom (`role="alert"`, `id` = `<id>-error`), kolom diberi `aria-invalid` dan garis merah. Kolom kode: huruf kapital otomatis, `--ls-code`, `autocapitalize="characters"`, maks 6; kolom nama `autocomplete="nickname"`, maks 15 karakter.
 
 ### 4.16 Kode ruangan — `.room-code`
-Kode 6 karakter besar (`--fs-room-code`, `--ls-code`, `--room-code-text`, `tabular-nums`) dengan eyebrow "KODE RUANGAN". Hitung mundur siswa (`.countdown`) memakai `--fs-countdown`, angka besar `aria-hidden`; pembaca layar mendengar baris status `aria-live` ("Permainan dimulai dalam 3…"); tanpa animasi.
+Kode 6 karakter besar (`--fs-room-code`, `--ls-code`, `--room-code-text`, `tabular-nums`) dengan eyebrow "KODE RUANGAN". Hitung mundur siswa dan guru memakai overlay layar penuh (§4.24).
 
 ### 4.17 QR — `.qr` (`createQr`, `src/ui/components/qr.ts`)
 SVG dari `qrcode-generator` (koreksi galat M) dalam kotak putih `--qr-bg` dengan padding `--qr-pad` (zona tenang), modul `--qr-ink`, sisi `--qr-size`. `role="img"` + `aria-label` berisi link lengkap. Link teks dan tombol **Salin Link** selalu ada di sampingnya (QR bukan satu-satunya jalan).
@@ -243,6 +245,20 @@ Layar guru saat bermain (`#screen-live`, kelas layar `.screen--stage`) hanya ber
 
 ### 4.23 Layar hasil dan podium — `.podium` (`createResultBoard`, `src/ui/components/podium.ts`)
 Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over`), di panggung gelap yang sama. Podium: juara 1 di tengah (blok tertinggi `--podium-h-1`), 2 di kiri (`-h-2`), 3 di kanan (`-h-3`); tiap slot = avatar `lg` (`--avatar-lg`), nama (maks 2 baris), skor, lencana peringkat di atas blok (juara 1 amber). Slot kosong (pemain < 3) tetap menempati tempatnya (`visibility: hidden`), jadi tata letak tidak bergeser. Animasi masuk: slot naik berurutan 3 → 2 → 1 (`podium-rise`, `--podium-step` 450ms, hanya transform/opacity). Di bawahnya daftar peringkat 4 dan seterusnya (`createPlayerList({ tone: 'stage' })`, tinggi 5 baris `--result-list-h`, sisanya di-scroll; baris sendiri digulirkan ke tengah). Siswa: di atas podium "Kamu peringkat N" besar + "dari M siswa" + skor, baris/podium sendiri ditandai "kamu" (bukan hanya warna), satu baris statistik kecil di bawah (`statsText`), lalu **Keluar**. Guru: judul "Hasil Akhir" + alasan selesai, tombol **Main Lagi** (utama) dan **Tutup Ruangan** (sekunder), tidak ada yang lain. 360px: tiga kolom `minmax(0, 1fr)`, nama diberi `overflow-wrap: anywhere` + line clamp.
+
+### 4.24 Overlay hitung mundur — `.countdown-overlay` (`createCountdownOverlay`, `src/ui/components/countdown-overlay.ts`)
+Satu instans (dibuat di `main.ts`, anak `#app`) dipakai guru (papan skor saat hitung mundur, G4a) dan siswa (ruang tunggu, S2c).
+- **Tampilan:** layar penuh (`position: fixed`, `--z-countdown` di atas modal/toast), latar `--countdown-scrim` (hitam 55%), angka Montserrat Black `--fs-countdown-num` (≈ 40vmin) putih dengan bayangan keras; di akhir "Mulai!" (`--fs-countdown-go`, amber-300) lalu overlay memudar.
+- **Gerak:** tiap angka = elemen baru dengan `countdown-pop` (`--dur-countdown-step` 1 dtk: muncul membesar ke `--countdown-pop-peak` lalu mengecil/memudar ke `--countdown-pop-end`); "Mulai!" = `countdown-go` + `countdown-leave` pada overlay (`--dur-countdown-go`). Hanya `transform`/`opacity`. Reduced-motion: angka statis tanpa pop, overlay hilang seketika.
+- **Waktu:** komponen TIDAK punya timer. `show(detik)` dipanggil oleh sumber waktu yang sudah ada (jam server tersinkron: `HostController.frame` dan interval hitung mundur `StudentController`); angka sama tidak dianimasikan ulang. `finish()` saat status ruangan menjadi `playing`; `hide()` saat kembali ke lobi/hasil/beranda.
+- **Memblokir:** selama angka tampil, overlay menangkap sentuhan (`pointer-events`, `touch-action: none`) dan saudara-saudaranya di `#app` diberi `inert` (tidak bisa difokus/diklik); fokus sebelumnya dikembalikan setelah selesai. Fase "Mulai!" tidak lagi memblokir, jadi soal pertama langsung bisa dijawab.
+- **Aksesibilitas:** angka besar `aria-hidden`; live region tersembunyi di dalam overlay membacakan "Permainan dimulai dalam N…" dan "Mulai!" (layar di belakang inert, jadi status layar itu tidak terbaca ganda).
+
+### 4.25 Fokus dan sentuhan (`base.css`, `src/ui/focus-modality.ts`)
+- Outline bawaan browser (biru) dihapus untuk semua elemen (`:focus { outline: none }`); cincin tema hanya lewat `:focus-visible`: `--ring-width` solid `--focus-ring` (koral rose-600) dengan `--ring-offset`; di panggung gelap `.screen--stage` memakai `--focus-ring-on-dark` (amber-300). Target fokus programatik `[tabindex="-1"]` tidak bercincin.
+- **Modalitas input:** `<html data-input="pointer|keyboard">` (sentuhan/klik → pointer; Tab, Esc, panah, Enter/Spasi di luar kolom teks → keyboard). Mode pointer membuat `--focus-ring` transparan, sehingga `.focus()` dari skrip saat pindah layar (mis. dari kolom nama ke tombol "Keluar") tidak memunculkan cincin bagi pengguna sentuh, sementara pengguna keyboard tetap melihatnya. Mengetik di kolom teks (termasuk keyboard virtual) tidak mengubah mode. Komponen yang menggambar cincin sendiri (chip, segmented, kolom teks, pick) memakai token yang sama, jadi ikut aturan ini.
+- Semua elemen interaktif (`button, a, [role=button], [tabindex], input, select, textarea, label, summary, canvas`): `-webkit-tap-highlight-color: transparent` dan `touch-action: manipulation` (tanpa kilatan biru saat disentuh dan tanpa jeda double-tap zoom).
+- Target sentuh tetap ≥ `--tap-min` (48px; lebih ketat dari 44px).
 
 ## 5. Layout layar game
 
@@ -286,7 +302,7 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 
 ## 7. Aksesibilitas
 - Kontras teks ≥ 4,5:1 (token "turunan" untuk teks kecil: `--pill-time-label`, `--side-right-tag-text`, `--text-emphasis`; teks di panggung gelap memakai `--stage-text` / `--stage-text-muted`). Ikon besar ≥ 3:1.
-- Fokus selalu terlihat (`--focus-ring`). Radio/checkbox memakai elemen asli, toggle suara memakai `aria-pressed`.
+- Fokus keyboard selalu terlihat (`--focus-ring`, koral; tanpa outline biru bawaan; lihat §4.25). Radio/checkbox memakai elemen asli, toggle suara memakai `aria-pressed`.
 - `prefers-reduced-motion`: animasi dipangkas ke `--dur-instant`, tanpa goyang/partikel, wobble papan dimatikan.
 - Hasil dibacakan lewat `role="status"`.
 
@@ -380,6 +396,9 @@ Satu komponen untuk layar hasil guru (`#screen-result`) dan siswa (`#screen-over
 | A74 | Skala jarak: semua padding/margin/gap yang bukan dari Figma memakai kelipatan 4px (`--space-4/8/12/…`; 2px hanya untuk garis/celah optis). Nilai **turunan Figma** dibiarkan apa adanya karena Figma menang (padding tombol 14/10, jarak pil 10/6, font 14/18/22, kapsul 9999, dsb.); pengecualian itu didaftar otomatis oleh `npm run audit` bagian "NILAI DI LUAR SKALA 4px" | Figma menang atas skala 4px |
 | A75 | Satu-satunya transisi non-`transform`/`opacity`: pembukaan baris nilai kartu setelah menjawab (`.expr-card__value`, `grid-template-rows` 0fr → 1fr, `--dur-base`, hanya sekali per soal dan hanya pada dua kartu). Membuat kotak melebar sebesar baris nilai persis seperti Figma; mengubahnya ke transform akan mengubah tinggi kotak, jadi dibiarkan menunggu keputusan pemilik proyek | tidak mengubah gerak yang sudah disetujui |
 | A76 | Pesan ke guru dibatasi (≤ 4/detik, 5 siswa teratas saat bermain) dan siswa terputus bisa diambil alih dengan nama yang sama (lihat README, "Alur guru dan siswa") | aturan produk, bukan visual |
+| A77 | Warna peringkat emas/perak/perunggu (`--rank-*`), perunggu `#d4884a`/`#4a2208` turunan baru; varian gelap untuk garis/teks (≥ 4,5:1 di atas warna dasarnya) | permintaan pemilik proyek; Figma tidak punya peringkat |
+| A78 | Cincin fokus koral (rose-600) menggantikan indigo-500; amber-300 di panggung gelap; cincin disembunyikan untuk fokus programatik setelah sentuhan/klik (§4.25) | permintaan pemilik proyek: tanpa outline/highlight biru di semua layar |
+| A79 | Hitung mundur = overlay layar penuh gelap 55% dengan angka ±40vmin + pop per angka + "Mulai!" (§4.24), menggantikan angka merah statis di ruang tunggu; latar dasar tetap putih kebiruan Figma `#f4f7fb` (bukan putih murni) | permintaan pemilik proyek; layar tidak ada di Figma |
 
 ## 11. Verifikasi visual & fungsional
 - `references/Figma_17-248_game.png` = screenshot sumber; `references/impl_game_1280x992.png` = hasil implementasi (folder `references/` hanya lokal, tidak di-commit) pada ukuran yang sama (selisih geometri ≤ 1–2px; selisih sisanya hanya data berbeda: skor, ekspresi, benda).

@@ -1,4 +1,4 @@
-/* ===== Komponen ruangan multiplayer: .tfield (kolom teks), .room-code, .qr, .plist (daftar pemain), .countdown =====
+/* ===== Komponen ruangan multiplayer: .tfield (kolom teks), .room-code, .qr, .plist (daftar pemain) =====
    Semua nilai dari tokens.css (DESIGN.md §4.15–4.18). */
 
 /* ---------- .tfield ---------- */
@@ -199,17 +199,5 @@
   color: var(--text-muted);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  text-align: center;
-}
-
-/* ---------- hitung mundur besar ---------- */
-.countdown {
-  margin: 0;
-  color: var(--title-emphasis);
-  font-family: var(--font-title);
-  font-size: var(--fs-countdown);
-  font-weight: var(--font-weight-title-heavy);
-  line-height: var(--lh-h1);
-  font-variant-numeric: tabular-nums;
   text-align: center;
 }

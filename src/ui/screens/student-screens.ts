@@ -162,7 +162,6 @@ export function createWaitScreen(): WaitScreen {
   }
 
   const status = h('p', { id: 'wait-status', class: 'wait__status', role: 'status', 'aria-live': 'polite' }, 'Menunggu guru memulai…');
-  const countdown = h('p', { id: 'wait-countdown', class: 'countdown', hidden: true, 'aria-hidden': 'true' });
   const stack = h('div', { class: 'avatar-stack', 'aria-hidden': 'true' });
   const room = h('p', { id: 'wait-room', class: 'muted' });
   const summary = h('p', { id: 'wait-summary', class: 'muted' });
@@ -182,7 +181,6 @@ export function createWaitScreen(): WaitScreen {
         'div',
         { class: 'wait__foot' },
         status,
-        countdown,
         h('div', { class: 'wait__friends' }, stack, room),
         summary,
         h('div', { class: 'wait__actions' }, howtoBtn, leaveBtn),
@@ -225,12 +223,11 @@ export function createWaitScreen(): WaitScreen {
       renderPicks();
     },
     setCountdown(seconds) {
-      countdown.hidden = seconds === null;
+      // angka besar = overlay hitung mundur layar penuh (components/countdown-overlay.ts); di sini hanya teks status
       if (seconds === null) {
         setText(status, 'Menunggu guru memulai…');
         return;
       }
-      setText(countdown, String(seconds));
       setText(status, seconds > 0 ? `Permainan dimulai dalam ${seconds}…` : 'Mulai!');
     },
   };

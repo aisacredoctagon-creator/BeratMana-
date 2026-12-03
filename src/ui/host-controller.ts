@@ -9,6 +9,7 @@ import { hostSession } from '../net/session-store';
 import type { HostSession } from '../net/session-store';
 import { copyText } from '../services/clipboard';
 import { loadSettings, saveSettings } from '../services/storage';
+import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
 import type { HomeScreen, LiveScreen, LobbyScreen, ResultScreen, SetupScreen } from './screens/host-screens';
 import { currentScreen, showScreen } from './screens/router';
@@ -19,6 +20,8 @@ export interface HostScreens {
   lobby: LobbyScreen;
   live: LiveScreen;
   result: ResultScreen;
+  /** Overlay hitung mundur layar penuh (G4a); angka dari jam server yang sama dengan papan skor. */
+  countdown: CountdownOverlay;
 }
 
 /** Link gabung untuk siswa: halaman ini + ?room=KODE (mengisi kode otomatis). */
@@ -65,6 +68,7 @@ export class HostController {
   }
 
   private toHome(): void {
+    this.s.countdown.hide();
     showScreen('home');
     this.s.home.createBtn.focus({ preventScroll: true });
   }
@@ -152,13 +156,18 @@ export class HostController {
     this.remaining = { ms: st.remainingMs, at: performance.now() };
     if (this.linkFor !== st.code) void this.prepareLink(st.code);
     const { lobby, live, result } = this.s;
+    if (st.status !== 'countdown') {
+      // bermain: "Mulai!" lalu memudar (hanya bila hitung mundur sempat tampil); lobi/hasil: langsung hilang
+      if (st.status === 'playing') this.s.countdown.finish();
+      else this.s.countdown.hide();
+    }
     if (st.status === 'lobby') {
       lobby.render(st);
       this.go('lobby');
     } else if (st.status === 'countdown' || st.status === 'playing') {
       live.render(st);
+      this.go('live'); // fokus dulu, baru overlay (overlay menyimpan fokus ini dan mengembalikannya setelah selesai)
       this.frame();
-      this.go('live');
     } else {
       result.render(st);
       this.go('result');
@@ -194,5 +203,6 @@ export class HostController {
     if (!st || (st.status !== 'countdown' && st.status !== 'playing')) return;
     const ms = Math.max(0, this.remaining.ms - (performance.now() - this.remaining.at));
     this.s.live.setRemaining(ms, st.status === 'countdown');
+    if (st.status === 'countdown') this.s.countdown.show(ms / 1000);
   }
 }

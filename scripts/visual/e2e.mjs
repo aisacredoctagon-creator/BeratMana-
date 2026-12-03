@@ -174,8 +174,8 @@ check('klik backdrop menutup Cara Main', !(await s1.isVisible('#overlay-howto'))
 /* ================= mulai: hitung mundur → bermain ================= */
 section('mulai');
 await host.click('#btn-start');
-await s1.waitForSelector('#wait-countdown:not([hidden])', { timeout: 3000 }).catch(() => {});
-check('siswa melihat hitung mundur', /^[1-3]$/.test(await text(s1, '#wait-countdown')), await text(s1, '#wait-countdown'));
+await s1.waitForSelector('#countdown-overlay:not([hidden]) .countdown-overlay__num', { timeout: 3000 }).catch(() => {});
+check('siswa melihat hitung mundur', /^[1-3]$/.test(await text(s1, '.countdown-overlay__num')), await text(s1, '.countdown-overlay__num'));
 check('karakter terkunci saat hitung mundur (pilihan nonaktif); server menolak ganti', (await s1.$$eval('#wait-picks button', (b) => b.every((x) => x.disabled))) === true);
 await onScreen(host, 'screen-live');
 check('guru pindah ke layar pantau (tombol Akhiri)', await host.isVisible('#btn-end'));

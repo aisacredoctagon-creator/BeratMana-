@@ -78,6 +78,10 @@
   --color-blue-500: #3b82f6;
   --color-blue-700: #1d4ed8;
 
+  /* peringkat (turunan; DESIGN.md §3.8): emas = amber-400, perak = slate-300, perunggu = coklat turunan */
+  --color-bronze-400: #d4884a; /* turunan: perunggu */
+  --color-bronze-900: #4a2208; /* turunan: perunggu gelap (4,9:1 di atas --color-bronze-400) */
+
   /* nilai transparan dari Figma */
   --alpha-bar: rgba(255, 255, 255, 0.9);
   --alpha-ink-05: rgba(0, 0, 0, 0.05);
@@ -91,10 +95,11 @@
   --alpha-glow-blue: rgba(37, 99, 235, 0.22);
   --alpha-glow-rose: rgba(244, 63, 94, 0.22);
   --alpha-scrim: rgba(30, 41, 59, 0.45); /* turunan: slate-800 @45% */
+  --alpha-ink-55: rgba(0, 0, 0, 0.55); /* turunan: latar gelap overlay hitung mundur */
   --transparent: rgba(255, 255, 255, 0);
 
   /* ---------- WARNA SEMANTIK ---------- */
-  --surface-app: var(--color-app-bg);
+  --surface-app: var(--color-app-bg); /* latar dasar: putih kebiruan Figma (#f4f7fb) + cahaya radial --app-glows */
   --surface-bar: var(--alpha-bar);
   --surface-card: var(--color-white);
   --surface-sunken: var(--color-slate-100);
@@ -112,7 +117,18 @@
   --title-emphasis: var(--color-rose-500); /* judul: kata tekanan, flat sesuai referensi (3,4:1; teks besar ≥ 3:1) */
   --icon-neutral: var(--color-slate-600);
 
-  --focus-ring: var(--color-indigo-500);
+  /* cincin fokus keyboard (:focus-visible) = warna tema koral, bukan biru bawaan browser. rose-600: 4,4:1 di latar app,
+     4,7:1 di putih. Panggung gelap (.screen--stage) memakai --focus-ring-on-dark (amber-300, 7,9:1 di indigo-900). */
+  --focus-ring: var(--color-rose-600);
+  --focus-ring-on-dark: var(--color-amber-300);
+
+  /* warna peringkat (turunan): latar/isi + varian gelap untuk garis dan teks di atas warna itu (kontras ≥ 4,5:1) */
+  --rank-gold: var(--color-amber-400);
+  --rank-gold-dark: var(--color-amber-900); /* 5,4:1 di atas --rank-gold */
+  --rank-silver: var(--color-slate-300);
+  --rank-silver-dark: var(--color-slate-700); /* 7,0:1 di atas --rank-silver */
+  --rank-bronze: var(--color-bronze-400);
+  --rank-bronze-dark: var(--color-bronze-900); /* 4,9:1 di atas --rank-bronze */
 
   --good-bg: var(--color-emerald-700);
   --good-soft: var(--color-emerald-50);
@@ -288,8 +304,16 @@
   --space-20: calc(20 * var(--u));
   --space-22: calc(22 * var(--u));
   --space-24: calc(24 * var(--u));
+  --space-32: calc(32 * var(--u));
   --space-40: calc(40 * var(--u));
   --space-64: calc(64 * var(--u));
+  /* SKALA STANDAR untuk UI baru (4/8/12/16/24/32). Nilai lain di atas hanya untuk mengikuti ukuran Figma yang sudah ada. */
+  --space-xs: var(--space-4);
+  --space-sm: var(--space-8);
+  --space-md: var(--space-12);
+  --space-lg: var(--space-16);
+  --space-xl: var(--space-24);
+  --space-2xl: var(--space-32);
 
   /* ---------- RADIUS ---------- */
   --radius-sm: calc(8 * var(--u));
@@ -438,7 +462,16 @@
   --fs-field: max(1.125rem, calc(24 * var(--u)));
   --ls-code: 0.18em; /* kode ruangan berjarak lebar supaya mudah dibaca dan didikte */
   --fs-room-code: max(2.5rem, calc(80 * var(--u)));
-  --fs-countdown: max(4rem, calc(160 * var(--u)));
+  /* overlay hitung mundur (turunan; DESIGN.md §4.24): layar penuh, angka ±40vmin */
+  --countdown-scrim: var(--alpha-ink-55);
+  --countdown-text: var(--color-white);
+  --countdown-go-text: var(--color-amber-300); /* "Mulai!" */
+  --fs-countdown-num: clamp(6rem, 40vmin, 26rem);
+  --fs-countdown-go: clamp(3rem, 17vmin, 11rem); /* "Mulai!" lebih lebar: muat di 320px */
+  --countdown-shadow: 0 calc(6 * var(--u)) 0 var(--alpha-ink-55);
+  --countdown-pop-from: 0.4;
+  --countdown-pop-peak: 1.14;
+  --countdown-pop-end: 0.9;
   --room-code-text: var(--color-question-text);
   --qr-size: clamp(160px, calc(256 * var(--u)), 320px); /* layar kelas: QR membesar sampai 320px */
   --qr-pad: var(--space-12);
@@ -462,8 +495,8 @@
   --stage-first-bg: var(--alpha-white-20); /* penekanan halus peringkat 1 */
   --stage-first-line: var(--alpha-white-40);
   --stage-rank-bg: var(--alpha-white-12);
-  --stage-rank-first-bg: var(--color-amber-400);
-  --stage-rank-first-text: var(--color-amber-900); /* 7,2:1 di amber-400 */
+  --stage-rank-first-bg: var(--rank-gold);
+  --stage-rank-first-text: var(--rank-gold-dark);
   --stage-self-line: var(--color-amber-300);
   --stage-bar-gap: var(--space-16);
 
@@ -603,6 +636,7 @@
   --z-sheet-close: 1; /* tombol X di dalam panel: di atas isi panel yang di-scroll */
   --z-combo-notice: 20; /* di atas isi game, di bawah modal */
   --z-toast: 40;
+  --z-countdown: 45; /* turunan: overlay hitung mundur, di atas modal dan toast, di bawah flash */
   --z-flash: 50;
 
   /* ---------- GERAK ---------- */
@@ -622,6 +656,8 @@
   --dur-combo-spark-delay: 160ms;
   --dur-combo-spark-stagger: 220ms;
   --dur-rock: 5.5s;
+  --dur-countdown-step: 1000ms; /* satu angka hitung mundur (pop masuk → mengecil/memudar) = 1 detik; angka berikutnya menggantikannya */
+  --dur-countdown-go: 700ms; /* "Mulai!" lalu overlay memudar */
   --ease-out: cubic-bezier(0.2, 0.7, 0.4, 1);
   --ease-in-out: ease-in-out;
   --ease-pop: cubic-bezier(0.2, 1.3, 0.4, 1);

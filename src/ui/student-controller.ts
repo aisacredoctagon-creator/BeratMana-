@@ -14,6 +14,7 @@ import { ERROR_TEXT, isCode, normalizeCode } from '../net/protocol';
 import type { StudentState } from '../net/protocol';
 import { avatarPref, studentSession } from '../net/session-store';
 import type { AudioManager } from '../services/audio';
+import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
 import type { GameView } from './game-view';
 import type { HowtoModal } from './screens/overlays';
@@ -26,6 +27,8 @@ export interface StudentScreens {
   wait: WaitScreen;
   over: OverScreen;
   howto: HowtoModal;
+  /** Overlay hitung mundur layar penuh (S2c); angka dari jam server yang sama dengan ruang tunggu. */
+  countdown: CountdownOverlay;
 }
 
 const AVATAR_THROTTLE_MS = 200;
@@ -234,6 +237,7 @@ export class StudentController {
     studentSession.save(null);
     this.game.stop();
     window.clearInterval(this.countdownTimer);
+    this.s.countdown.hide();
   }
 
   private apply(st: StudentState): void {
@@ -253,15 +257,23 @@ export class StudentController {
       }
       wait.setFriends(st.friends, st.count);
       wait.setLocked(st.status === 'countdown');
-      if (st.status === 'countdown') {
-        const show = (): void => wait.setCountdown(Math.ceil(this.remainingMs() / 1000));
-        show();
-        this.countdownTimer = window.setInterval(show, 100);
-        this.audio.play('tick');
-      } else wait.setCountdown(null);
+      // pindah layar + fokus dulu, baru overlay (overlay menyimpan fokus ini dan mengembalikannya setelah selesai)
       if (currentScreen() !== 'wait') {
         showScreen('wait');
         wait.leaveBtn.focus({ preventScroll: true });
+      }
+      if (st.status === 'countdown') {
+        const show = (): void => {
+          const seconds = Math.ceil(this.remainingMs() / 1000);
+          wait.setCountdown(seconds);
+          this.s.countdown.show(seconds);
+        };
+        show();
+        this.countdownTimer = window.setInterval(show, 100);
+        this.audio.play('tick');
+      } else {
+        wait.setCountdown(null);
+        this.s.countdown.hide();
       }
       return;
     }
@@ -279,12 +291,14 @@ export class StudentController {
           onAnswer: (res) => void this.sendAnswer(res),
         });
       } else this.game.sync(st.stats);
+      this.s.countdown.finish(); // "Mulai!" di atas layar game (hanya bila hitung mundur sempat tampil)
       return;
     }
 
     // selesai: hasil resmi dari server (bunyi selesai bila diakhiri sebelum waktu habis)
     if (this.game.isRunning && this.remainingMs() > 0) this.audio.play('gameover');
     this.stopGame();
+    this.s.countdown.hide();
     over.render({
       summary: summarize(st.stats),
       settings: st.settings,

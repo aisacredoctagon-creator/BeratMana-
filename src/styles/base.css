@@ -41,16 +41,59 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
 button:disabled {
   cursor: default;
 }
 
+/* ---------- elemen interaktif: tanpa highlight biru saat disentuh, tanpa jeda double-tap ---------- */
+button,
+a,
+[role='button'],
+[tabindex],
+input,
+select,
+textarea,
+label,
+summary,
+canvas {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ---------- fokus (DESIGN.md §4.25) ----------
+   Outline bawaan browser (biru) dihapus untuk SEMUA elemen; cincin tema hanya lewat :focus-visible (navigasi keyboard).
+   Fokus dari skrip setelah sentuhan/klik tidak bercincin: <html data-input="pointer"> membuat --focus-ring transparan
+   (ui/focus-modality.ts). Komponen yang menggambar cincinnya sendiri (chip, segmented, kolom teks, pick) memakai
+   token yang sama, jadi ikut aturan ini. */
+:focus {
+  outline: none;
+}
+
+/* (aturan terpisah: selektor yang tak dikenal browser lain akan membatalkan seluruh aturan) */
+::-moz-focus-inner {
+  border: 0;
+}
+
 :focus-visible {
   outline: var(--ring-width) solid var(--focus-ring);
   outline-offset: var(--ring-offset);
+}
+
+/* target fokus programatik (judul/wadah bertabindex -1) tidak pernah bercincin */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+:root[data-input='pointer'] {
+  --focus-ring: var(--transparent);
+  --focus-ring-on-dark: var(--transparent);
+}
+
+/* panggung gelap (papan skor/hasil guru): cincin terang supaya kontras */
+.screen--stage {
+  --focus-ring: var(--focus-ring-on-dark);
 }
 
 .app {

@@ -1,0 +1,102 @@
+/* ===== Overlay hitung mundur layar penuh — .countdown-overlay (DESIGN.md §4.24). Hanya memakai token. ===== */
+.countdown-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-countdown);
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  overflow: hidden;
+  background: var(--countdown-scrim);
+  /* memblokir sentuhan/klik ke layar di belakang (keyboard diblokir lewat `inert`, lihat countdown-overlay.ts) */
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.countdown-overlay__face {
+  display: grid;
+  place-items: center;
+  max-inline-size: 100%;
+}
+
+.countdown-overlay__num {
+  display: block;
+  max-inline-size: 100%;
+  color: var(--countdown-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-countdown-num);
+  font-weight: var(--font-weight-title-heavy);
+  line-height: var(--lh-h1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: var(--countdown-shadow);
+  animation: countdown-pop var(--dur-countdown-step) var(--ease-out) both;
+}
+
+.countdown-overlay__num--go {
+  color: var(--countdown-go-text);
+  font-size: var(--fs-countdown-go);
+  animation-name: countdown-go;
+  animation-duration: var(--dur-countdown-go);
+}
+
+/* "Mulai!": overlay tidak lagi memblokir dan memudar bersama teksnya */
+.countdown-overlay.is-leaving {
+  pointer-events: none;
+  animation: countdown-leave var(--dur-countdown-go) var(--ease-in-out) both;
+}
+
+@keyframes countdown-pop {
+  0% {
+    opacity: 0;
+    transform: scale(var(--countdown-pop-from));
+  }
+  25% {
+    opacity: 1;
+    transform: scale(var(--countdown-pop-peak));
+  }
+  45%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(var(--countdown-pop-end));
+  }
+}
+
+@keyframes countdown-go {
+  0% {
+    opacity: 0;
+    transform: scale(var(--countdown-pop-from));
+  }
+  45% {
+    opacity: 1;
+    transform: scale(var(--countdown-pop-peak));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes countdown-leave {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* gerak dikurangi: angka statis dan terbaca (tanpa pop/fade per angka); overlay tetap hilang setelah "Mulai!" */
+@media (prefers-reduced-motion: reduce) {
+  .countdown-overlay__num {
+    animation: none;
+  }
+}
