@@ -7,7 +7,6 @@ import { createRoom, lanAddresses, RoomSocket } from '../net/client';
 import type { HostState } from '../net/protocol';
 import { hostSession } from '../net/session-store';
 import type { HostSession } from '../net/session-store';
-import { copyText } from '../services/clipboard';
 import { loadSettings, saveSettings } from '../services/storage';
 import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
@@ -53,9 +52,6 @@ export class HostController {
     s.setup.openBtn.addEventListener('click', () => void this.open());
     s.lobby.startBtn.addEventListener('click', () => void this.command('host:start'));
     s.lobby.closeBtn.addEventListener('click', () => void this.closeRoom());
-    s.lobby.copyBtn.addEventListener('click', async () => {
-      toast((await copyText(this.link)) ? 'Link disalin' : 'Gagal menyalin. Salin manual ya.');
-    });
     s.live.endBtn.addEventListener('click', () => void this.command('host:end'));
     s.result.againBtn.addEventListener('click', () => void this.command('host:again'));
     s.result.closeBtn.addEventListener('click', () => void this.closeRoom());

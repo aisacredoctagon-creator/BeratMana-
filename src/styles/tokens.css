@@ -489,7 +489,31 @@
   --plist-rank-text: var(--text-body);
   --plist-self-bg: var(--pill-score-bg);
   --plist-self-line: var(--pill-score-line);
-  --host-max-w: calc(1100 * var(--u));
+
+  /* lobi guru G3a (turunan; DESIGN.md §4.26): kartu di tengah maks ±1160px, kiri ±40%, grid siswa auto-fill */
+  --lobby-max-w: 1160px;
+  --lobby-screen-pad-y: max(var(--space-24), var(--safe-top), var(--safe-bottom));
+  --lobby-pad: var(--space-24); /* padding samping isi kartu */
+  --lobby-section-pad: var(--space-20); /* padding atas/bawah tiap bagian */
+  --lobby-qr: clamp(140px, 26dvh, 240px); /* QR mengikuti tinggi layar supaya kolom kiri muat tanpa scroll */
+  --lobby-or-w: calc(240 * var(--u));
+  --fs-lobby-code: clamp(1.75rem, calc(48 * var(--u)), 3rem);
+  --fs-lobby-students: max(1.375rem, calc(28 * var(--u)));
+  --lobby-tile-min: clamp(96px, calc(104 * var(--u)), 110px);
+  --lobby-tile-in-scale: 0.85; /* siswa baru: mulai dari 85% lalu membesar */
+  --lobby-empty-icon: calc(72 * var(--u));
+  --shadow-sticky-bar: 0 calc(-8 * var(--u)) calc(16 * var(--u)) var(--alpha-ink-05); /* bilah Mulai yang menempel di bawah (HP) */
+  /* logo kecil di header lobi = judul "BERAT Mana?" diperkecil (rasio sama dengan --fs-title-heavy) */
+  --logo-sm: clamp(1.375rem, calc(32 * var(--u)), 2rem);
+  --logo-sm-plain: calc(var(--logo-sm) * 0.5);
+  --logo-sm-gap: calc(var(--logo-sm) * 0.26);
+  --logo-sm-room-block: calc(var(--logo-sm) * 0.12);
+  --logo-sm-room-inline: calc(var(--logo-sm) * 0.1);
+  /* popover (info "i"): posisi diisi JS dari tombol pemicu */
+  --pop-x: var(--gutter);
+  --pop-y: var(--gutter);
+  --pop-gap: var(--space-8);
+  --pop-max-w: calc(420 * var(--u));
   --setup-max-w: calc(640 * var(--u));
 
   /* panggung gelap: papan skor guru + layar hasil/podium (turunan; DESIGN.md §4.22–4.23). Palet indigo/ungu yang sudah ada, bukan warna baru */
@@ -652,6 +676,7 @@
 
   /* ---------- Z-INDEX ---------- */
   --z-bar: 10;
+  --z-sticky: 2; /* turunan: judul/bilah yang menempel di dalam layar yang di-scroll (lobi guru di HP) */
   --z-overlay: 30;
   --z-sheet-close: 1; /* tombol X di dalam panel: di atas isi panel yang di-scroll */
   --z-combo-notice: 20; /* di atas isi game, di bawah modal */
@@ -702,6 +727,15 @@
 
 /* ---------- VARIAN RESPONSIF: layar sempit (portrait HP) ----------
    Hanya token yang berubah; komponen otomatis mengikuti. */
+/* lobi guru satu kolom (≤ 768px): padding mengikuti --gutter, QR lebih kecil */
+@media (max-width: 768px) {
+  :root {
+    --lobby-pad: var(--gutter);
+    --lobby-section-pad: var(--space-16);
+    --lobby-qr: clamp(132px, 40vw, 180px);
+  }
+}
+
 @media (max-width: 720px) {
   :root {
     --hud-pad-top: calc(8 * var(--u));

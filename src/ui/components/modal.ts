@@ -23,6 +23,8 @@ export function createModal(o: {
   /** Tombol X di pojok kanan atas (disarankan untuk panel panjang). Penutupannya dipasang pemanggil lewat `close()`. */
   closeButton?: HTMLButtonElement;
   onClose?: () => void;
+  /** Kelas tambahan pada .overlay (mis. `overlay--pop` = popover di desktop, bottom sheet di HP). */
+  className?: string;
 }): Modal {
   const sheet = h(
     'div',
@@ -34,7 +36,7 @@ export function createModal(o: {
   );
   const el = h(
     'div',
-    { id: o.id, class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${o.id}-title` },
+    { id: o.id, class: ['overlay', o.className ?? ''].filter(Boolean).join(' '), hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${o.id}-title` },
     sheet,
   );
   let returnFocus: Element | null = null;

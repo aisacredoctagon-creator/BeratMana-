@@ -24,13 +24,14 @@ export interface PlayerRow {
  * `layout: 'grid'` = kotak avatar + nama (lobi guru, rapi untuk puluhan siswa); bawaan `list` = baris.
  * Lihat DESIGN.md §4.17.
  */
-export function createPlayerList(o: { id: string; label: string; empty: string; layout?: 'list' | 'grid'; tone?: 'stage' }): {
+export function createPlayerList(o: { id: string; label: string; empty: string | HTMLElement; layout?: 'list' | 'grid'; tone?: 'stage' }): {
   el: HTMLElement;
   render(rows: PlayerRow[]): void;
 } {
   const grid = o.layout === 'grid';
   const list = h('ol', { id: o.id, class: ['plist', grid ? 'plist--grid' : '', o.tone === 'stage' ? 'plist--stage' : ''].filter(Boolean).join(' '), 'aria-label': o.label });
-  const empty = h('p', { class: 'plist__empty' }, o.empty);
+  // keadaan kosong: teks bawaan, atau elemen buatan pemanggil (mis. ilustrasi lobi guru)
+  const empty = typeof o.empty === 'string' ? h('p', { class: 'plist__empty' }, o.empty) : o.empty;
   const el = h('div', { class: 'plist-wrap' }, list, empty);
 
   const tile = (r: PlayerRow): HTMLElement =>

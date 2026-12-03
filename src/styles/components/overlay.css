@@ -161,6 +161,37 @@
   }
 }
 
+/* popover (layar lebar): menempel di bawah tombol pemicu (--pop-x/--pop-y diisi JS dari posisi tombol), tanpa layar gelap.
+   Layar sempit (≤ 720px): bottom sheet biasa (aturan di atas). Dipakai info "i" di lobi guru. */
+@media (min-width: 721px) {
+  .overlay--pop {
+    display: block;
+    background: var(--transparent);
+    backdrop-filter: none;
+  }
+
+  .overlay--pop .sheet {
+    position: absolute;
+    inset-block-start: calc(var(--pop-y) + var(--pop-gap));
+    inset-inline-start: max(var(--gutter), var(--pop-x));
+    inline-size: min(calc(100% - 2 * var(--gutter)), var(--pop-max-w));
+    max-block-size: calc(100% - var(--pop-y) - var(--pop-gap) - var(--gutter));
+    padding-block: var(--space-20);
+  }
+
+  .overlay--pop .sheet__title {
+    font-size: var(--fs-value);
+    line-height: var(--lh-value);
+    text-align: start;
+    padding-inline-start: 0;
+  }
+
+  .overlay--pop .sheet__list {
+    font-size: var(--fs-body);
+  }
+}
+
+
 /* ---------- toast ---------- */
 .toast {
   position: absolute;

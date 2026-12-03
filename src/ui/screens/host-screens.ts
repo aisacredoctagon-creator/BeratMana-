@@ -10,8 +10,10 @@ import type { RoomSettings } from '../../game/settings';
 import type { HostState, PublicPlayer } from '../../net/protocol';
 import { ITEMS } from '../../config/items';
 import type { Item } from '../../config/items';
-import { createButton } from '../components/button';
-import { createChip, createSegmented } from '../components/controls';
+import { createButton, createIconButton } from '../components/button';
+import { createChip, createSegmented, createSymbolButton } from '../components/controls';
+import { createModal } from '../components/modal';
+import type { Modal } from '../components/modal';
 import { icon } from '../components/icons';
 import type { IconName } from '../components/icons';
 import { toast } from '../components/toast';
@@ -24,6 +26,7 @@ import { createTitle } from '../components/title';
 import { h, setText } from '../dom';
 import { formatTime } from '../hud';
 import { Seesaw } from '../seesaw';
+import { createHowtoList } from './overlays';
 
 const findItem = (id: string): Item => ITEMS.find((i) => i.id === id) ?? (ITEMS[0] as Item);
 
@@ -131,12 +134,16 @@ export function createSetupScreen(): SetupScreen {
   };
 }
 
-/* ================= lobi guru ================= */
+/* ================= lobi guru (G3a) ================= */
 export interface LobbyScreen {
   el: HTMLElement;
   startBtn: HTMLButtonElement;
+  /** Tombol "Tutup Ruangan" di dialog konfirmasi (dialog dibuka tombol Keluar di header). */
   closeBtn: HTMLButtonElement;
   copyBtn: HTMLButtonElement;
+  /** Bagian "Soal:" — tombol Atur (belum diatur) dan tombol pensil (ubah). Perilakunya dipasang controller. */
+  settingsBtn: HTMLButtonElement;
+  editSettingsBtn: HTMLButtonElement;
   /** Kode, link, dan QR ruangan (sekali per ruangan). */
   setRoom(code: string, link: string, hint: string | null): void;
   render(state: HostState): void;
@@ -144,12 +151,57 @@ export interface LobbyScreen {
 
 const playerDetail = (p: PublicPlayer): string | null => (p.left ? 'keluar' : p.online ? null : 'terputus');
 
+/** Tutup dengan Esc + klik di luar panel; Tab tetap di dalam (jebakan fokus modal). */
+function wireDismiss(modal: Modal): void {
+  modal.el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      modal.close();
+    } else modal.handleKey(e);
+  });
+  modal.el.addEventListener('click', (e) => {
+    if (e.target === modal.el) modal.close();
+  });
+}
+
+/**
+ * Lobi guru: header (logo + info, kode ruangan, Keluar), kiri = QR + Salin Link + Soal + Mulai, kanan = Siswa (N) dalam
+ * grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, Mulai menempel di bawah layar. Lihat DESIGN.md §4.26.
+ */
 export function createLobbyScreen(): LobbyScreen {
-  const COPY_HINT = 'Klik atau ketuk kode untuk menyalin';
-  // kode bisa disentuh/diklik: seluruh kode terseleksi + tersalin ke papan klip, petunjuk berubah jadi "Tersalin!"
-  const code = h('p', { id: 'lobby-code', class: 'room-code room-code--copy', role: 'button', tabindex: 0, title: 'Salin kode' }, '------');
+  /* ---- header: logo + info ---- */
+  const logo = createTitle('lobby-logo', 'menu');
+  logo.dataset.tilt = 'done'; // logo kecil: langsung miring statis, tanpa animasi jatuh
+  const infoBtn = createIconButton({ id: 'btn-lobby-info', icon: 'info', label: 'Info permainan' });
+  infoBtn.setAttribute('aria-haspopup', 'dialog');
+  infoBtn.setAttribute('aria-expanded', 'false');
+  const infoClose = createSymbolButton({ id: 'btn-lobby-info-close', label: 'Tutup', icon: 'close' });
+  const info = createModal({
+    id: 'overlay-lobby-info',
+    title: 'Cara Main',
+    className: 'overlay--pop',
+    body: [createHowtoList()],
+    closeButton: infoClose,
+    onClose: () => infoBtn.setAttribute('aria-expanded', 'false'),
+  });
+  wireDismiss(info);
+  infoClose.addEventListener('click', () => info.close());
+  infoBtn.addEventListener('click', () => {
+    // popover desktop: menempel di bawah tombol "i" (posisi dari tata letak saat ini; di HP CSS menjadikannya bottom sheet)
+    const r = infoBtn.getBoundingClientRect();
+    const host = el.getBoundingClientRect();
+    info.el.style.setProperty('--pop-x', `${Math.round(r.left - host.left)}px`);
+    info.el.style.setProperty('--pop-y', `${Math.round(r.bottom - host.top)}px`);
+    infoBtn.setAttribute('aria-expanded', 'true');
+    info.open(infoClose);
+  });
+
+  /* ---- header: kode ruangan (sentuh/klik = terseleksi + tersalin, petunjuk jadi "Tersalin!") ---- */
+  const COPY_HINT = 'Ketuk kode untuk menyalin';
+  const code = h('p', { id: 'lobby-code', class: 'room-code room-code--copy lobby__code', role: 'button', tabindex: 0, title: 'Salin kode' }, '------');
   const codeHint = h('p', { id: 'lobby-code-hint', class: 'room-code__hint', 'aria-live': 'polite' }, COPY_HINT);
   let roomCode = '';
+  let roomLink = '';
   let copiedTimer = 0;
   const selectCode = (): void => {
     const range = document.createRange();
@@ -177,44 +229,115 @@ export function createLobbyScreen(): LobbyScreen {
     e.preventDefault();
     void copyCode();
   });
-  const qrSlot = h('div', { class: 'lobby__qr' });
-  const link = h('a', { id: 'lobby-link', class: 'lobby__link', target: '_blank', rel: 'noopener' });
-  const hint = h('p', { id: 'lobby-hint', class: 'muted', hidden: true });
-  const copyBtn = createButton({ id: 'btn-copy-link', label: 'Salin Link', icon: 'share' });
-  const summary = h('p', { id: 'lobby-summary', class: 'muted' });
-  const count = h('span', { id: 'lobby-count' }, '0');
-  const rejected = h('p', { id: 'lobby-rejected', class: 'muted', hidden: true });
-  const list = createPlayerList({ id: 'lobby-players', label: 'Siswa di ruangan', layout: 'grid', empty: 'Belum ada siswa. Minta siswa memindai QR atau membuka link.' });
-  const startBtn = createButton({ id: 'btn-start', label: 'Mulai', variant: 'primary', block: true, disabled: true });
-  const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', block: true });
 
-  const el = h(
+  /* ---- header: Keluar → konfirmasi tutup ruangan ---- */
+  const exitBtn = createButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'logout', small: true, className: 'lobby__exit' });
+  exitBtn.setAttribute('aria-haspopup', 'dialog');
+  const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', variant: 'primary', block: true });
+  const cancelBtn = createButton({ id: 'btn-close-cancel', label: 'Batal', block: true });
+  const confirm = createModal({
+    id: 'overlay-close-room',
+    title: 'Tutup ruangan?',
+    body: [h('p', { class: 'sheet__note' }, 'Semua siswa akan keluar.')],
+    actions: [h('div', { class: 'sheet__actions' }, closeBtn, cancelBtn)],
+  });
+  wireDismiss(confirm);
+  exitBtn.addEventListener('click', () => confirm.open(cancelBtn)); // fokus awal = Batal (aksi aman)
+  cancelBtn.addEventListener('click', () => confirm.close());
+  closeBtn.addEventListener('click', () => confirm.close()); // controller menutup ruangan (listener berikutnya)
+
+  /* ---- kiri: QR + Salin Link ---- */
+  const qrSlot = h('div', { class: 'lobby__qr' });
+  const hint = h('p', { id: 'lobby-hint', class: 'lobby__hint', hidden: true });
+  const COPY_LABEL = 'Salin Link';
+  const copyBtn = createButton({ id: 'btn-copy-link', label: COPY_LABEL, icon: 'share' });
+  const copyLabel = copyBtn.querySelector('span') as HTMLElement;
+  const copyStatus = h('span', { class: 'sr-only', 'aria-live': 'polite' });
+  let linkTimer = 0;
+  copyBtn.addEventListener('click', async () => {
+    if (!roomLink) return;
+    const ok = await copyText(roomLink);
+    if (!ok) {
+      toast('Gagal menyalin. Salin manual ya.');
+      return;
+    }
+    window.clearTimeout(linkTimer);
+    copyBtn.dataset.copied = 'true';
+    copyBtn.replaceChildren(icon('check'), copyLabel);
+    setText(copyLabel, 'Tersalin!');
+    setText(copyStatus, 'Link tersalin');
+    linkTimer = window.setTimeout(() => {
+      delete copyBtn.dataset.copied;
+      copyBtn.replaceChildren(icon('share'), copyLabel);
+      setText(copyLabel, COPY_LABEL);
+      setText(copyStatus, '');
+    }, 1600);
+  });
+
+  /* ---- kiri: Soal ---- */
+  const settingsBtn = createButton({ id: 'btn-lobby-settings', label: 'Atur', block: true });
+  const summary = h('p', { id: 'lobby-summary', class: 'lobby__summary' });
+  const editSettingsBtn = createSymbolButton({ id: 'btn-lobby-settings-edit', label: 'Ubah pengaturan soal', icon: 'pencil' });
+  const summaryRow = h('div', { class: 'lobby__summary-row', hidden: true }, summary, editSettingsBtn);
+
+  /* ---- kanan: siswa ---- */
+  const count = h('span', { id: 'lobby-count' }, '0');
+  const rejected = h('p', { id: 'lobby-rejected', class: 'lobby__hint', hidden: true });
+  const emptyState = h(
+    'div',
+    { class: 'lobby__empty' },
+    h('span', { class: 'lobby__empty-icon', 'aria-hidden': 'true' }, icon('users')),
+    h('p', { class: 'lobby__empty-title' }, 'Menunggu siswa bergabung…'),
+    h('p', { class: 'lobby__empty-hint' }, 'Minta siswa scan QR atau buka link'),
+  );
+  const list = createPlayerList({ id: 'lobby-players', label: 'Siswa di ruangan', layout: 'grid', empty: emptyState });
+  const startBtn = createButton({ id: 'btn-start', label: 'Mulai', variant: 'primary', block: true, disabled: true });
+
+  const el: HTMLElement = h(
     'section',
-    { id: 'screen-lobby', class: 'screen screen--scroll', hidden: true, 'aria-labelledby': 'lobby-title' },
+    { id: 'screen-lobby', class: 'screen screen--lobby', hidden: true, 'aria-labelledby': 'lobby-code-label' },
     h(
       'div',
-      { class: 'host' },
+      { class: 'lobby' },
       h(
-        'div',
-        { class: 'panel host__join' },
-        h('h2', { id: 'lobby-title', class: 'eyebrow host__eyebrow' }, 'Kode Ruangan'),
-        code,
-        codeHint,
-        qrSlot,
-        h('p', { class: 'lobby__url' }, 'Pindai QR, atau buka ', link),
-        hint,
-        copyBtn,
+        'header',
+        { class: 'lobby__head' },
+        h('div', { class: 'lobby__brand' }, h('div', { class: 'lobby__logo' }, logo), infoBtn),
+        h('div', { class: 'lobby__code-box' }, h('h2', { id: 'lobby-code-label', class: 'sr-only' }, 'Kode Ruangan'), code, codeHint),
+        exitBtn,
       ),
       h(
         'div',
-        { class: 'panel host__side' },
-        h('h2', { class: 'host__heading' }, 'Siswa (', count, ')'),
-        list.el,
-        rejected,
-        summary,
-        h('div', { class: 'setup__actions' }, startBtn, closeBtn),
+        { class: 'lobby__body' },
+        h(
+          'section',
+          { class: 'lobby__join', 'aria-labelledby': 'lobby-qr-title' },
+          h('h3', { id: 'lobby-qr-title', class: 'lobby__label' }, 'Scan QR'),
+          qrSlot,
+          h('p', { class: 'lobby__or', 'aria-hidden': 'true' }, h('span', {}, 'atau')),
+          copyBtn,
+          copyStatus,
+          hint,
+        ),
+        h(
+          'section',
+          { class: 'lobby__soal', 'aria-labelledby': 'lobby-soal-title' },
+          h('h3', { id: 'lobby-soal-title', class: 'lobby__label lobby__label--start' }, 'Soal:'),
+          settingsBtn,
+          summaryRow,
+        ),
+        h('div', { class: 'lobby__start' }, startBtn),
+        h(
+          'section',
+          { class: 'lobby__students', 'aria-labelledby': 'lobby-students-title' },
+          h('h3', { id: 'lobby-students-title', class: 'lobby__students-title' }, 'Siswa (', count, ')'),
+          rejected,
+          h('div', { class: 'lobby__scroll' }, list.el),
+        ),
       ),
     ),
+    info.el,
+    confirm.el,
   );
 
   return {
@@ -222,12 +345,15 @@ export function createLobbyScreen(): LobbyScreen {
     startBtn,
     closeBtn,
     copyBtn,
+    settingsBtn,
+    editSettingsBtn,
     setRoom(c, url, lanHint) {
       roomCode = c;
+      roomLink = url;
       setText(code, c);
       code.setAttribute('aria-label', `Kode ruangan ${[...c].join(' ')}. Tekan untuk menyalin`);
-      link.href = url;
-      setText(link, url.replace(/^https?:\/\//, ''));
+      copyBtn.title = url;
+      copyBtn.dataset.link = url;
       qrSlot.replaceChildren(createQr(url, `Kode QR untuk bergabung ke ruangan ${c}`));
       hint.hidden = !lanHint;
       setText(hint, lanHint ?? '');
@@ -236,7 +362,11 @@ export function createLobbyScreen(): LobbyScreen {
       const active = state.players.filter((p) => !p.left);
       setText(count, String(active.length));
       startBtn.disabled = active.length === 0;
-      setText(summary, settingsSummary(state.settings));
+      // ruangan selalu punya pengaturan (dipilih sebelum ruangan dibuka): tampil ringkasan + pensil; "Atur" = belum diatur
+      const text = settingsSummary(state.settings);
+      setText(summary, text);
+      summaryRow.hidden = !text;
+      settingsBtn.hidden = !!text;
       rejected.hidden = state.rejected === 0;
       setText(rejected, `${state.rejected} percobaan masuk ditolak karena permainan sudah dimulai.`);
       list.render(

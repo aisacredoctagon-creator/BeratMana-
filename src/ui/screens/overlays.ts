@@ -47,10 +47,9 @@ const key = (k: string) => h('kbd', {}, k);
 const arrowChip = (side: 'left' | 'right') =>
   h('span', { class: `howto-arrow howto-arrow--${side}`, 'aria-hidden': 'true' }, icon(side === 'left' ? 'arrowLeft' : 'arrowRight'));
 
-/** Modal "Cara Main". */
-export function createHowtoModal(): HowtoModal {
-  const closeBtn = createSymbolButton({ id: 'btn-howto-close', label: 'Tutup', icon: 'close' });
-  const list = h(
+/** Isi "Cara Main" (dipakai modal siswa dan info di lobi guru). */
+export function createHowtoList(): HTMLOListElement {
+  return h(
     'ol',
     { class: 'sheet__list' },
     h('li', {}, 'Tiap sisi punya ', h('b', {}, 'hitungan'), '. ', h('b', {}, 'Berat = hasil hitungan'), ', bukan ukuran gambar. Bulu bisa lebih berat dari Batu!'),
@@ -59,6 +58,11 @@ export function createHowtoModal(): HowtoModal {
     h('li', {}, 'Combo naik tiap 5 jawaban benar berturut-turut (×2, ×3, … maks ×5). Salah = combo kembali ke ×1.'),
     h('li', {}, 'Keyboard: ', key('←'), ' ', key('→'), ' atau ', key('A'), ' ', key('D'), ' menjawab, ', key('P'), ' / ', key('Esc'), ' pause.'),
   );
-  const modal = createModal({ id: 'overlay-howto', title: 'Cara Main', wide: true, body: [list], closeButton: closeBtn });
+}
+
+/** Modal "Cara Main". */
+export function createHowtoModal(): HowtoModal {
+  const closeBtn = createSymbolButton({ id: 'btn-howto-close', label: 'Tutup', icon: 'close' });
+  const modal = createModal({ id: 'overlay-howto', title: 'Cara Main', wide: true, body: [createHowtoList()], closeButton: closeBtn });
   return { modal, closeBtn };
 }

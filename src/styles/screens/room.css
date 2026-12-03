@@ -28,28 +28,112 @@
   inline-size: 100%;
 }
 
-/* ---------- lobi guru: kiri = kode + QR + link, kanan = daftar siswa + Mulai ---------- */
-.host {
-  flex: none;
+/* ---------- lobi guru (G3a): kartu di tengah; header (logo + info | kode | Keluar), kiri = QR + Soal + Mulai,
+   kanan = Siswa (N) dengan grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, satu scroll, Mulai menempel di bawah.
+   Lihat DESIGN.md §4.26. ---------- */
+.screen--lobby {
+  padding: var(--lobby-screen-pad-y) var(--gutter);
+}
+
+.lobby {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-24);
-  inline-size: min(100%, var(--host-max-w));
-  margin: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  inline-size: min(100%, var(--lobby-max-w));
+  block-size: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sheet);
 }
 
-.host__join {
+/* header: tiga kolom, kode tepat di tengah */
+.lobby__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--lobby-pad);
+  border-block-end: var(--border-2) solid var(--line-bar);
+}
+
+.lobby__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+
+/* logo kecil = komponen judul yang sama, diperkecil lewat token ukurannya */
+.lobby__logo {
+  --fs-title-heavy: var(--logo-sm);
+  --fs-title-plain-menu: var(--logo-sm-plain);
+  --title-gap-menu: var(--logo-sm-gap);
+  --title-room-block: var(--logo-sm-room-block);
+  --title-room-inline: var(--logo-sm-room-inline);
+  display: flex;
+  min-inline-size: 0;
+}
+
+.lobby__code-box {
+  display: grid;
   justify-items: center;
-  text-align: center;
+  gap: var(--space-2);
 }
 
-.host__eyebrow {
-  margin: 0;
-  color: var(--text-muted);
+.lobby__code {
+  font-size: var(--fs-lobby-code);
+  min-block-size: var(--tap-min);
+  padding-block: var(--space-4);
 }
 
-.host__heading {
+.lobby__exit {
+  justify-self: end;
+}
+
+/* isi: dua kolom (kiri ±40%) */
+.lobby__body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'join students'
+    'soal students'
+    'start students';
+  min-block-size: 0;
+}
+
+.lobby__join,
+.lobby__soal,
+.lobby__start {
+  padding: var(--lobby-section-pad) var(--lobby-pad);
+  border-inline-end: var(--border-2) solid var(--line-bar);
+}
+
+.lobby__join {
+  grid-area: join;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-12);
+}
+
+.lobby__soal {
+  grid-area: soal;
+  display: grid;
+  gap: var(--space-12);
+  border-block-start: var(--border-2) solid var(--line-bar);
+}
+
+.lobby__start {
+  grid-area: start;
+  display: grid;
+  align-content: end;
+  /* tanpa garis atas: Mulai duduk di dasar kolom kiri, ruang kosong di atasnya bukan bagian baru */
+}
+
+.lobby__label {
   margin: 0;
   color: var(--text-strong);
   font-size: var(--fs-value);
@@ -57,22 +141,8 @@
   line-height: var(--lh-value);
 }
 
-.lobby__url {
-  margin: 0;
-  color: var(--text-body);
-  font-size: var(--fs-body-lg);
-  line-height: var(--lh-body);
-  overflow-wrap: anywhere;
-}
-
-.lobby__link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--tap-min); /* area sentuh ≥ 44px di HP */
-  color: var(--side-left-solid);
-  font-weight: var(--fw-semibold);
-  text-decoration: underline;
-  text-underline-offset: var(--space-4);
+.lobby__label--start {
+  justify-self: start;
 }
 
 .lobby__qr {
@@ -80,9 +150,284 @@
   place-items: center;
 }
 
-@media (min-width: 900px) {
-  .host {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+.lobby__qr .qr {
+  inline-size: var(--lobby-qr);
+}
+
+/* pemisah "atau": garis tipis di kiri-kanan kata */
+.lobby__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  inline-size: min(100%, var(--lobby-or-w));
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.lobby__or::before,
+.lobby__or::after {
+  content: '';
+  flex: 1;
+  border-block-start: var(--border-1) solid var(--line-bar);
+}
+
+#btn-copy-link[data-copied='true'] {
+  border-color: var(--pill-level-line);
+  background: var(--pill-level-bg);
+  color: var(--pill-level-text);
+}
+
+.lobby__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-tag);
+  line-height: var(--lh-tag);
+  text-align: center;
+}
+
+.lobby__summary-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-block-size: var(--tap-min);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+
+.lobby__summary-row[hidden] {
+  display: none;
+}
+
+.lobby__summary {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+}
+
+/* kanan: judul tetap, grid di-scroll sendiri */
+.lobby__students {
+  grid-area: students;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.lobby__students-title {
+  margin: 0;
+  padding: var(--lobby-section-pad) var(--lobby-pad) var(--space-12);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-size: var(--fs-lobby-students);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby__students > .lobby__hint {
+  grid-row: 2;
+  padding-inline: var(--lobby-pad);
+  text-align: start;
+}
+
+.lobby__scroll {
+  grid-row: 3; /* tetap di baris 1fr walau keterangan penolakan tersembunyi */
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--lobby-pad) var(--lobby-section-pad);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.lobby__scroll::-webkit-scrollbar {
+  inline-size: var(--scrollbar-size);
+}
+
+.lobby__scroll::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.lobby__scroll::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--scrollbar-thumb);
+}
+
+/* grid kartu siswa: tinggi tidak dibatasi di sini (wadah .lobby__scroll yang menggulir) */
+.lobby .plist--grid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--lobby-tile-min), 1fr));
+  gap: var(--space-12);
+  max-block-size: none;
+  overflow: visible;
+}
+
+.lobby .plist__tile {
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-8);
+  border-radius: var(--radius-lg);
+  animation: lobby-tile-in var(--dur-pop) var(--ease-pop) both;
+}
+
+/* siswa baru: muncul halus (fade + scale); reduced-motion dimatikan global di motion.css */
+@keyframes lobby-tile-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--lobby-tile-in-scale));
+  }
+}
+
+/* keadaan kosong */
+.lobby__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  padding: var(--space-40) var(--space-16);
+  border: var(--border-2) dashed var(--line-control);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.lobby__empty[hidden] {
+  display: none;
+}
+
+.lobby__empty-icon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--lobby-empty-icon);
+  block-size: var(--lobby-empty-icon);
+  margin-block-end: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.lobby__empty-icon .icon {
+  inline-size: 50%;
+  block-size: 50%;
+}
+
+.lobby__empty-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-body);
+}
+
+.lobby__empty-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* lebar: keadaan kosong mengisi tinggi kolom kanan, isi di tengah */
+@media (min-width: 769px) {
+  .lobby__scroll {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lobby__scroll > .plist-wrap {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .lobby__empty {
+    flex: 1;
+    align-content: center;
+  }
+}
+
+/* ---------- lobi guru di HP/tablet potret: satu kolom, satu scroll (layar), Mulai menempel di bawah ---------- */
+@media (max-width: 768px) {
+  .screen--lobby {
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lobby {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: 100%;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .lobby__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand exit'
+      'code code';
+    row-gap: var(--space-8);
+    padding-block-start: calc(var(--space-12) + var(--safe-top));
+  }
+
+  .lobby__brand {
+    grid-area: brand;
+  }
+
+  .lobby__exit {
+    grid-area: exit;
+  }
+
+  .lobby__code-box {
+    grid-area: code;
+  }
+
+  .lobby__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'join'
+      'soal'
+      'students'
+      'start';
+  }
+
+  .lobby__join,
+  .lobby__soal,
+  .lobby__start {
+    border-inline-end: 0;
+  }
+
+  .lobby__students {
+    display: block;
+    border-block-start: var(--border-2) solid var(--line-bar);
+  }
+
+  /* judul menempel di atas saat daftar digulir (scroll = layar) */
+  .lobby__students-title {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+  }
+
+  .lobby__scroll {
+    overflow: visible;
+  }
+
+  .lobby__start {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    padding-block: var(--space-12) calc(var(--space-12) + var(--safe-bottom));
+    background: var(--surface-card);
+    box-shadow: var(--shadow-sticky-bar);
   }
 }
 

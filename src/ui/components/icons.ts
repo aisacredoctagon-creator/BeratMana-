@@ -27,7 +27,11 @@ export type IconName =
   | 'strike'
   | 'ban'
   | 'caretUp'
-  | 'caretDown';
+  | 'caretDown'
+  | 'info'
+  | 'logout'
+  | 'pencil'
+  | 'users';
 
 interface IconDef {
   viewBox: string;
@@ -153,6 +157,26 @@ const ICONS: Record<IconName, IconDef> = {
   clock: {
     viewBox: '0 0 24 24',
     body: `<circle cx="12" cy="12" r="9" ${STROKE} stroke-width="2.2"/><path d="M12 7v5.2l3.4 2" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** "i" dalam lingkaran: info permainan di header lobi guru. */
+  info: {
+    viewBox: '0 0 24 24',
+    body: `<circle cx="12" cy="12" r="9" ${STROKE} stroke-width="2.2"/><path d="M12 11v5.5" ${STROKE} stroke-width="2.4"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/>`,
+  },
+  /** Pintu + panah keluar: tombol Keluar (tutup ruangan). */
+  logout: {
+    viewBox: '0 0 24 24',
+    body: `<path d="M10 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H10M14.5 8l4 4-4 4M18.5 12H9.5" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** Pensil: ubah pengaturan soal. */
+  pencil: {
+    viewBox: '0 0 24 24',
+    body: '<path d="M4.5 19.5l1-4.2L15.8 5a2.1 2.1 0 013 3L8.5 18.3z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  },
+  /** Dua orang: keadaan kosong daftar siswa. */
+  users: {
+    viewBox: '0 0 24 24',
+    body: `<circle cx="9" cy="8.5" r="3.5" ${STROKE} stroke-width="2"/><path d="M2.8 19.5a6.2 6.2 0 0112.4 0" ${STROKE} stroke-width="2"/><path d="M15.2 5.3a3.5 3.5 0 010 6.4M17.6 14.2a6.2 6.2 0 013.6 5.3" ${STROKE} stroke-width="2"/>`,
   },
 };
 
