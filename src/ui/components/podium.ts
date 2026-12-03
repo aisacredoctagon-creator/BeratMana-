@@ -67,15 +67,6 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
       const others = rows.slice(3);
       rest.el.hidden = others.length === 0;
       rest.render(others.map((r, i) => ({ key: i, name: r.name, avatar: r.avatar, rank: r.rank, value: fmt(r.score), self: r.self })));
-      // daftar panjang: gulirkan ke baris sendiri (layar baru tampil setelah render, jadi tunggu satu frame)
-      window.requestAnimationFrame(() => {
-        const list = rest.el.querySelector<HTMLElement>('.plist');
-        const mine = list?.querySelector<HTMLElement>('[data-self="true"]');
-        if (!list || !mine) return;
-        const l = list.getBoundingClientRect();
-        const m = mine.getBoundingClientRect();
-        if (l.height > 0) list.scrollTop += m.top - l.top - (l.height - m.height) / 2;
-      });
     },
   };
 }

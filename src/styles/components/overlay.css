@@ -12,12 +12,14 @@
 
 .sheet {
   --_gap: var(--space-16);
+  --_pad-x: var(--space-24); /* padding samping; di bottom sheet ditambah area aman */
+  --_close-x: calc(var(--space-12) + var(--space-24) - var(--_pad-x)); /* geser X ke pojok tanpa masuk area notch */
   display: grid;
   gap: var(--_gap);
   inline-size: min(100%, var(--sheet-max-w));
   max-block-size: 100%;
   overflow-y: auto;
-  padding: var(--space-24);
+  padding: var(--space-24) var(--_pad-x);
   border: var(--border-2) solid var(--line-bar);
   border-radius: var(--radius-xl);
   background: var(--surface-card);
@@ -44,17 +46,17 @@
 }
 
 .sheet__close > .sym-btn {
-  transform: translate(var(--space-12), calc(-1 * var(--space-12)));
+  transform: translate(var(--_close-x), calc(-1 * var(--space-12)));
 }
 
 @media (hover: hover) {
   .sheet__close > .sym-btn:hover {
-    transform: translate(var(--space-12), calc(-1 * var(--space-12) + var(--lift)));
+    transform: translate(var(--_close-x), calc(-1 * var(--space-12) + var(--lift)));
   }
 }
 
 .sheet__close > .sym-btn:active {
-  transform: translate(var(--space-12), calc(-1 * var(--space-12) + var(--press-travel-sm)));
+  transform: translate(var(--_close-x), calc(-1 * var(--space-12) + var(--press-travel-sm)));
 }
 
 .sheet--closable .sheet__title {
@@ -154,6 +156,7 @@
     inline-size: 100%;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     padding-block-end: calc(var(--space-24) + var(--safe-bottom));
+    --_pad-x: max(var(--space-24), var(--safe-left), var(--safe-right)); /* landscape berponi */
     animation-name: sheet-up;
   }
 }

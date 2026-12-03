@@ -5,7 +5,8 @@
  * First (posisi sebelum, termasuk transform yang sedang berjalan) → urutkan ulang → Last → Invert (translateY) →
  * Play (transisi transform ke 0). Hanya transform/opacity; semua baca DOM dikumpulkan dalam satu tahap supaya tidak
  * terjadi layout berulang (lancar untuk 30+ siswa). Baris yang naik mendapat kilau + lencana ▲, yang turun lencana ▼.
- * Peringkat 1–3 (skor > 0) berwarna penuh emas/perak/perunggu; selebihnya hanya garis di atas putih.
+ * Hanya baris TERATAS untuk peringkat 1, 2, dan 3 (skor > 0) yang berwarna penuh emas/perak/perunggu; siswa seri di
+ * peringkat yang sama di bawahnya dan peringkat 4+ hanya bergaris di atas putih.
  * Tidak pernah menggulir otomatis: posisi scroll milik pengguna (`overflow-anchor: none` di CSS).
  */
 import type { AvatarSpec } from '../../game/avatar';
@@ -34,10 +35,19 @@ export function countValue(from: number, to: number, t: number): number {
   return Math.round(from + (to - from) * e);
 }
 
-/** Warna baris: 1–3 = emas/perak/perunggu (seri berbagi warna); tanpa warna selama belum ada skor (semua seri di 0). */
-export function boardTier(rank: number, score: number): 'gold' | 'silver' | 'bronze' | 'none' {
-  if (score <= 0) return 'none';
-  return rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : 'none';
+export type BoardTier = 'gold' | 'silver' | 'bronze' | 'none';
+
+/**
+ * Warna tiap baris (urutan = urutan tampil): hanya baris PERTAMA dengan peringkat 1, 2, dan 3 yang diberi
+ * emas/perak/perunggu; siswa seri di bawahnya tanpa warna. Tanpa warna selama skor masih 0 (semua seri di awal).
+ */
+export function boardTiers(entries: readonly { rank: number; score: number }[]): BoardTier[] {
+  const taken = new Set<number>();
+  return entries.map(({ rank, score }) => {
+    if (score <= 0 || rank > 3 || taken.has(rank)) return 'none';
+    taken.add(rank);
+    return rank === 1 ? 'gold' : rank === 2 ? 'silver' : 'bronze';
+  });
 }
 
 const fmt = (n: number): string => n.toLocaleString('id-ID');
@@ -151,6 +161,7 @@ export function createScoreboard(o: { id: string; label: string; empty: string }
       // perbarui isi + urutan DOM (hanya memindahkan node yang tidak di tempatnya)
       const live = new Set<number>();
       const moved: { r: Row; dir: 'up' | 'down' }[] = [];
+      const tiers = boardTiers(entries);
       entries.forEach((e, i) => {
         live.add(e.key);
         let r = rows.get(e.key);
@@ -162,7 +173,7 @@ export function createScoreboard(o: { id: string; label: string; empty: string }
         if (list.children[i] !== r.el) list.insertBefore(r.el, list.children[i] ?? null);
         if (!fresh && i !== r.index) moved.push({ r, dir: i < r.index ? 'up' : 'down' });
         r.index = i;
-        r.el.dataset.tier = boardTier(e.rank, e.score);
+        r.el.dataset.tier = tiers[i] ?? 'none';
         r.el.dataset.away = e.away ? 'true' : 'false';
         if (r.rank.textContent !== String(e.rank)) r.rank.textContent = String(e.rank);
         if (r.name.textContent !== e.name) r.name.textContent = e.name;

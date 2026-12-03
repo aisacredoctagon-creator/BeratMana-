@@ -7,7 +7,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--screen-pad-start) var(--gutter) var(--screen-pad-end);
-  padding-inline-end: max(var(--gutter), var(--safe-right)); /* area aman kanan (landscape berponi) */
   background: var(--stage-bg);
   color: var(--stage-text);
 }
@@ -552,8 +551,10 @@
 }
 
 /* ---------- daftar peringkat 4+ di atas panggung gelap ---------- */
+/* daftar peringkat 4+ tidak di-scroll sendiri: seluruh layar hasil yang di-scroll (tanpa scroll ganda) */
 .plist--stage {
-  max-block-size: var(--result-list-h);
+  max-block-size: none;
+  overflow: visible;
   text-align: start;
 }
 

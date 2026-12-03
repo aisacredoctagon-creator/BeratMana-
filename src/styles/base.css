@@ -81,6 +81,18 @@ canvas {
   outline-offset: var(--ring-offset);
 }
 
+/* kolom isian: kursor dan sorotan teks memakai warna tema, bukan biru bawaan browser */
+input,
+textarea {
+  caret-color: var(--caret);
+}
+
+input::selection,
+textarea::selection {
+  background: var(--selection-bg);
+  color: var(--text-strong);
+}
+
 /* target fokus programatik (judul/wadah bertabindex -1) tidak pernah bercincin */
 [tabindex='-1']:focus-visible {
   outline: none;

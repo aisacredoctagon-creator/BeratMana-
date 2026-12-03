@@ -124,6 +124,9 @@
   --focus-ring: var(--color-rose-600);
   --focus-ring-on-dark: var(--color-amber-300);
   --focus-ring-light: var(--color-rose-600); /* sama dengan --focus-ring; dipakai layar terang di dalam .screen--stage */
+  --selection-bg: var(--color-rose-300); /* turunan: sorotan teks terpilih di kolom isian (bukan biru bawaan; teks slate-900 ≈ 9:1) */
+  --caret: var(--color-rose-600); /* turunan: kursor ketik kolom isian */
+  --autofill-cover: 100vmax; /* turunan: bayangan dalam yang menutup latar biru/kuning isian otomatis browser */
 
   /* warna peringkat (turunan): latar/isi + varian gelap untuk garis dan teks di atas warna itu (kontras ≥ 4,5:1) */
   --rank-gold: var(--color-amber-400);
@@ -550,9 +553,7 @@
   --fs-podium-badge: max(1.25rem, calc(32 * var(--u)));
   --podium-step: 450ms; /* jeda naik 3 → 2 → 1 */
   --podium-rise: var(--space-64);
-  --result-list-rows: 5; /* daftar peringkat 4+ : tinggi = 5 baris, sisanya discroll */
   --result-row-h: clamp(48px, calc(56 * var(--u)), 64px);
-  --result-list-h: calc(var(--result-list-rows) * var(--result-row-h) + (var(--result-list-rows) - 1) * var(--space-8));
   --fs-result-row: max(1.0625rem, calc(22 * var(--u)));
   --fs-result-hero: max(2rem, calc(48 * var(--u)));
 
@@ -692,7 +693,7 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  --gutter: max(var(--space-16), var(--safe-left));
+  --gutter: max(var(--space-16), var(--safe-left), var(--safe-right)); /* simetris: aman dari notch kiri DAN kanan (landscape) */
 
   /* padding atas/bawah layar yang bisa di-scroll (judul, game over): ruang napas + area aman (home indicator) */
   --screen-pad-start: calc(var(--space-24) + var(--safe-top));
@@ -713,7 +714,7 @@
     --game-pad-bottom: calc(16 * var(--u));
     --bubble-pad: calc(12 * var(--u));
     --fs-expr: clamp(1.125rem, 24cqi, calc(48 * var(--u)));
-    --gutter: max(var(--space-12), var(--safe-left));
+    --gutter: max(var(--space-12), var(--safe-left), var(--safe-right));
     /* papan skor guru di HP: baris lebih rendah, font tetap ≥ 20px */
     --board-row-h: clamp(56px, calc(64 * var(--u)), 64px);
     --fs-board: 1.25rem;

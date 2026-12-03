@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardTier, countValue } from './scoreboard';
+import { boardTiers, countValue } from './scoreboard';
 
 describe('hitung-naik skor papan skor', () => {
   it('mulai dari nilai awal, berakhir tepat di nilai akhir', () => {
@@ -26,15 +26,20 @@ describe('hitung-naik skor papan skor', () => {
 });
 
 describe('warna baris papan skor (peringkat 1–3)', () => {
-  it('emas/perak/perunggu sesuai peringkat; seri berbagi warna', () => {
-    expect(boardTier(1, 300)).toBe('gold');
-    expect(boardTier(2, 200)).toBe('silver');
-    expect(boardTier(3, 100)).toBe('bronze');
-    expect(boardTier(4, 50)).toBe('none');
-    expect([boardTier(1, 90), boardTier(1, 90)]).toEqual(['gold', 'gold']);
+  const t = (...rs: [number, number][]) => boardTiers(rs.map(([rank, score]) => ({ rank, score })));
+
+  it('emas/perak/perunggu untuk baris teratas peringkat 1, 2, 3; peringkat 4+ tanpa warna', () => {
+    expect(t([1, 300], [2, 200], [3, 100], [4, 50])).toEqual(['gold', 'silver', 'bronze', 'none']);
+  });
+
+  it('seri: hanya baris teratas di peringkat itu yang berwarna', () => {
+    expect(t([1, 300], [2, 200], [2, 200], [4, 100])).toEqual(['gold', 'silver', 'none', 'none']);
+    expect(t([1, 90], [1, 90], [3, 50])).toEqual(['gold', 'none', 'bronze']);
+    expect(t([1, 90], [1, 90], [1, 90], [4, 10])).toEqual(['gold', 'none', 'none', 'none']);
   });
 
   it('belum ada skor (semua seri di 0) = tanpa warna', () => {
-    expect(boardTier(1, 0)).toBe('none');
+    expect(t([1, 0], [1, 0])).toEqual(['none', 'none']);
+    expect(t([1, 50], [2, 0])).toEqual(['gold', 'none']);
   });
 });
