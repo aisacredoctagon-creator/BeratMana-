@@ -10,76 +10,76 @@
   },
   "placement": {
     "cat": {
-      "graduation-cap": {"x": 0, "y": -36.5},
-      "crown": {"x": 0, "y": -46.5},
-      "top-hat": {"x": 0, "y": -50},
-      "billed-cap": {"x": 0, "y": -48.4},
-      "womans-hat": {"x": 0, "y": -46},
-      "ribbon": {"x": 20.4, "y": -34},
-      "flower": {"x": 22.1, "y": -32.3}
+      "graduation-cap": {"x": 0, "y": -30.5},
+      "crown": {"x": 0, "y": -46},
+      "top-hat": {"x": 0, "y": -45},
+      "billed-cap": {"x": -10.5, "y": -38.4},
+      "womans-hat": {"x": 0, "y": -37},
+      "ribbon": {"x": 20.4, "y": -22},
+      "flower": {"x": 22.1, "y": -25.8}
     },
     "dog": {
-      "graduation-cap": {"x": 0, "y": -54.2},
+      "graduation-cap": {"x": 0, "y": -46.7},
       "crown": {"x": 0, "y": -67, "scale": 1.15},
-      "top-hat": {"x": 0, "y": -69.3, "scale": 1.06},
-      "billed-cap": {"x": 0, "y": -69.3, "scale": 1.15},
-      "womans-hat": {"x": 0, "y": -61.5},
-      "ribbon": {"x": 24, "y": -52.5, "scale": 1.14},
-      "flower": {"x": 26, "y": -50.5, "scale": 1.16}
+      "top-hat": {"x": 0, "y": -61.3, "scale": 1.06},
+      "billed-cap": {"x": -9, "y": -57.8, "scale": 1.15},
+      "womans-hat": {"x": 0, "y": -53.5},
+      "ribbon": {"x": 24, "y": -40, "scale": 1.14},
+      "flower": {"x": 26, "y": -42, "scale": 1.16}
     },
     "bear": {
-      "graduation-cap": {"x": 0, "y": -49},
-      "crown": {"x": 0, "y": -59.2},
-      "top-hat": {"x": 0, "y": -62.7},
-      "billed-cap": {"x": 0, "y": -61.1},
-      "womans-hat": {"x": 0, "y": -56.4},
-      "ribbon": {"x": 20.7, "y": -46.6},
-      "flower": {"x": 22.4, "y": -44.9}
+      "graduation-cap": {"x": 0, "y": -47},
+      "crown": {"x": 0, "y": -58.2},
+      "top-hat": {"x": 0, "y": -56.2},
+      "billed-cap": {"x": -7.5, "y": -45.6},
+      "womans-hat": {"x": 0, "y": -47.9},
+      "ribbon": {"x": 20.7, "y": -34.1},
+      "flower": {"x": 22.4, "y": -38.4}
     },
     "panda": {
-      "graduation-cap": {"x": 0, "y": -49.5},
-      "crown": {"x": 0, "y": -59.8},
-      "top-hat": {"x": 0, "y": -63.4},
-      "billed-cap": {"x": 0, "y": -61.9},
-      "womans-hat": {"x": 0, "y": -56.8},
-      "ribbon": {"x": 21, "y": -47.1},
-      "flower": {"x": 22.8, "y": -45.4}
+      "graduation-cap": {"x": 0, "y": -43.5},
+      "crown": {"x": 0, "y": -56.8},
+      "top-hat": {"x": 0, "y": -56.9},
+      "billed-cap": {"x": -9, "y": -44.9},
+      "womans-hat": {"x": 0, "y": -48.3},
+      "ribbon": {"x": 21, "y": -33.1},
+      "flower": {"x": 22.8, "y": -38.9}
     },
     "tiger": {
-      "graduation-cap": {"x": 0, "y": -52.2},
-      "crown": {"x": 0, "y": -61.1, "scale": 0.93},
-      "top-hat": {"x": 0, "y": -64.4, "scale": 0.92},
-      "billed-cap": {"x": 0, "y": -63, "scale": 0.93},
-      "womans-hat": {"x": 0, "y": -59.5},
-      "ribbon": {"x": 19.3, "y": -49.4, "scale": 0.92},
-      "flower": {"x": 20.9, "y": -47.8, "scale": 0.93}
+      "graduation-cap": {"x": 0, "y": -47.7},
+      "crown": {"x": 0, "y": -56.1, "scale": 0.93},
+      "top-hat": {"x": 0, "y": -60.4, "scale": 0.92},
+      "billed-cap": {"x": -9, "y": -49, "scale": 0.93},
+      "womans-hat": {"x": 0, "y": -46.5},
+      "ribbon": {"x": 19.3, "y": -38.4, "scale": 0.92},
+      "flower": {"x": 20.9, "y": -41.8, "scale": 0.93}
     },
     "monkey": {
-      "graduation-cap": {"x": 0, "y": -47.3},
-      "crown": {"x": 0, "y": -57.5},
-      "top-hat": {"x": 0, "y": -61.1},
-      "billed-cap": {"x": 0, "y": -59.5},
-      "womans-hat": {"x": 0, "y": -54.6},
-      "ribbon": {"x": 20.8, "y": -44.9},
-      "flower": {"x": 22.5, "y": -43.2}
+      "graduation-cap": {"x": 0, "y": -42.8},
+      "crown": {"x": 0, "y": -56.5},
+      "top-hat": {"x": 0, "y": -51.6},
+      "billed-cap": {"x": -8, "y": -44.5},
+      "womans-hat": {"x": 0, "y": -46.1},
+      "ribbon": {"x": 20.8, "y": -32.4},
+      "flower": {"x": 22.5, "y": -36.2}
     },
     "pig": {
-      "graduation-cap": {"x": 0, "y": -52},
-      "crown": {"x": 0, "y": -63.4, "scale": 1.07},
-      "top-hat": {"x": 0, "y": -67.1, "scale": 1.06},
-      "billed-cap": {"x": 0, "y": -65.5, "scale": 1.07},
-      "womans-hat": {"x": 0, "y": -59.3},
-      "ribbon": {"x": 22.3, "y": -49.9, "scale": 1.06},
-      "flower": {"x": 24.1, "y": -48, "scale": 1.08}
+      "graduation-cap": {"x": 0, "y": -45.5},
+      "crown": {"x": 0, "y": -60.9, "scale": 1.07},
+      "top-hat": {"x": 0, "y": -58.1, "scale": 1.06},
+      "billed-cap": {"x": -10, "y": -52.5, "scale": 1.07},
+      "womans-hat": {"x": 0, "y": -50.3},
+      "ribbon": {"x": 22.3, "y": -35.9, "scale": 1.06},
+      "flower": {"x": 24.1, "y": -40.5, "scale": 1.08}
     },
     "koala": {
-      "graduation-cap": {"x": 0, "y": -51.1},
-      "crown": {"x": 0, "y": -63.8, "scale": 1.14},
-      "top-hat": {"x": 0, "y": -66.2, "scale": 1.06},
-      "billed-cap": {"x": 0, "y": -66.1, "scale": 1.14},
-      "womans-hat": {"x": 0, "y": -58.4},
-      "ribbon": {"x": 23.8, "y": -49.3, "scale": 1.13},
-      "flower": {"x": 25.8, "y": -47.4, "scale": 1.15}
+      "graduation-cap": {"x": 0, "y": -40.1},
+      "crown": {"x": 0, "y": -53.8, "scale": 1.14},
+      "top-hat": {"x": 0, "y": -52.2, "scale": 1.06},
+      "billed-cap": {"x": -11, "y": -39.1, "scale": 1.14},
+      "womans-hat": {"x": 0, "y": -42.4},
+      "ribbon": {"x": 23.8, "y": -27.3, "scale": 1.13},
+      "flower": {"x": 25.8, "y": -31.9, "scale": 1.15}
     }
   }
 }

@@ -28,8 +28,14 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const round = (n: number, d = 1): number => Math.round(n * 10 ** d) / 10 ** d;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/* ================= status (localStorage) ================= */
+/* ================= status (localStorage) =================
+ * Simpanan hanya dipakai alat ini (game tidak pernah membaca localStorage untuk avatar; nilai game = berkas).
+ * `base` = isi berkas saat simpanan dibuat: bila berkas sudah berubah (mis. koordinat final diterapkan), simpanan lama
+ * dibuang supaya tidak menimpa nilai berkas yang lebih baru. */
+const FILE_SIG = JSON.stringify(FILE);
+
 interface Saved {
+  base: string;
   cfg: AvatarConfig;
   animal: AnimalId;
   accessory: WornAccessory;
@@ -44,7 +50,7 @@ function load(): Saved {
   let fine = false;
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Partial<Saved> | null;
-    if (raw?.cfg) {
+    if (raw?.cfg && raw.base === FILE_SIG) {
       for (const x of WORN) {
         const a = raw.cfg.accessories?.[x];
         if (a) for (const k of ['size', 'rotate', 'animalShiftY', 'animalScale'] as const) if (isNum(a[k])) cfg.accessories[x][k] = a[k];
@@ -60,7 +66,7 @@ function load(): Saved {
   } catch {
     /* simpanan rusak: mulai dari berkas */
   }
-  return { cfg, animal, accessory, fine };
+  return { base: FILE_SIG, cfg, animal, accessory, fine };
 }
 
 const state = load();
