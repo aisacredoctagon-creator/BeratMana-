@@ -476,7 +476,6 @@
   --countdown-pop-peak: 1.14;
   --countdown-pop-end: 0.9;
   --room-code-text: var(--color-question-text);
-  --copy-highlight: var(--color-amber-200); /* turunan: sorotan kode ruangan yang tersalin (teks 12:1) */
   --qr-size: clamp(160px, calc(256 * var(--u)), 320px); /* layar kelas: QR membesar sampai 320px */
   --qr-pad: var(--space-12);
   --qr-bg: var(--color-white);

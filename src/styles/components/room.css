@@ -90,8 +90,9 @@
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
+/* seleksi tetap ada (salin manual), tapi tanpa sorotan warna: umpan balik cukup dari petunjuk "Tersalin!" */
 .room-code--copy::selection {
-  background: var(--copy-highlight);
+  background: var(--transparent);
   color: var(--room-code-text);
 }
 
@@ -99,10 +100,6 @@
   .room-code--copy:hover {
     background: var(--surface-sunken);
   }
-}
-
-.room-code--copy[data-copied='true'] {
-  background: var(--copy-highlight);
 }
 
 .room-code__hint {
