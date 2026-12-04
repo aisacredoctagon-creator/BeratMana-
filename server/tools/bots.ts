@@ -1,5 +1,6 @@
 /*
- * Bot siswa untuk uji beban dan demo:  npm run bots -- KODE            (bot masuk ke ruangan guru yang sudah ada)
+ * Bot siswa untuk uji beban dan demo:  npm run bots -- LINK|KODE       (bot masuk ke ruangan guru yang sudah ada;
+ *                                       LINK = hasil tombol "Salin Link" di lobi guru, berisi ?room=KODE)
  *                                       npm run bots -- --create --start  (bot membuat ruangan sendiri, jadi guru juga)
  *
  * Tiap bot membuka WebSocket sendiri, masuk dengan nama unik, lalu menjawab dengan kemampuan dan kecepatan acak.
@@ -18,7 +19,8 @@ import type { CreateRoomResponse, HostState, ServerMessage, StudentState } from 
 /* ================= argumen ================= */
 const HELP = `
 Pemakaian:
-  npm run bots -- KODE [opsi]          masuk ke ruangan yang sudah dibuka guru
+  npm run bots -- LINK [opsi]          masuk ke ruangan guru: tempel link dari tombol "Salin Link" di lobi guru
+  npm run bots -- KODE [opsi]          (atau kode 6 karakter, bila diketahui)
   npm run bots -- --create [opsi]      buat ruangan sendiri (bot ini jadi guru juga)
 
 Opsi:
@@ -36,6 +38,7 @@ Hanya dengan --create:
   --duration <60|120|180|300>   detik (bawaan 60)
 
 Contoh:
+  npm run bots -- "http://192.168.1.10:5173/BeratMana-/?room=ABC234" -n 50
   npm run bots -- ABC234
   npm run bots -- ABC234 -n 30 -a 0.7
   npm run bots -- --create --start --duration 60
@@ -72,7 +75,16 @@ const MAX_S = Math.max(MIN_S, num(opt.max, 4.5));
 const BASE = String(opt.url ?? 'http://localhost:8787').replace(/\/+$/, '');
 const WS_BASE = BASE.replace(/^http/, 'ws');
 const CREATE = opt.create === true;
-const given = (rest[0] ?? '').toUpperCase();
+/** Kode ruangan dari argumen: link lobi guru (`...?room=KODE`) atau kode 6 karakter. Kosong bila tidak dikenali. */
+function roomCodeFrom(arg: string): string {
+  const m = /[?&]room=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(arg) ?? /^\s*([A-Za-z0-9]{6})\s*$/.exec(arg);
+  return m ? (m[1] as string).toUpperCase() : '';
+}
+const given = roomCodeFrom(rest[0] ?? '');
+if (!CREATE && rest[0] && !given) {
+  console.error(`Tidak menemukan kode ruangan di "${rest[0]}". Tempel link dari tombol "Salin Link" (berisi ?room=KODE).`);
+  process.exit(1);
+}
 if (!CREATE && !given) {
   console.log(HELP);
   process.exit(1);

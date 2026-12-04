@@ -8,13 +8,13 @@ echo  Bot Kelas Berat Mana
 echo  --------------------
 echo  Memasukkan siswa bot ke ruangan, lalu menjawab soal seperti siswa sungguhan.
 echo.
-echo  Cara 1: buka http://localhost:5173/BeratMana-/ , klik Buat Ruangan, catat kodenya,
-echo          isi kode di bawah, tunggu bot masuk, lalu tekan Mulai di layar guru.
-echo  Cara 2: kosongkan kode: bot membuat ruangan sendiri dan jadi guru.
+echo  Cara 1: buka http://localhost:5173/BeratMana-/ , klik Buat Ruangan, klik "Salin Link",
+echo          tempel link di bawah, tunggu bot masuk, lalu tekan Mulai di layar guru.
+echo  Cara 2: kosongkan link: bot membuat ruangan sendiri dan jadi guru.
 echo.
 
 set KODE=
-set /p KODE=Kode ruangan (6 karakter, kosong = bot buat ruangan sendiri):
+set /p KODE=Link ruangan (dari Salin Link; kosong = bot buat ruangan sendiri):
 set JUMLAH=30
 set /p JUMLAH=Jumlah siswa bot [Enter = 30]:
 set ALAMAT=http://localhost:8787
@@ -45,7 +45,7 @@ echo.
 echo  Berhenti dengan Ctrl+C.
 echo.
 if "%KODE%"=="" goto buat
-call npm run bots -- %KODE% -n %JUMLAH% -u %ALAMAT%
+call npm run bots -- "%KODE%" -n %JUMLAH% -u %ALAMAT%
 goto selesai
 
 :buat
