@@ -2,8 +2,9 @@
  * Hasil akhir: podium (juara 1 tengah dan tertinggi, 2 kiri, 3 kanan) + daftar peringkat 4 dan seterusnya.
  * Dipakai layar hasil guru dan siswa. Di atas blok: avatar besar (±55–60% lebar blok, juara 1 sedikit lebih besar). Blok
  * podium pendek berwarna sesuai peringkat (emas/perak/perunggu) berisi angka peringkat timbul (3D), nama, lalu skor. Warna dan tinggi blok mengikuti PERINGKAT (seri berbagi warna/tinggi),
- * posisi mengikuti urutan. Slot kosong (pemain < 3) tetap menempati tempatnya (visibility), jadi tata letak tidak
- * bergeser. Lihat DESIGN.md §4.23.
+ * posisi mengikuti urutan. Slot kosong (pemain < 3) tampil sebagai blok bayangan bergaris putus (tanpa avatar), jadi
+ * tata letak tidak bergeser dan tidak berlubang. Juara 1: kilau (SVG dekoratif); konfeti statis di sekitar
+ * tiap avatar (CSS). Lihat DESIGN.md §4.23, A106 dan A107.
  */
 import type { AvatarSpec } from '../../game/avatar';
 import { h } from '../dom';
@@ -20,6 +21,27 @@ export interface ResultEntry {
 }
 
 const fmt = (n: number): string => n.toLocaleString('id-ID');
+
+const NS = 'http://www.w3.org/2000/svg';
+
+/** Bintang kilau 4 sudut berpusat di (x, y) dengan jari-jari r (satuan viewBox). */
+const sparkle = (x: number, y: number, r: number): string =>
+  `<path class="podium__spark" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
+
+/**
+ * Hiasan juara 1: tiga kilau dekat avatar. Kanvas = avatar + 15% tiap sisi (viewBox -15..115, satuan persen avatar),
+ * badan hewan ±18–82. Warna lewat kelas (token di stage.css). Tampil hanya untuk peringkat 1 (CSS).
+ */
+function createSparkles(): SVGSVGElement {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'podium__deco');
+  svg.setAttribute('viewBox', '-15 -15 130 130');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  // markup statis milik kode ini
+  svg.innerHTML = sparkle(10, 12, 8) + sparkle(92, 8, 6) + sparkle(100, 58, 4.5);
+  return svg;
+}
 
 /** Urutan tampil kiri → kanan: [juara 2, juara 1, juara 3]; angka = indeks di daftar urut peringkat. */
 export const PODIUM_ORDER = [1, 0, 2] as const;
@@ -40,7 +62,7 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
     const el = h(
       'li',
       { class: 'podium__slot', 'data-place': String(index + 1), 'data-empty': 'true' },
-      h('span', { class: 'podium__who' }, avatar),
+      h('span', { class: 'podium__who' }, h('span', { class: 'podium__halo' }, avatar, createSparkles())),
       h('span', { class: 'podium__block' }, badge, name, score),
       you,
     );
@@ -56,7 +78,18 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
       for (const s of slots) {
         const r = rows[s.index];
         s.el.dataset.empty = String(!r);
-        if (!r) continue;
+        if (!r) {
+          // slot kosong = blok bayangan (warna/tinggi menurut posisi); isi lama dibersihkan
+          delete s.el.dataset.tier;
+          s.el.dataset.self = 'false';
+          s.name.textContent = '';
+          s.score.textContent = '';
+          s.badge.textContent = '';
+          s.el.removeAttribute('aria-label');
+          s.el.setAttribute('aria-hidden', 'true');
+          continue;
+        }
+        s.el.removeAttribute('aria-hidden');
         setAvatar(s.avatar, r.avatar);
         s.name.textContent = r.name;
         s.score.textContent = fmt(r.score);

@@ -82,6 +82,7 @@
   /* peringkat (turunan; DESIGN.md §3.8): emas = amber-400, perak = slate-300, perunggu = coklat turunan */
   --color-bronze-50: #fcf3ea; /* turunan: latar muda baris peringkat 3 di tabel hasil */
   --color-bronze-100: #f7e4d2; /* turunan: muka angka podium perunggu */
+  --color-bronze-300: #e6a877; /* turunan: tutup blok podium perunggu (A106) */
   --color-bronze-400: #d4884a; /* turunan: perunggu */
   --color-bronze-700: #8f4c1d; /* turunan: sisi timbul angka podium perunggu */
   --color-bronze-900: #4a2208; /* turunan: perunggu gelap (4,9:1 di atas --color-bronze-400) */
@@ -146,6 +147,10 @@
   --rank-silver-deep: var(--color-slate-500);
   --rank-bronze-face: var(--color-bronze-100);
   --rank-bronze-deep: var(--color-bronze-700);
+  /* blok podium 3 tone (A106): tutup (lebih terang) → badan (--rank-*) → tepi bawah (--rank-*-deep, sama dengan sisi timbul angka) */
+  --rank-gold-cap: var(--color-amber-300);
+  --rank-silver-cap: var(--color-slate-200);
+  --rank-bronze-cap: var(--color-bronze-300);
   --podium-num-hl-color: var(--alpha-white-70);
   --podium-num-drop: var(--alpha-ink-07);
 
@@ -613,8 +618,33 @@
   --podium-num-stroke: 0.04em; /* garis tepi angka (warna gelap peringkat): pembawa kontras */
   --podium-num-hl: 0.025em; /* highlight tipis di tepi atas */
   --podium-num-pop: 0.6; /* animasi masuk: skala awal */
-  --podium-step: 450ms; /* jeda naik 3 → 2 → 1 */
-  --podium-rise: var(--space-64);
+  /* masuk (A106, total ±1 detik): blok naik dari lantai 3 → 2 → 1, lalu avatar memantul, lalu angka pop */
+  --podium-step: 150ms; /* jeda antar blok */
+  --podium-rise-dur: 400ms;
+  --podium-avatar-delay: 260ms; /* setelah bloknya mulai naik */
+  --podium-num-delay: 400ms;
+  --podium-avatar-pop: 0.6; /* avatar: skala awal */
+  /* bentuk blok (A106): tutup terang tipis + badan + tepi bawah solid seperti tombol 3D; sudut atas = radius tombol */
+  --podium-radius: var(--radius-button);
+  --podium-cap-h: clamp(6px, 6cqi, 14px);
+  --podium-edge: var(--depth-3d-lg); /* tepi bawah solid (cat di dalam blok: tanpa geser tata letak) */
+  /* motif (A106): garis skala timbangan di dasar blok, ≥ 768px saja */
+  --podium-tick-h: clamp(10px, 8cqi, 18px);
+  --podium-tick-step: clamp(8px, 6cqi, 12px); /* jarak garis kecil; garis besar tiap 5 */
+  --podium-tick-w: var(--border-2);
+  --podium-tick-opacity: 0.35;
+  --podium-tick-off: 0px; /* HP: tanpa zona motif (harus berunit: dipakai di calc) */
+  /* aksen (A107): kilau juara 1 + konfeti di sekitar tiap avatar; kanvas = avatar + 15% tiap sisi
+     (viewBox -15..115 = satuan persen avatar). Tanpa lingkaran, cincin, mahkota, maupun sorot. */
+  --podium-deco-out: -15%;
+  --podium-deco-room: calc(var(--podium-avatar-1) * 0.1); /* ruang di atas avatar untuk konfeti (semua slot, supaya sejajar) */
+  --podium-spark: var(--color-amber-400);
+  /* slot kosong (pemain < 3): blok bayangan bergaris putus */
+  --podium-ghost-bg: var(--alpha-ink-05);
+  --podium-ghost-line: var(--line-control);
+  /* konfeti statis (≥ 768px): 7 bentuk kecil mengelilingi avatar, di luar badan hewan */
+  --podium-confetti: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-15 -15 130 130'><g transform='translate(-4 34)'><rect x='-2' y='-4' width='4' height='8' rx='1' fill='%23fb7185' transform='rotate(25)'/></g><g transform='translate(2 74)'><circle r='2.5' fill='%2338bdf8'/></g><g transform='translate(26 -6)'><circle r='2' fill='%23818cf8'/></g><g transform='translate(58 -9)'><rect x='-2' y='-4' width='4' height='8' rx='1' fill='%23fbbf24' transform='rotate(-35)'/></g><g transform='translate(80 -2)'><circle r='2.2' fill='%2334d399'/></g><g transform='translate(104 40)'><rect x='-2' y='-4' width='4' height='8' rx='1' fill='%2338bdf8' transform='rotate(30)'/></g><g transform='translate(100 82)'><circle r='2.5' fill='%23fb7185'/></g></svg>");
+  --podium-confetti-opacity: 0.8;
   --result-row-h: clamp(48px, calc(56 * var(--u)), 64px);
   --fs-result-row: max(1.0625rem, calc(22 * var(--u)));
   --fs-result-hero: max(2rem, calc(48 * var(--u)));
@@ -768,6 +798,7 @@
 
   /* ---------- Z-INDEX ---------- */
   --z-bar: 10;
+  --z-behind: -1; /* turunan: hiasan di belakang isi dalam konteks tumpukan sendiri (isolation) */
   --z-sticky: 2; /* turunan: judul/bilah yang menempel di dalam layar yang di-scroll (lobi guru di HP) */
   --z-sticky-top: 3; /* turunan: tombol Keluar lobi di HP, di atas header lobi yang menempel */
   --z-overlay: 30;

@@ -546,6 +546,8 @@
 }
 
 .podium {
+  position: relative;
+  isolation: isolate; /* konfeti (z -1) di belakang slot, tetap di depan latar layar */
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
@@ -553,6 +555,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: clip; /* blok naik "dari lantai": bagian yang masih di bawah dasar podium terpotong (A106) */
 }
 
 .podium__slot {
@@ -563,8 +566,6 @@
   justify-items: center;
   align-content: end;
   min-inline-size: 0;
-  animation: podium-rise var(--dur-enter) var(--ease-out) backwards;
-  animation-delay: calc(var(--_order) * var(--podium-step));
 }
 
 /* naik berurutan 3 → 2 → 1 */
@@ -576,24 +577,82 @@
   --_order: 2;
 }
 
-.podium__slot[data-empty='true'] {
+/* slot kosong (pemain < 3): blok bayangan bergaris putus setinggi posisinya, tanpa avatar/isi (A106) */
+.podium__slot[data-empty='true'] .podium__who {
   visibility: hidden;
 }
 
-/* di atas blok: avatar dalam gelembung tipis, duduk dekat di atas blok */
+.podium__slot[data-empty='true'] .podium__block {
+  border: var(--border-2) dashed var(--podium-ghost-line);
+  border-block-end: 0;
+  background: var(--podium-ghost-bg);
+  box-shadow: none;
+}
+
+.podium__slot[data-empty='true'] .podium__block::after {
+  content: none;
+}
+
+/* di atas blok: avatar (tanpa lingkaran, A107) duduk dekat di atas blok; ruang kecil di atas untuk konfeti (semua slot) */
 .podium__who {
   display: grid;
   justify-items: center;
   inline-size: 100%;
-  padding-block-end: var(--podium-who-gap);
+  padding-block: var(--podium-deco-room) var(--podium-who-gap);
 }
 
-.podium .avatar,
+/* avatar + hiasannya; memantul masuk setelah bloknya naik */
+.podium__halo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  animation: podium-avatar-in var(--dur-pop) var(--ease-pop) backwards;
+  animation-delay: calc(var(--_order) * var(--podium-step) + var(--podium-avatar-delay));
+}
+
+/* konfeti statis datar mengelilingi tiap avatar (A107): satu gambar latar per slot, tanpa elemen DOM, di belakang
+   avatar; juara 3 dicerminkan supaya tidak kembar dengan juara 2. Hanya ≥ 768px. */
+@media (min-width: 768px) {
+  .podium__halo::before {
+    content: '';
+    position: absolute;
+    inset: var(--podium-deco-out);
+    z-index: var(--z-behind);
+    background: var(--podium-confetti) 0 0 / 100% 100% no-repeat;
+    opacity: var(--podium-confetti-opacity);
+    pointer-events: none;
+  }
+
+  .podium__slot[data-place='3'] .podium__halo::before {
+    transform: scaleX(-1);
+  }
+}
+
+/* juara 1: kilau (SVG, kanvas sama dengan konfeti; di luar alur, tidak menggeser tata letak) */
+.podium__deco {
+  position: absolute;
+  inset: var(--podium-deco-out);
+  display: none;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.podium__slot[data-tier='1'] .podium__deco {
+  display: block;
+}
+
+.podium__spark {
+  fill: var(--podium-spark);
+}
+
 .plist--stage .avatar {
   border-radius: var(--radius-full);
   background: var(--stage-rank-bg);
 }
 
+/* podium: avatar tanpa lingkaran latar/cincin (A107) */
 .podium .avatar {
   --_size: var(--podium-avatar);
 }
@@ -602,9 +661,22 @@
   --_size: var(--podium-avatar-1);
 }
 
-/* warna dan tinggi mengikuti PERINGKAT (seri berbagi warna dan tinggi) */
+/* tinggi slot kosong menurut posisi; slot terisi: warna dan tinggi mengikuti PERINGKAT (seri berbagi warna dan tinggi) */
+.podium__slot {
+  --_h: var(--podium-h-3);
+}
+
+.podium__slot[data-place='1'] {
+  --_h: var(--podium-h-1);
+}
+
+.podium__slot[data-place='2'] {
+  --_h: var(--podium-h-2);
+}
+
 .podium__slot[data-tier='1'] {
   --_bg: var(--rank-gold);
+  --_cap: var(--rank-gold-cap);
   --_ink: var(--rank-gold-dark);
   --_face: var(--rank-gold-face);
   --_deep: var(--rank-gold-deep);
@@ -613,6 +685,7 @@
 
 .podium__slot[data-tier='2'] {
   --_bg: var(--rank-silver);
+  --_cap: var(--rank-silver-cap);
   --_ink: var(--rank-silver-dark);
   --_face: var(--rank-silver-face);
   --_deep: var(--rank-silver-deep);
@@ -621,27 +694,57 @@
 
 .podium__slot[data-tier='3'] {
   --_bg: var(--rank-bronze);
+  --_cap: var(--rank-bronze-cap);
   --_ink: var(--rank-bronze-dark);
   --_face: var(--rank-bronze-face);
   --_deep: var(--rank-bronze-deep);
   --_h: var(--podium-h-3);
 }
 
-/* blok podium: SATU bentuk utuh (sudut atas membulat, bawah rata), tinggi minimum per peringkat;
-   isi dari atas: angka timbul → nama → skor, rata tengah dengan jarak tetap */
+/* blok podium (A106): SATU bentuk utuh, datar 3 tone — tutup tipis lebih terang (gradien berhenti keras, tanpa garis
+   sambungan) → badan → tepi bawah solid (--_deep, seperti bayangan tombol 3D, dicat di dalam blok jadi tidak menggeser
+   tata letak). Sudut atas = radius tombol. Isi dari atas: angka timbul → nama → skor, rata tengah dengan jarak tetap.
+   Naik dari lantai berurutan 3 → 2 → 1 (transform saja; bagian di bawah dasar terpotong .podium). */
 .podium__block {
+  --_tick-zone: var(--podium-tick-off);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--podium-block-gap);
   inline-size: 100%;
   min-block-size: var(--_h);
-  padding: var(--podium-block-pad) var(--podium-block-pad) calc(var(--podium-block-pad) * 1.5);
-  border: var(--border-2) solid var(--_ink);
+  padding: calc(var(--podium-cap-h) + var(--podium-block-pad)) var(--podium-block-pad)
+    calc(var(--podium-block-pad) * 1.5 + var(--podium-edge) + var(--_tick-zone));
+  border: var(--border-2) solid var(--_deep);
   border-block-end: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--_bg);
+  border-radius: var(--podium-radius) var(--podium-radius) 0 0;
+  background: linear-gradient(var(--_cap) 0 var(--podium-cap-h), var(--_bg) 0);
+  box-shadow: inset 0 calc(-1 * var(--podium-edge)) 0 var(--_deep);
   color: var(--_ink);
+  animation: podium-rise var(--podium-rise-dur) var(--ease-out) backwards;
+  animation-delay: calc(var(--_order) * var(--podium-step));
+}
+
+/* motif timbangan (A106): garis skala di dasar blok, tepat di atas tepi bawah; garis besar tiap 5 garis kecil.
+   Opasitas rendah, jauh dari nama/skor (zona sendiri di padding bawah). HP (< 768px): tidak ditampilkan. */
+@media (min-width: 768px) {
+  .podium__block {
+    --_tick-zone: var(--podium-tick-h);
+  }
+
+  .podium__block::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--podium-block-pad);
+    inset-block-end: var(--podium-edge);
+    block-size: var(--podium-tick-h);
+    background:
+      repeating-linear-gradient(90deg, var(--_deep) 0 var(--podium-tick-w), transparent 0 calc(var(--podium-tick-step) * 5)) 0 100% / 100% 100% no-repeat,
+      repeating-linear-gradient(90deg, var(--_deep) 0 var(--podium-tick-w), transparent 0 var(--podium-tick-step)) 0 100% / 100% 50% no-repeat;
+    opacity: var(--podium-tick-opacity);
+    pointer-events: none;
+  }
 }
 
 /* nama panjang: satu baris + ellipsis (teks --rank-*-dark di atas warna blok: kontras ≥ 4,9:1) */
@@ -689,7 +792,7 @@
     calc(var(--_d) * 0.48) var(--_d) 0 var(--_ink),
     calc(var(--_d) * 0.6) calc(var(--_d) * 2) calc(var(--_d) * 2) var(--podium-num-drop);
   animation: podium-num-in var(--dur-pop) var(--ease-pop) backwards;
-  animation-delay: calc(var(--_order) * var(--podium-step) + var(--dur-enter));
+  animation-delay: calc(var(--_order) * var(--podium-step) + var(--podium-num-delay));
 }
 
 .podium__you {

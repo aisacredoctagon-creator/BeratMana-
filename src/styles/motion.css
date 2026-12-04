@@ -233,10 +233,18 @@
   }
 }
 
+/* blok podium naik dari lantai (A106): mulai setinggi dirinya di bawah dasar (terpotong .podium) */
 @keyframes podium-rise {
   from {
+    transform: translateY(100%);
+  }
+}
+
+/* avatar podium: muncul kecil lalu memantul (ease-pop) setelah bloknya naik */
+@keyframes podium-avatar-in {
+  from {
     opacity: 0;
-    transform: translateY(var(--podium-rise));
+    transform: scale(var(--podium-avatar-pop));
   }
 }
 
