@@ -16,6 +16,7 @@ import { avatarPref, studentSession } from '../net/session-store';
 import type { AudioManager } from '../services/audio';
 import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
+import { uiSound } from './ui-sound';
 import type { GameView } from './game-view';
 import type { HowtoModal } from './screens/overlays';
 import type { OverScreen } from './screens/over-screen';
@@ -217,6 +218,7 @@ export class StudentController {
     if (!res.ok && res.error === 'avatar-locked') {
       // terlambat: permainan sudah dimulai. Kembali ke karakter resmi dari server.
       this.avatar = null;
+      uiSound('denied');
       toast(res.message, 3000);
       if (this.state) this.apply(this.state);
     }
@@ -269,8 +271,7 @@ export class StudentController {
           this.s.countdown.show(seconds);
         };
         show();
-        this.countdownTimer = window.setInterval(show, 100);
-        this.audio.play('tick');
+        this.countdownTimer = window.setInterval(show, 100); // ketukan 3-2-1 dari overlay (uiSound 'count')
       } else {
         wait.setCountdown(null);
         this.s.countdown.hide();

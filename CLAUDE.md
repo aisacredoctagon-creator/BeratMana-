@@ -15,7 +15,7 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 
 ## Deploy (GitHub Pages)
 - **Push ke `main` = deploy ke produksi** (https://aisacredoctagon-creator.github.io/BeratMana-/). Jalankan `npm run build` dan `npm test` sebelum push.
-- Jangan commit `.env`, `references/`, atau `feedback/` (repo publik; sudah di `.gitignore`).
+- Jangan commit `.env`, `references/`, `feedback/`, atau `asset/` (MP3 sumber musik) (repo publik; sudah di `.gitignore`).
 - Semua path aset memakai `import.meta.env.BASE_URL` (atau `%BASE_URL%` di `index.html`); jangan tulis path absolut `/…` atau `./…` di kode.
 - Nama repo adalah **`BeratMana-`** (dengan tanda hubung); itu ikut di `base` (`vite.config.ts`), URL, dan tag Open Graph.
 - Cek setelah deploy: `node scripts/visual/deploy-check.mjs` (set `APP_URL` ke URL produksi).
@@ -25,6 +25,7 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 - Server internal: `npm run build:root && npm start` (`PORT`, `HOST`, `STATIC_DIR`). Cloudflare: `npm run cf:dev` / `npm run cf:deploy` (butuh `wrangler login` oleh pemilik akun).
 - Avatar siswa (hewan + aksesori, Fluent Emoji Flat): `node scripts/build-avatars.mjs` (SVG mentah di `assets/avatar/src/`; keluaran `src/assets/avatar/avatars.sprite.svg` + `avatars.meta.json`), `npm run check:avatars` (ikut `npm test`; `--sheet` untuk lembar kontak). Posisi aksesori/geser hewan: `src/config/avatar-config.json`, disetel dengan alat dev `/BeratMana-/calibrate.html` (tidak ikut build). Lihat README, "Karakter siswa (avatar)", dan CREDITS.md.
 - Objek jungkat-jungkit: `FLUENT_DIR=<clone fluentui-emoji> node scripts/build-objects.mjs` (lihat README, "Menambah atau mengganti objek"). Penumpu/tanah/awan = SVG inline di `src/ui/components/seesaw-art.ts` (tanpa aset).
+- Musik latar: `npm run audio:build` (butuh ffmpeg) mengolah MP3 sumber di `asset/` (tidak di-commit) → `src/assets/audio/bgm-{menu,game}.{ogg,m4a,json}` (di-commit). Pemutar + aturan transisi: `src/services/music.ts`. Dengarkan di `/BeratMana-/sound-test` (dev saja). Lihat README "Audio".
 - Verifikasi: `npm run e2e` (butuh `npm run dev:all` berjalan + Chrome; 1 guru + 3 siswa, ±3 menit), `node scripts/visual/shot.mjs <nama> <lebar> <tinggi> <skenario>` untuk screenshot piksel-akurat ke `.shots/`. Setelah mengubah UI, tangkap layar di 1280×992 dan 360×740 dan bandingkan dengan `references/Figma_17-248_game.png` (berkas lokal, tidak di-commit; ambil ulang dari Figma `17:248` bila tidak ada).
 
 ## Arsitektur singkat

@@ -53,6 +53,7 @@ function readJSON<T>(key: string): T | null {
 const KEY = {
   settings: 'bm.settings',
   audio: 'bm.audio',
+  audioMix: 'bm.audio-mix',
 } as const;
 
 /** Pengaturan ruangan terakhir yang dipilih guru (dipakai lagi saat membuat ruangan berikutnya). */
@@ -77,4 +78,32 @@ export function loadAudioPrefs(): AudioPrefs {
 
 export function saveAudioPrefs(p: AudioPrefs): void {
   write(KEY.audio, JSON.stringify(p));
+}
+
+/** Campuran suara: bisu global (tombol speaker di tiap layar) + volume tiap bus (0–1, pengali volume dasar). */
+export interface AudioMix {
+  muted: boolean;
+  master: number;
+  sfx: number;
+  music: number;
+}
+
+export const DEFAULT_AUDIO_MIX: AudioMix = { muted: false, master: 1, sfx: 1, music: 1 };
+
+const unit = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
+
+/** Data rusak / sebagian → nilai default per kolom (tidak pernah membisukan tanpa pilihan eksplisit). */
+export function loadAudioMix(): AudioMix {
+  const raw = readJSON<Partial<AudioMix>>(KEY.audioMix);
+  const d = DEFAULT_AUDIO_MIX;
+  return {
+    muted: raw?.muted === true,
+    master: unit(raw?.master, d.master),
+    sfx: unit(raw?.sfx, d.sfx),
+    music: unit(raw?.music, d.music),
+  };
+}
+
+export function saveAudioMix(m: AudioMix): void {
+  write(KEY.audioMix, JSON.stringify(m));
 }

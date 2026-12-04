@@ -178,6 +178,8 @@ src/
   config/items.ts        daftar benda (36 objek Fluent Emoji Flat), pasangan ber-seed, preload
   config/avatar-config.json  posisi aksesori per hewan + geser hewan per aksesori (disetel dengan calibrate.html)
   dev/calibrate.ts       alat kalibrasi avatar (hanya dev, halaman calibrate.html; tidak ikut build)
+  dev/sound-test.ts      halaman tes suara (hanya dev, /sound-test → sound-test.html; tidak ikut build)
+  assets/audio/          musik latar bgm-menu/bgm-game (.ogg, .m4a, .json metadata loop; hasil npm run audio:build)
   dev/board-sim.ts       simulasi papan skor guru G4b (hanya dev, halaman board-sim.html; tidak ikut build)
   generator/             PURE, tanpa DOM, dipakai klien DAN server
     sequence.ts            urutan soal ber-seed (soal ke-n sama untuk semua siswa)
@@ -197,7 +199,7 @@ server/
   node/                  server.ts (HTTP + ws + static), index.ts, integration.test.ts
   cloudflare/            worker.ts (Worker + Durable Object)
 public/                  favicon, manifest, ikon, sw.js, fonts/, assets/objects/
-scripts/                 build-objects.mjs, build-avatars.mjs, check-avatars.mjs, make-icons.mjs, check-tokens.mjs,
+scripts/                 build-objects.mjs, build-avatars.mjs, check-avatars.mjs, make-icons.mjs, check-tokens.mjs, audio-build.mjs,
                          visual/ (e2e, stage, resilience, load, audit, shot, deploy-check)
 assets/avatar/src/       SVG mentah Fluent Emoji untuk avatar (tidak ikut bundel; lihat CREDITS.md)
 DESIGN.md                dokumentasi design system  ·  CLAUDE.md  aturan kerja
@@ -278,7 +280,38 @@ Hasil uji terakhir (Chrome headless di laptop pengembangan, server Node lokal):
 
 ## Audio
 
-Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan. Semua suara disintesis di `src/services/audio.ts` (benar, salah, combo, game over, klik, tick 10 detik terakhir; nada arpeggio combo di `src/services/combo-sfx.ts`, volume di `src/config/combo.ts`). **Default Musik ON dan SFX ON** (key `bm.audio` yang belum ada = ON; hanya pilihan mute eksplisit yang disimpan, membaca tidak menulis, dan bila `localStorage` tidak tersedia dipakai memori dengan default ON). Browser memblokir audio sebelum interaksi, jadi `AudioContext` dibuat dan di-`resume()` DI DALAM handler gestur pertama (tap/klik/tombol apa pun; `click`, `touchend`, dan `keydown` — `touchend` wajib untuk iOS Safari): musik fade-in ±1,2 detik dan SFX berfungsi tanpa menyentuh toggle. Bila gestur belum dianggap browser, pembuka tetap terpasang dan mencoba lagi di gestur berikutnya. Audio ditangguhkan saat tab disembunyikan.
+Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan. SFX disintesis di `src/services/audio.ts` (benar, salah, combo, game over, klik, tick 10 detik terakhir; nada arpeggio combo di `src/services/combo-sfx.ts`, volume di `src/config/combo.ts`). **Default Musik ON dan SFX ON** (key `bm.audio` yang belum ada = ON; hanya pilihan mute eksplisit yang disimpan, membaca tidak menulis, dan bila `localStorage` tidak tersedia dipakai memori dengan default ON). Browser memblokir audio sebelum interaksi, jadi `AudioContext` dibuat dan di-`resume()` DI DALAM handler gestur pertama (tap/klik/tombol apa pun; `click`, `touchend`, dan `keydown` — `touchend` wajib untuk iOS Safari): musik fade-in ±1,2 detik dan SFX berfungsi tanpa menyentuh toggle. Bila gestur belum dianggap browser, pembuka tetap terpasang dan mencoba lagi di gestur berikutnya. Saat tab disembunyikan atau bisu global dinyalakan, master memudar (0,2 dtk) lalu `AudioContext` ditangguhkan; saat kembali, context dilanjutkan dan master naik perlahan (±0,3 dtk).
+
+**Mesin (A108):** bus Musik → peredam (duck) dan bus SFX → master → `DynamicsCompressor` (limiter) → speaker. Tombol speaker kecil di lobi guru (bisu global; siswa lewat toggle di pop-up Menu) dan volume tiap bus tersimpan di `bm.audio-mix`. API: `audio.sfx.play('nama')`, `audio.music.play('menu'|'game')/stop()`, `setMuted`, `setVolume('master'|'sfx'|'music', 0–1)`. Satu gestur = satu bunyi antarmuka (gerbang 40 ms; tombol bisa memilih bunyinya lewat `data-sfx`), rentetan dibatasi (mis. siswa masuk maks satu bunyi per 600 ms), maks 8 SFX bersamaan, node dilepas setelah selesai. Puncak SFX baru ≤ −6 dBFS. Bunyi "Mulai!" dan fanfare podium meredam bus musik ±5 dB sebentar.
+
+**SFX baru** (palet sama dengan bunyi lama: sine/triangle, C mayor): `press` (tombol utama), `back` (Keluar/Tutup Ruangan), `select` (opsi, toggle, karakter), `open`/`close` (pop-up), `copied` (Salin Link), `download` (CSV), `join`/`leave` (siswa masuk/keluar, layar guru), `count`/`go` (hitung mundur 3-2-1 dan "Mulai!", guru dan siswa), `podium` (G5, sinkron dengan animasi blok 3 → 2 → 1 + fanfare juara 1), `denied` (aksi ditolak). Layar guru juga memakai `tick` lama di 5 detik terakhir.
+
+**Musik latar (berkas, A110).** Dua lagu chiptune RoccoW (lihat kredit di bawah), di-loop gapless lewat `AudioBufferSourceNode` (`loop`, `loopStart`/`loopEnd` dari metadata), bukan `<audio loop>`. Logikanya di `src/services/music.ts` (`MusicPlayer`, termasuk aturan transisi `cue()`):
+
+| Layar / kejadian | Musik |
+| --- | --- |
+| Beranda, gabung, lobi guru, ruang tunggu siswa, hasil (G5, S6a/b) | **menu**, fade-in 1,2 dtk (tidak diulang saat pindah antarlayar non-gameplay) |
+| Hitung mundur mulai | menu fade-out 0,8 dtk; lagu game di-decode |
+| "Mulai!" | **game** fade-in 1 dtk dari awal berkas; SFX `go` meredam musik ±5 dB |
+| Papan skor guru (G4b) dan layar game siswa | **game** (hanya saat permainan berlangsung; bergabung di tengah permainan → langsung game) |
+| 1 detik terakhir | game fade-out 1 dtk (senyap sebelum podium/hasil) |
+| Masuk hasil / diakhiri guru / keluar / tutup ruangan di tengah game | game fade-out 0,7 dtk (selesai sebelum fanfare podium), menu kembali 1,5 dtk kemudian dengan fade-in 1,5 dtk |
+| Hitung mundur dibatalkan | menu naik lagi (source yang sama, tanpa diulang) |
+
+Pemuatan: data menu diunduh setelah halaman `load` (idle, tidak memblokir render) dan di-decode saat gestur pertama; data game diunduh di latar saat lobi/ruang tunggu (terkompresi saja) dan baru di-decode saat hitung mundur. Decode memakai `OfflineAudioContext` pada 44,1 kHz (tidak di-resample naik ke 48 kHz). Setelah fade-out selesai, source di-stop + disconnect dan PCM lagu yang tidak aktif dilepas (data terkompresi disimpan untuk decode ulang). Format: OGG Vorbis bila `canPlayType` mendukung, selain itu M4A AAC (juga cadangan bila decode OGG gagal). Nama berkas berhash dari Vite (aman di-cache lama; GitHub Pages sendiri memberi `max-age=600`, service worker menyimpan salinannya).
+
+**Mengolah ulang musik:** taruh MP3 sumber di `asset/` (tidak di-commit, tidak ikut build) lalu `npm run audio:build` (butuh `ffmpeg` di PATH, `FFMPEG=<path>`, atau `npm i -D ffmpeg-static`; Windows: `winget install ffmpeg`). Script [`scripts/audio-build.mjs`](scripts/audio-build.mjs) menganalisis durasi, silence, korelasi stereo, BPM, dan downbeat; memilih titik loop di batas frase (4 birama) dan zero-crossing; me-render crossfade equal-power 1 birama di ujung loop; menormalkan loudness (gain + limiter puncak, lalu `loudnorm` dua pass mode linear: −18 LUFS, true peak ≤ −1 dBTP); meng-encode OGG Vorbis + M4A AAC 96 kb/s mono; lalu men-decode ulang dan melaporkan sambungan loop, loudness, ukuran, dan memori decode. Keluaran (di-commit): `src/assets/audio/bgm-{menu,game}.{ogg,m4a,json}`.
+
+| | bgm-menu | bgm-game |
+| --- | --- | --- |
+| Lagu | Why Did The Crow Cross The Road? | Party's Cancelled |
+| BPM / loop | 120 · 7,980 → 111,980 dtk (52 birama) | 107,15 · 9,222 → 98,822 dtk (40 birama) |
+| Berkas | OGG 932 KB · M4A 1 158 KB | OGG 1 112 KB · M4A 1 175 KB |
+| Loudness | −17,9 LUFS · TP −1,9 dBTP | −18,0 LUFS · TP −2,1 dBTP |
+| Memori decode (mono, 44,1 kHz) | 19,8 MB | 17,5 MB |
+| Sambungan loop: galat 20 ms (OGG / M4A, relatif RMS lagu) | −39,7 / −50,3 dB (galat codec biasa −39,6 / −52,0) | −26,2 / −36,1 dB (galat codec biasa −30,2 / −38,2) |
+
+**Halaman tes suara (dev saja):** `npm run dev` lalu buka **http://localhost:5173/BeratMana-/sound-test** (tombol tiap SFX, volume tiap bus, bisu, uji beban; musik: putar/stop bgm-menu dan bgm-game, "uji sambungan loop" = lompat ke 3 dtk sebelum loopEnd, simulasi transisi menu → game → hasil dan crossfade, serta memori hasil decode). Tidak ikut `npm run build` dan tidak ditautkan dari game.
 
 ## Catatan teknis
 
@@ -300,7 +333,8 @@ Dua toggle terpisah (Musik, SFX), masing-masing hanya mute/unmute dan tersimpan.
 | Ikon api (notifikasi combo) | Ant Design Icons (`ant-design:fire-filled`), via desain Figma | MIT |
 | Jungkat-jungkit (papan, penumpu, tanah, awan, bintang), ikon suara dan jeda | digambar untuk proyek ini (SVG inline, `src/ui/components/seesaw-art.ts`) | © pemilik proyek |
 | ikon lain (centang, silang, piala, dll.), ikon aplikasi, gambar OG | digambar untuk proyek ini | © pemilik proyek |
-| **Musik dan efek suara** | **tidak ada berkas audio**; semuanya disintesis oleh kode (Web Audio API) di `src/services/audio.ts` | © pemilik proyek |
+| **Musik latar** | *Why Did The Crow Cross The Road?* dan *Party's Cancelled* oleh **RoccoW** (rilis "No Copyright Music"); diolah oleh `scripts/audio-build.mjs` ke `src/assets/audio/`, lihat [CREDITS.md](CREDITS.md) | sesuai syarat rilis RoccoW (lihat CREDITS.md) |
+| **Efek suara** | tidak ada berkas audio; disintesis oleh kode (Web Audio API) di `src/services/audio.ts` | © pemilik proyek |
 | Avatar siswa (8 hewan + 7 aksesori, gaya Flat; disusun jadi sprite oleh `scripts/build-avatars.mjs`) | **[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)** (MIT, © Microsoft Corporation), lihat [CREDITS.md](CREDITS.md) | MIT |
 | QR code (lobi guru) | paket npm `qrcode-generator` | MIT |
 | Server ruangan: `ws`, `tsx` | npm | MIT |

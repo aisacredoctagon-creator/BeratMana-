@@ -340,7 +340,17 @@ check('Tutup Ruangan → guru kembali ke beranda', (await visibleScreen(host)) =
 
 /* ================= area sentuh & radius ================= */
 section('area sentuh');
-const smallOf = (p, scope = 'body') => p.evaluate((sc) => [...document.querySelector(sc).querySelectorAll('button, .seg__opt, input.tfield__input, .tfield input')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 47.5; }).map((el) => `${el.id || el.className}:${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`), scope);
+// area sentuh efektif: tombol ikon (.icon-btn, 40px) diperluas ke 48px lewat ::after (DESIGN.md §4.2)
+const smallOf = (p, scope = 'body') => p.evaluate((sc) => {
+  const hit = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!el.matches('.icon-btn')) return { w: r.width, h: r.height };
+    const a = getComputedStyle(el, '::after');
+    const out = (v) => Math.max(0, -parseFloat(v) || 0);
+    return { w: r.width + out(a.left) + out(a.right), h: r.height + out(a.top) + out(a.bottom) };
+  };
+  return [...document.querySelector(sc).querySelectorAll('button, .seg__opt, input.tfield__input, .tfield input')].filter((el) => { const r = el.getBoundingClientRect(); const s = hit(el); return r.width > 0 && Math.min(s.w, s.h) < 47.5; }).map((el) => `${el.id || el.className}:${Math.round(hit(el).w)}x${Math.round(hit(el).h)}`);
+}, scope);
 await host.click('#btn-create');
 await onScreen(host, 'screen-lobby');
 await host.click('#btn-lobby-settings');

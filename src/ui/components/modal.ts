@@ -1,5 +1,6 @@
 import { h } from '../dom';
 import type { Child } from '../dom';
+import { uiSound } from '../ui-sound';
 
 export interface Modal {
   el: HTMLElement;
@@ -50,11 +51,13 @@ export function createModal(o: {
       return !el.hidden;
     },
     open(focusTarget) {
+      if (el.hidden) uiSound('open');
       returnFocus = document.activeElement;
       el.hidden = false;
       (focusTarget ?? focusables()[0])?.focus({ preventScroll: true });
     },
     close() {
+      if (!el.hidden) uiSound('close');
       el.hidden = true;
       if (returnFocus instanceof HTMLElement && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
       returnFocus = null;

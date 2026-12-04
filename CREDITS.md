@@ -32,4 +32,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Musik latar
+
+- *Why Did The Crow Cross The Road?*, oleh **RoccoW** (chiptune, rilis "No Copyright Music"), dipakai sebagai musik menu (`src/assets/audio/bgm-menu.*`).
+- *Party's Cancelled*, oleh **RoccoW** (chiptune, rilis "No Copyright Music"), dipakai sebagai musik permainan (`src/assets/audio/bgm-game.*`).
+
+Kedua lagu diolah (dipotong, di-loop dengan crossfade, dinormalkan loudness, di-downmix mono, dan di-encode ulang) oleh `scripts/audio-build.mjs`. Berkas MP3 sumber tidak disertakan di repo. Syarat lisensi dan atribusi mengikuti halaman rilis asli dari RoccoW.
+
 Kredit aset lain (font, objek jungkat-jungkit, QR, dll.) ada di bagian "Kredit & lisensi aset" pada [README.md](README.md).

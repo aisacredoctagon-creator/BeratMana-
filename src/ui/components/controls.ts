@@ -90,6 +90,20 @@ export function createAudioToggle(o: { id: string; kind: AudioKind }): HTMLButto
   );
 }
 
+/**
+ * Tombol speaker (bisu global) di tiap layar: tombol ikon persegi kecil (`.icon-btn`, area sentuh 48px), satu elemen yang
+ * dipindah main.ts ke wadah layar aktif. Status lewat `aria-pressed` (true = suara nyala); bisu = ikon memudar + coretan,
+ * sama dengan toggle Musik/SFX. Lihat DESIGN.md §4.6 dan A108.
+ */
+export function createSoundButton(id = 'btn-sound'): HTMLButtonElement {
+  return h(
+    'button',
+    { type: 'button', id, class: 'icon-btn icon-btn--audio', 'aria-label': 'Suara', title: 'Suara', 'aria-pressed': 'true' },
+    icon('sound'),
+    icon('strike'),
+  );
+}
+
 export function setAudioToggle(el: HTMLElement, on: boolean): void {
   el.setAttribute('aria-pressed', String(on));
 }

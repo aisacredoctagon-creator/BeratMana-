@@ -1,0 +1,16 @@
+{
+  "id": "menu",
+  "title": "Why Did The Crow Cross The Road?",
+  "artist": "RoccoW",
+  "sampleRate": 44100,
+  "channels": 1,
+  "duration": 112.480295,
+  "loopStart": 7.980295,
+  "loopEnd": 111.980295,
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "loopBars": 52,
+  "crossfadeBars": 1,
+  "lufs": -17.9,
+  "truePeak": -1.9
+}

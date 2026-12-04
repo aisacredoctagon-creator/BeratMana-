@@ -12,6 +12,8 @@ dist/
 # bahan kerja lokal, tidak untuk dipublikasikan
 references/
 feedback/
+# MP3 sumber musik (diolah oleh npm run audio:build → src/assets/audio/, yang di-commit)
+asset/
 .shots/
 
 # sistem, log, cache

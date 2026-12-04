@@ -75,16 +75,28 @@
   box-shadow: var(--shadow-key-pressed);
 }
 
-/* mati: ikon memudar + coretan diagonal (bentuk, bukan hanya warna); keduanya hanya opacity/transform */
-.sym-btn--audio .icon {
+/* mati: ikon memudar + coretan diagonal (bentuk, bukan hanya warna); keduanya hanya opacity/transform.
+   Juga tombol speaker global (.icon-btn--audio, A108). */
+.icon-btn--audio {
+  --_bg: var(--surface-card); /* halo coretan = warna tombol */
+}
+
+.icon-btn--audio .icon {
+  grid-area: 1 / 1; /* ikon + coretan bertumpuk */
+}
+
+.sym-btn--audio .icon,
+.icon-btn--audio .icon {
   transition: opacity var(--dur-base) var(--ease-out);
 }
 
-.sym-btn--audio[aria-pressed='false'] .icon:not(.icon--strike) {
+.sym-btn--audio[aria-pressed='false'] .icon:not(.icon--strike),
+.icon-btn--audio[aria-pressed='false'] .icon:not(.icon--strike) {
   opacity: var(--opacity-faded);
 }
 
-.sym-btn--audio .icon--strike {
+.sym-btn--audio .icon--strike,
+.icon-btn--audio .icon--strike {
   opacity: 0;
   transform: scale(var(--strike-from-scale));
   transition:
@@ -92,7 +104,8 @@
     transform var(--dur-base) var(--ease-out);
 }
 
-.sym-btn--audio[aria-pressed='false'] .icon--strike {
+.sym-btn--audio[aria-pressed='false'] .icon--strike,
+.icon-btn--audio[aria-pressed='false'] .icon--strike {
   opacity: 1;
   transform: none;
 }

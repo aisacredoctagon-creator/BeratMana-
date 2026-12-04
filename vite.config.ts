@@ -15,6 +15,19 @@ export default defineConfig(({ mode }) => {
   return {
     base: env.BASE_PATH || `/${REPO}/`,
     build: { target: 'es2022', sourcemap: false },
+    plugins: [
+      {
+        // dev saja: /<base>/sound-test → halaman tes suara sound-test.html (tidak ikut build produksi)
+        name: 'dev-sound-test-route',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url && /\/sound-test\/?(\?.*)?$/.test(req.url)) req.url = req.url.replace(/\/sound-test\/?/, '/sound-test.html');
+            next();
+          });
+        },
+      },
+    ],
     server: {
       host: true,
       proxy: {

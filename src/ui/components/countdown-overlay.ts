@@ -1,4 +1,5 @@
 import { h, setText } from '../dom';
+import { musicCue, uiSound } from '../ui-sound';
 
 /**
  * Overlay hitung mundur layar penuh (DESIGN.md §4.24). Dipakai guru (papan skor, G4a) dan siswa (ruang tunggu, S2c).
@@ -82,10 +83,12 @@ export function createCountdownOverlay(id = 'countdown-overlay'): CountdownOverl
       const n = Math.max(1, Math.ceil(seconds));
       if (leaving) reset();
       if (n === current && !el.hidden) return;
+      if (el.hidden) musicCue('countdown'); // musik menu keluar, musik game disiapkan
       current = n;
       el.hidden = false;
       block();
       render(String(n), `Permainan dimulai dalam ${n}…`);
+      uiSound('count'); // ketukan per angka (sinkron dengan pop angka)
     },
     finish() {
       if (el.hidden || leaving) return;
@@ -93,11 +96,14 @@ export function createCountdownOverlay(id = 'countdown-overlay'): CountdownOverl
       current = null;
       unblock();
       render('Mulai!', 'Mulai!', true);
+      uiSound('go');
+      musicCue('go');
       el.classList.add('is-leaving');
       leaveTimer = window.setTimeout(reset, LEAVE_FALLBACK_MS);
     },
     hide() {
       if (el.hidden) return;
+      if (!leaving) musicCue('cancel'); // dibatalkan sebelum "Mulai!"
       unblock();
       reset();
     },

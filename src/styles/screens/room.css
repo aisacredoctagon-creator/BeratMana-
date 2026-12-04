@@ -58,6 +58,18 @@
   display: grid;
   place-items: center;
   align-self: start; /* tepi atas tombol = tepi atas kartu; tinggi = header kartu (--lobby-exit-size) */
+  gap: var(--space-12); /* Keluar, lalu speaker di bawahnya (A108) */
+}
+
+/* tombol speaker di lobi: ukuran sama dengan tombol Keluar */
+.lobby__sound:empty {
+  display: none;
+}
+
+.lobby__sound > .icon-btn {
+  --icon-btn: var(--lobby-exit-size);
+  --icon-btn-glyph: var(--lobby-exit-glyph);
+  --hit-outset-icon: var(--lobby-exit-hit-outset);
 }
 
 .lobby__exit {
@@ -449,8 +461,20 @@
     padding-inline-end: var(--lobby-pad);
   }
 
-  .lobby__exit-slot > .lobby__exit {
+  .lobby__exit-slot > .lobby__exit,
+  .lobby__sound {
     margin-block-start: var(--lobby-exit-inset-sm);
+  }
+
+  /* HP: speaker di kiri tombol Keluar, sebaris di pojok kanan atas header */
+  .lobby__sound {
+    order: -1;
+  }
+
+  .lobby__sound > .icon-btn {
+    --icon-btn: var(--lobby-exit-size-sm);
+    --icon-btn-glyph: var(--lobby-exit-glyph-sm);
+    --hit-outset-icon: var(--lobby-exit-hit-outset-sm);
   }
 
   .lobby__exit {
@@ -496,7 +520,7 @@
   .lobby__head {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-8);
-    padding-inline-end: calc(var(--lobby-pad) + var(--lobby-exit-size-sm) + var(--space-12)); /* ruang Keluar di kanan */
+    padding-inline-end: calc(var(--lobby-pad) + 2 * var(--lobby-exit-size-sm) + 2 * var(--space-12)); /* ruang speaker + Keluar di kanan */
   }
 
   .lobby__count {

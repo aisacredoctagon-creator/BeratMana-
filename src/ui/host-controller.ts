@@ -4,6 +4,7 @@
  * Token guru disimpan (localStorage) sehingga refresh / tab tertutup bisa kembali ke ruangan yang sama
  * (host:restore, pola Pacuan-Kuda). Semua keadaan ruangan datang dari server ('host:state').
  */
+import { ROOM } from '../config/difficulty';
 import { createRoom, lanAddresses, RoomSocket } from '../net/client';
 import type { HostState } from '../net/protocol';
 import { hostSession } from '../net/session-store';
@@ -13,6 +14,7 @@ import type { CountdownOverlay } from './components/countdown-overlay';
 import { toast } from './components/toast';
 import type { HomeScreen, LiveScreen, LobbyScreen, ResultScreen } from './screens/host-screens';
 import { currentScreen, showScreen } from './screens/router';
+import { musicCue, uiSound } from './ui-sound';
 
 export interface HostScreens {
   home: HomeScreen;
@@ -40,6 +42,11 @@ export class HostController {
   private remaining = { ms: 0, at: 0 };
   private wasDisconnected = false;
   private creating = false;
+  /** Siswa di state sebelumnya (bunyi masuk/keluar); null = belum ada pembanding (tanpa bunyi). */
+  private knownIds: Set<number> | null = null;
+  private lastTickSecond = Infinity;
+  /** Isyarat 'ending' (musik game keluar ±1 dtk sebelum waktu habis) sudah dikirim untuk ronde ini. */
+  private endingCued = false;
 
   constructor(private readonly s: HostScreens) {
     s.home.createBtn.addEventListener('click', () => void this.open());
@@ -93,6 +100,7 @@ export class HostController {
     this.socket?.close();
     this.session = session;
     this.state = null;
+    this.knownIds = null;
     this.socket = new RoomSocket({
       code: session.code,
       onOpen: () => void this.restore(),
@@ -137,12 +145,16 @@ export class HostController {
     this.socket = null;
     this.session = null;
     this.state = null;
+    this.knownIds = null;
     hostSession.save(null);
   }
 
   private async command(op: 'host:start' | 'host:end' | 'host:again'): Promise<void> {
     const res = await this.socket?.request(op, {});
-    if (res && !res.ok) toast(res.message, 3500);
+    if (res && !res.ok) {
+      uiSound('denied');
+      toast(res.message, 3500);
+    }
   }
 
   /** Simpan di pop-up Atur Permainan: kirim ke server (acuan), lalu ingat sebagai pengaturan terakhir guru. */
@@ -154,6 +166,7 @@ export class HostController {
     const res = await this.socket.request('host:settings', settings);
     btn.disabled = false;
     if (!res.ok) {
+      uiSound('denied');
       toast(res.message, 3500);
       return;
     }
@@ -167,7 +180,20 @@ export class HostController {
     this.toHome();
   }
 
+  /** Bunyi siswa masuk/keluar (throttle di AudioManager: rentetan = beberapa bunyi pelan saja). */
+  private soundRoster(st: HostState): void {
+    const ids = new Set(st.players.map((p) => p.id));
+    const before = this.knownIds;
+    this.knownIds = ids;
+    if (!before) return;
+    if ([...ids].some((id) => !before.has(id))) uiSound('join');
+    else if ([...before].some((id) => !ids.has(id))) uiSound('leave');
+  }
+
   private apply(st: HostState): void {
+    this.soundRoster(st);
+    // hasil: fanfare podium sinkron dengan animasi blok naik (hanya saat layar hasil baru tampil)
+    if (st.status === 'ended' && currentScreen() !== 'result' && st.players.length > 0) uiSound('podium');
     this.state = st;
     this.remaining = { ms: st.remainingMs, at: performance.now() };
     if (this.linkFor !== st.code) void this.prepareLink(st.code);
@@ -218,5 +244,14 @@ export class HostController {
     const ms = Math.max(0, this.remaining.ms - (performance.now() - this.remaining.at));
     this.s.live.setRemaining(ms, st.status === 'countdown');
     if (st.status === 'countdown') this.s.countdown.show(ms / 1000);
+    // detik-detik terakhir: tick halus (bunyi 'tick' yang sama dengan HP siswa)
+    const sec = Math.ceil(ms / 1000);
+    if (st.status === 'playing' && sec > 0 && sec <= ROOM.hostTickFromSeconds && sec < this.lastTickSecond) uiSound('tick');
+    this.lastTickSecond = st.status === 'playing' ? sec : Infinity;
+    if (st.status !== 'playing') this.endingCued = false;
+    else if (ms > 0 && ms <= ROOM.musicEndingSeconds * 1000 && !this.endingCued) {
+      this.endingCued = true;
+      musicCue('ending');
+    }
   }
 }

@@ -107,7 +107,7 @@ export function createWaitScreen(): WaitScreen {
   const cells = Array.from({ length: 8 }, () => {
     const thumb = h('span', { class: 'pick__thumb' });
     const check = h('span', { class: 'pick__check', 'aria-hidden': 'true' }, icon('check'));
-    const btn = h('button', { type: 'button', class: 'pick', 'aria-pressed': 'false' }, thumb, check);
+    const btn = h('button', { type: 'button', class: 'pick', 'aria-pressed': 'false', 'data-sfx': 'select' }, thumb, check);
     return { btn, thumb };
   });
   const grid = h('div', { class: 'pick-grid', id: 'wait-picks' }, ...cells.map((c) => c.btn));
@@ -173,6 +173,7 @@ export function createWaitScreen(): WaitScreen {
   const friendsRow = h('div', { class: 'wait__friends', hidden: true }, stack, more);
   const howtoBtn = createSymbolButton({ id: 'btn-howto', label: 'Cara Main', icon: 'help' });
   const leaveBtn = createButton({ id: 'btn-leave', label: 'Keluar' });
+  leaveBtn.dataset.sfx = 'back';
 
   const el = h(
     'section',

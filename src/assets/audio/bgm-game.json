@@ -1,0 +1,16 @@
+{
+  "id": "game",
+  "title": "Party's Cancelled",
+  "artist": "RoccoW",
+  "sampleRate": 44100,
+  "channels": 1,
+  "duration": 99.322426,
+  "loopStart": 9.222404,
+  "loopEnd": 98.822426,
+  "bpm": 107.15,
+  "beatsPerBar": 4,
+  "loopBars": 40,
+  "crossfadeBars": 1,
+  "lufs": -18,
+  "truePeak": -2.1
+}

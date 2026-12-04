@@ -23,6 +23,12 @@ const WITH_TITLE: readonly ScreenId[] = ['home', 'join', 'game'];
 
 let titleImpact: (() => void) | undefined;
 let current: ScreenId | null = null;
+const screenListeners: Array<(id: ScreenId) => void> = [];
+
+/** Dipanggil setiap kali layar aktif berganti (main.ts: memilih musik latar layar itu). */
+export function onScreenChange(fn: (id: ScreenId) => void): void {
+  screenListeners.push(fn);
+}
 
 /** Dipasang sekali oleh main.ts: SFX saat "BERAT?" membentur sudut miring (mengikuti toggle SFX lewat AudioManager). */
 export function setTitleImpact(fn: () => void): void {
@@ -36,6 +42,7 @@ export function showScreen(id: ScreenId): void {
     const el = document.getElementById(IDS[key]);
     if (el) el.hidden = key !== id;
   }
+  if (changed) for (const fn of screenListeners) fn(id);
   if (changed && WITH_TITLE.includes(id)) {
     const title = $(IDS[id]).querySelector<HTMLElement>('.title-line');
     if (title) playTitleTilt(title, titleImpact);

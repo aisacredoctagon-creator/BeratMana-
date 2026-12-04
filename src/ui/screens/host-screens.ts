@@ -26,6 +26,7 @@ import { createScoreboard } from '../components/scoreboard';
 import { createQr } from '../components/qr';
 import { createTitle } from '../components/title';
 import { h, setText } from '../dom';
+import { uiSound } from '../ui-sound';
 import { formatTime } from '../hud';
 import { Seesaw } from '../seesaw';
 
@@ -142,6 +143,8 @@ export interface LobbyScreen {
   /** Pop-up "Atur Permainan": Simpan (dipasang controller), isi form, dan elemen form (bunyi klik). */
   saveSettingsBtn: HTMLButtonElement;
   settingsEl: HTMLElement;
+  /** Wadah tombol speaker: bersama tombol Keluar (desktop: di bawahnya; HP: di kirinya). */
+  soundSlot: HTMLElement;
   /** Membuka pop-up dengan pilihan awal `initial` (pengaturan ruangan, atau pengaturan terakhir guru). */
   openSettings(initial: RoomSettings): void;
   closeSettings(): void;
@@ -191,6 +194,7 @@ export function createLobbyScreen(): LobbyScreen {
   exitBtn.title = 'Keluar';
   exitBtn.setAttribute('aria-haspopup', 'dialog');
   const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', variant: 'primary', block: true });
+  closeBtn.dataset.sfx = 'back';
   const cancelBtn = createButton({ id: 'btn-close-cancel', label: 'Batal', block: true });
   const confirm = createModal({
     id: 'overlay-close-room',
@@ -207,12 +211,14 @@ export function createLobbyScreen(): LobbyScreen {
   const qrSlot = h('div', { class: 'lobby__qr' });
   const COPY_LABEL = 'Salin Link';
   const copyBtn = createButton({ id: 'btn-copy-link', label: COPY_LABEL, icon: 'share' });
+  copyBtn.dataset.sfx = 'none'; // bunyinya menunggu hasil salin ('copied' / 'denied')
   const copyLabel = copyBtn.querySelector('span') as HTMLElement;
   const copyStatus = h('span', { class: 'sr-only', 'aria-live': 'polite' });
   let linkTimer = 0;
   copyBtn.addEventListener('click', async () => {
     if (!roomLink) return;
     const ok = await copyText(roomLink);
+    uiSound(ok ? 'copied' : 'denied');
     if (!ok) {
       toast('Gagal menyalin. Salin manual ya.');
       return;
@@ -260,10 +266,12 @@ export function createLobbyScreen(): LobbyScreen {
   const list = createPlayerList({ id: 'lobby-players', label: 'Siswa di ruangan', layout: 'grid', empty: emptyState });
   const startBtn = createButton({ id: 'btn-start', label: 'Mulai', variant: 'primary', block: true, disabled: true });
 
+  const soundSlot = h('div', { class: 'lobby__sound' });
+  const exitSlot = h('div', { class: 'lobby__exit-slot' }, exitBtn, soundSlot);
   const el: HTMLElement = h(
     'section',
     { id: 'screen-lobby', class: 'screen screen--lobby', hidden: true, 'aria-labelledby': 'lobby-title' },
-    h('div', { class: 'lobby__exit-slot' }, exitBtn),
+    exitSlot,
     h(
       'div',
       { class: 'lobby' },
@@ -322,6 +330,7 @@ export function createLobbyScreen(): LobbyScreen {
     editSettingsBtn,
     saveSettingsBtn,
     settingsEl: settingsModal.el,
+    soundSlot,
     openSettings(initial) {
       form.set(initial);
       settingsModal.open(saveSettingsBtn);
@@ -368,6 +377,7 @@ export function createLiveScreen(): LiveScreen {
   const clock = h('p', { class: 'stage-time', 'aria-label': 'Sisa waktu' }, icon('clock'), time);
   const board = createScoreboard({ id: 'live-players', label: 'Papan skor', empty: 'Belum ada siswa.' });
   const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', variant: 'ghost', small: true });
+  // tempat tombol speaker (dipindah main.ts saat layar ini tampil): kiri tombol Akhiri
   const el = h(
     'section',
     { id: 'screen-live', class: 'screen screen--stage screen--light screen--live', hidden: true, 'aria-labelledby': 'live-title' },
@@ -414,12 +424,16 @@ export function createResultScreen(): ResultScreen {
   const table = createResultTable({ id: 'result-table', label: 'Daftar semua peserta' });
   const againBtn = createButton({ id: 'btn-again-room', label: 'Main Lagi', variant: 'primary', block: true });
   const closeBtn = createButton({ id: 'btn-close-result', label: 'Tutup Ruangan', block: true });
+  closeBtn.dataset.sfx = 'back';
   const csvBtn = createButton({ id: 'btn-result-csv', label: 'CSV', icon: 'download', disabled: true });
   csvBtn.title = 'Unduh hasil (CSV)';
   csvBtn.setAttribute('aria-label', 'Unduh hasil (CSV)');
+  csvBtn.dataset.sfx = 'none'; // bunyinya 'download' dari handler (bukan klik umum)
   let rows: { rank: number; name: string; score: number }[] = [];
   csvBtn.addEventListener('click', () => {
-    if (rows.length) downloadCsv(resultsFileName(), resultsCsv(rows));
+    if (!rows.length) return;
+    downloadCsv(resultsFileName(), resultsCsv(rows));
+    uiSound('download');
   });
   // Satu grid: HP = satu kolom (judul → podium + peringkat 4+ → tombol; tabel & CSV disembunyikan).
   // Desktop ≥ 1024px = dua kolom: [judul, podium, tombol] | [tabel semua peserta, CSV] (stage.css, A99).

@@ -197,7 +197,7 @@ describe('gestur pertama membuka audio', () => {
     const st = fakeStorage(saved ? { 'bm.audio': JSON.stringify(saved) } : {});
     const { audio } = await loadModules(st.api);
     const a = new audio.AudioManager();
-    a.startMusic();
+    a.music.play('menu');
     const target = fakeTarget();
     a.armGestureUnlock(target);
     return { a, target, st };
@@ -221,19 +221,16 @@ describe('gestur pertama membuka audio', () => {
     }
   });
 
-  it('setelah running: listener dilepas, dan musik fade-in dari 0 ke volume dalam ±1,2 dtk (tanpa menyentuh toggle)', async () => {
+  it('setelah running: listener dilepas, bus Musik di volume dasar, dan lagu menu yang diminta sebelum gestur dimulai (fade-in per lagu)', async () => {
     const { a, target } = await setup();
+    expect(a.player.wanted).toBe('menu'); // diminta sebelum gestur: hanya dicatat
     target.fire('click');
     await flush();
     expect(made.ctx[0]?.state).toBe('running');
     expect(target.count()).toBe(0);
     const music = made.gains[0] as FakeParam; // bus Musik dibuat lebih dulu
-    const ramp = music.calls.find((c) => c[0] === 'ramp');
-    expect(ramp).toBeDefined();
-    expect(ramp?.[1]).toBeCloseTo(0.16, 5);
-    expect(ramp?.[2]).toBeCloseTo(1.2, 5);
-    const lastSet = [...music.calls].reverse().find((c) => c[0] === 'set');
-    expect(lastSet?.[1]).toBe(0); // mulai dari senyap (fade-in, bukan lompatan volume)
+    expect(music.value).toBeCloseTo(0.5, 5); // fade-in dilakukan gain per lagu di MusicPlayer, bukan bus
+    expect(a.player.wanted).toBe('menu');
     expect(a.prefs).toEqual({ music: true, sfx: true });
   });
 

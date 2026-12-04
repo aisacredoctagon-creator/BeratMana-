@@ -17,6 +17,7 @@ import { $, setText } from './dom';
 import { burst, flash, floatText, shake } from './effects';
 import type { GameScreen } from './screens/game-screen';
 import type { MenuModal } from './screens/overlays';
+import { musicCue } from './ui-sound';
 
 /** Durasi (ms) tiap fase ronde. */
 const T = {
@@ -78,6 +79,8 @@ export class GameView {
   private lastTickSecond = Infinity;
   private running = false;
   private timeUp = false;
+  /** Isyarat 'ending' (musik game keluar ±1 dtk sebelum waktu habis) sudah dikirim. */
+  private endingCued = false;
 
   constructor(
     private readonly audio: AudioManager,
@@ -103,6 +106,7 @@ export class GameView {
     void preloadPair(this.items.at(o.stats.next));
     this.running = true;
     this.timeUp = false;
+    this.endingCued = false;
     this.lastTickSecond = Infinity;
     this.ui.hud.setup(o.stats.score, o.remainingMs() / 1000);
     this.ui.comboNotice.hide();
@@ -134,14 +138,12 @@ export class GameView {
   // ---------- menu ----------
   openMenu(): void {
     if (!this.running || this.menu.modal.isOpen) return;
-    this.audio.play('click');
-    this.menu.modal.open(this.menu.resumeBtn);
+    this.menu.modal.open(this.menu.resumeBtn); // bunyi 'open' dari komponen modal
   }
 
   closeMenu(): void {
     if (!this.menu.modal.isOpen) return;
-    this.menu.modal.close();
-    this.audio.play('click');
+    this.menu.modal.close(); // bunyi 'close' dari komponen modal
   }
 
   /** Menghentikan permainan (selesai, keluar, atau kembali ke lobi). */
@@ -299,6 +301,10 @@ export class GameView {
     const sec = Math.ceil(left);
     if (engine.isAwaitingAnswer && sec <= ROOM.tickFromSeconds && sec > 0 && sec < this.lastTickSecond) this.audio.play('tick');
     this.lastTickSecond = sec;
+    if (left > 0 && left <= ROOM.musicEndingSeconds && !this.endingCued) {
+      this.endingCued = true;
+      musicCue('ending');
+    }
     if (left <= 0 && !this.timeUp) {
       // menunggu hasil resmi dari server (biasanya < 0,3 dtk); tombol jawab dikunci
       this.timeUp = true;

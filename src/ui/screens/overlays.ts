@@ -21,6 +21,7 @@ export interface MenuModal {
 export function createMenuModal(): MenuModal {
   const resumeBtn = createButton({ id: 'btn-resume', label: 'Lanjut', variant: 'primary', block: true });
   const quitBtn = createButton({ id: 'btn-quit', label: 'Keluar dari Ruangan', block: true });
+  quitBtn.dataset.sfx = 'back';
   const musicToggle = createAudioToggle({ id: 'tgl-music-pause', kind: 'music' });
   const sfxToggle = createAudioToggle({ id: 'tgl-sfx-pause', kind: 'sfx' });
   const modal = createModal({

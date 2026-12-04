@@ -40,6 +40,7 @@ export function createOverScreen(): OverScreen {
   const me = h('div', { class: 'over-me' }, line);
   const board = createResultBoard({ id: 'over-board', label: 'Podium juara' });
   const leaveBtn = createButton({ id: 'btn-home', label: 'Keluar', block: true });
+  leaveBtn.dataset.sfx = 'back';
 
   const el = h(
     'section',

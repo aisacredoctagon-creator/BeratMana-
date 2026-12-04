@@ -136,6 +136,10 @@ export const ROOM = {
   countdownMs: 3000,
   /** Detik terakhir yang memunculkan bunyi tick. */
   tickFromSeconds: 10,
+  /** Layar guru (proyektor): tick hanya di detik-detik paling akhir supaya tidak menumpuk dengan HP siswa. */
+  hostTickFromSeconds: 5,
+  /** Musik game memudar keluar mulai detik ini sebelum waktu habis, supaya senyap sebelum fanfare podium/hasil. */
+  musicEndingSeconds: 1,
 } as const;
 
 /** Poin dasar per jawaban benar dan tangga combo. */
