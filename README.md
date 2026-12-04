@@ -318,7 +318,7 @@ Pemuatan: data menu diunduh setelah halaman `load` (idle, tidak memblokir render
 - Perbandingan nilai memakai `Rat` (pecahan integer): `0,1 + 0,2` sama persis dengan `0,3`, `1/3 + 1/6` dengan `1/2`.
 - Generator memilih nilai target bersama untuk kedua sisi, membangun ekspresi A ≈ target dan B ≈ target·(1 ± selisih), lalu memvalidasi eksak. Bila guru mencentang beberapa jenis, bila tipe yang terpilih rentang nilainya jauh berbeda (mis. pecahan + perkalian Hard), generator memilih pasangan tipe yang rentangnya beririsan lebih dulu; bila tak ada, soal tetap valid tetapi lebih mudah.
 - `prefers-reduced-motion` dihormati: shake dan partikel dimatikan, transisi dipersingkat.
-- Font Fredoka (lisensi OFL) di-self-host lewat paket `@fontsource-variable`, Montserrat 900 dan Poppins 600 (judul saja, OFL), dan Titan One 400 (notifikasi combo saja, OFL) sebagai berkas woff2 di `public/fonts/` (dari paket `@fontsource/montserrat`), semuanya hanya subset latin.
+- Font Fredoka (lisensi OFL) di-self-host lewat paket `@fontsource-variable`, Montserrat 900 (kata tekanan judul saja, OFL; kata normal judul memakai Fredoka), dan Titan One 400 (notifikasi combo saja, OFL) sebagai berkas woff2 di `public/fonts/` (dari paket `@fontsource/montserrat`), semuanya hanya subset latin.
 - Double-tap zoom, seleksi teks, dan scroll bounce dicegah lewat CSS (`touch-action: manipulation`, `overscroll-behavior: none`); pinch-zoom tetap boleh demi aksesibilitas.
 
 ## Kredit & lisensi aset
@@ -327,7 +327,6 @@ Pemuatan: data menu diunduh setelah halaman `load` (idle, tidak memblokir render
 | --- | --- | --- |
 | Font **Fredoka** (variabel, subset latin) | paket npm `@fontsource-variable/fredoka` | SIL Open Font License 1.1 |
 | Font **Titan One** (400, subset latin; hanya notifikasi combo) | paket npm `@fontsource/titan-one`, berkas di `public/fonts/` beserta teks lisensinya | SIL Open Font License 1.1 |
-| Font **Poppins** (600, subset latin; kata normal judul) | paket npm `@fontsource/poppins`, berkas di `public/fonts/` beserta teks lisensinya | SIL Open Font License 1.1 |
 | Font **Montserrat** (900, subset latin; kata tekanan judul) | paket npm `@fontsource/montserrat`, berkas di `public/fonts/` beserta teks lisensinya | SIL Open Font License 1.1 |
 | Objek jungkat-jungkit (36, gaya Flat; diwarnai ulang ke palet game dan diberi kontur oleh `scripts/build-objects.mjs`) | **[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)** (MIT, © Microsoft Corporation), teks lisensi di `public/assets/objects/LICENSE-fluent-emoji.txt` | MIT |
 | Ikon api (notifikasi combo) | Ant Design Icons (`ant-design:fire-filled`), via desain Figma | MIT |
