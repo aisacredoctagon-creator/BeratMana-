@@ -157,3 +157,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
   });
 }
+
+/* ================= panel debug (hanya dev server) ================= */
+// `?debug` atau tombol ` membuka panel untuk lompat ke state layar (G1–G5, S1–S6). Dibuang dari build produksi.
+if (import.meta.env.DEV) void import('./debug/debug-jump').then((m) => m.installDebug());

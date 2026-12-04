@@ -689,6 +689,7 @@
   --z-toast: 40;
   --z-countdown: 45; /* turunan: overlay hitung mundur, di atas modal dan toast, di bawah flash */
   --z-flash: 50;
+  --z-debug: 90; /* turunan: panel debug dev (src/debug), di atas semua lapisan */
 
   /* ---------- GERAK ---------- */
   --dur-instant: 0.01ms;

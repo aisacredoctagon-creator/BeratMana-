@@ -39,6 +39,10 @@ Atau di dua terminal: `npm run server` lalu `npm run dev`. Dev server meneruskan
 | `npm run cf:dev` / `npm run cf:deploy` | Worker Cloudflare lokal / deploy |
 | `npm run typecheck` | hanya cek tipe |
 
+### Panel debug (dev saja)
+
+Buka `http://localhost:5173/BeratMana-/?debug` (atau tekan ` di dev server) untuk lompat ke state layar mana pun dengan kode G1–G5 (guru) dan S1–S6 (siswa), misalnya G4b = papan skor saat bermain, S3c = jawaban salah. Panel menjalankan alur asli secara otomatis (klik tombol + guru/siswa tiruan lewat WebSocket), jadi state yang tampil sungguhan. Umpan balik jawaban dan combo (S3b–S3d) **dibekukan** supaya bisa diamati; tombol **Lanjutkan** melepasnya. Selama dan setelah lompat, panel mengecil jadi tombol "Debug" di pojok kiri bawah. Kode: [`src/debug/debug-jump.ts`](src/debug/debug-jump.ts); tidak ikut build produksi.
+
 ## Alur guru dan siswa
 
 **Guru**
