@@ -240,6 +240,14 @@
   }
 }
 
+/* angka peringkat podium: muncul kecil lalu memantul ke ukuran penuh setelah bloknya naik */
+@keyframes podium-num-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--podium-num-pop));
+  }
+}
+
 /* ---------- prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

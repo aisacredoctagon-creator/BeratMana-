@@ -30,6 +30,7 @@ export type IconName =
   | 'caretDown'
   | 'info'
   | 'logout'
+  | 'exitLeft'
   | 'pencil'
   | 'users';
 
@@ -167,6 +168,11 @@ const ICONS: Record<IconName, IconDef> = {
   logout: {
     viewBox: '0 0 24 24',
     body: `<path d="M10 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H10M14.5 8l4 4-4 4M18.5 12H9.5" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** Panah ke KIRI keluar dari pintu (pintu di kanan): tombol Keluar ikon-saja di header lobi guru. */
+  exitLeft: {
+    viewBox: '0 0 24 24',
+    body: `<path d="M14 4h3.5A1.5 1.5 0 0119 5.5v13a1.5 1.5 0 01-1.5 1.5H14M9.5 8l-4 4 4 4M5.5 12h9" ${STROKE} stroke-width="2.2"/>`,
   },
   /** Pensil: ubah pengaturan soal. */
   pencil: {

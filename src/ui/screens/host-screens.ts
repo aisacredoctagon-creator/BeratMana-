@@ -10,7 +10,7 @@ import type { RoomSettings } from '../../game/settings';
 import type { HostState, PublicPlayer } from '../../net/protocol';
 import { ITEMS } from '../../config/items';
 import type { Item } from '../../config/items';
-import { createButton } from '../components/button';
+import { createButton, createIconButton } from '../components/button';
 import { createChip, createSegmented, createSymbolButton } from '../components/controls';
 import { createModal } from '../components/modal';
 import type { Modal } from '../components/modal';
@@ -165,50 +165,28 @@ function wireDismiss(modal: Modal): void {
 }
 
 /**
- * Lobi guru: header (logo + info, kode ruangan, Keluar), kiri = QR + Salin Link + Soal + Mulai, kanan = Siswa (N) dalam
- * grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, Mulai menempel di bawah layar. Lihat DESIGN.md §4.26.
+ * Lobi guru: Keluar (ikon) di luar kartu; header (logo | "Siswa (N)" | kosong), kiri = QR + Salin Link + Soal + Mulai,
+ * kanan = grid siswa yang di-scroll sendiri. HP (≤ 768px): satu kolom, Keluar di pojok kanan atas, Mulai menempel di bawah.
+ * Lihat DESIGN.md §4.26.
  */
 export function createLobbyScreen(): LobbyScreen {
   /* ---- header: logo ---- */
   const logo = createTitle('lobby-logo', 'menu');
   logo.dataset.tilt = 'done'; // logo kecil: langsung miring statis, tanpa animasi jatuh
 
-  /* ---- header: kode ruangan (sentuh/klik = terseleksi + tersalin, petunjuk jadi "Tersalin!") ---- */
-  const COPY_HINT = 'Ketuk kode untuk menyalin';
-  const code = h('p', { id: 'lobby-code', class: 'room-code room-code--copy lobby__code', role: 'button', tabindex: 0, title: 'Salin kode' }, '------');
-  const codeHint = h('p', { id: 'lobby-code-hint', class: 'room-code__hint', 'aria-live': 'polite' }, COPY_HINT);
-  let roomCode = '';
+  /* ---- kode ruangan: tidak ditampilkan (siswa masuk lewat QR / Salin Link), tetap disimpan di DOM tersembunyi
+     untuk skrip verifikasi dan lompat debug yang membaca #lobby-code ---- */
+  const code = h('span', { id: 'lobby-code', hidden: true }, '------');
   let roomLink = '';
-  let copiedTimer = 0;
-  const selectCode = (): void => {
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
-  };
-  const copyCode = async (): Promise<void> => {
-    if (!roomCode) return;
-    selectCode();
-    const ok = await copyText(roomCode);
-    selectCode(); // cadangan execCommand memakai seleksinya sendiri; sorot kode lagi
-    window.clearTimeout(copiedTimer);
-    code.dataset.copied = String(ok);
-    setText(codeHint, ok ? 'Tersalin!' : 'Gagal menyalin. Salin manual ya.');
-    copiedTimer = window.setTimeout(() => {
-      delete code.dataset.copied;
-      setText(codeHint, COPY_HINT);
-    }, 1600);
-  };
-  code.addEventListener('click', () => void copyCode());
-  code.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    void copyCode();
-  });
 
-  /* ---- header: Keluar → konfirmasi tutup ruangan ---- */
-  const exitBtn = createButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'logout', small: true, className: 'lobby__exit' });
+  /* ---- header tengah: "Siswa (N)" (satu-satunya penghitung; live, tabular-nums supaya angka tidak bergeser) ---- */
+  const count = h('span', { id: 'lobby-count' }, '0');
+  const counter = h('p', { class: 'lobby__count', 'aria-live': 'polite', 'aria-atomic': 'true' }, 'Siswa (', count, ')');
+
+  /* ---- Keluar (ikon saja, di luar kartu: desktop = kiri kartu, HP = pojok kanan atas) → konfirmasi tutup ruangan ---- */
+  const exitBtn = createIconButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'exitLeft' });
+  exitBtn.classList.add('lobby__exit');
+  exitBtn.title = 'Keluar';
   exitBtn.setAttribute('aria-haspopup', 'dialog');
   const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', variant: 'primary', block: true });
   const cancelBtn = createButton({ id: 'btn-close-cancel', label: 'Batal', block: true });
@@ -269,7 +247,6 @@ export function createLobbyScreen(): LobbyScreen {
   cancelSettingsBtn.addEventListener('click', () => settingsModal.close());
 
   /* ---- kanan: siswa ---- */
-  const count = h('span', { id: 'lobby-count' }, '0');
   const rejected = h('p', { id: 'lobby-rejected', class: 'lobby__hint', hidden: true });
   const emptyState = h(
     'div',
@@ -283,16 +260,18 @@ export function createLobbyScreen(): LobbyScreen {
 
   const el: HTMLElement = h(
     'section',
-    { id: 'screen-lobby', class: 'screen screen--lobby', hidden: true, 'aria-labelledby': 'lobby-code-label' },
+    { id: 'screen-lobby', class: 'screen screen--lobby', hidden: true, 'aria-labelledby': 'lobby-title' },
+    h('div', { class: 'lobby__exit-slot' }, exitBtn),
     h(
       'div',
       { class: 'lobby' },
       h(
         'header',
         { class: 'lobby__head' },
+        h('h2', { id: 'lobby-title', class: 'sr-only' }, 'Lobi Ruangan'),
         h('div', { class: 'lobby__brand' }, h('div', { class: 'lobby__logo' }, logo)),
-        h('div', { class: 'lobby__code-box' }, h('h2', { id: 'lobby-code-label', class: 'sr-only' }, 'Kode Ruangan'), code, codeHint),
-        exitBtn,
+        counter,
+        code,
       ),
       h(
         'div',
@@ -322,7 +301,7 @@ export function createLobbyScreen(): LobbyScreen {
         h(
           'section',
           { class: 'lobby__students', 'aria-labelledby': 'lobby-students-title' },
-          h('h3', { id: 'lobby-students-title', class: 'lobby__students-title' }, 'Siswa (', count, ')'),
+          h('h3', { id: 'lobby-students-title', class: 'sr-only' }, 'Daftar siswa'),
           rejected,
           h('div', { class: 'lobby__scroll' }, list.el),
         ),
@@ -348,10 +327,8 @@ export function createLobbyScreen(): LobbyScreen {
     closeSettings: () => settingsModal.close(),
     settingsValue: () => form.value(),
     setRoom(c, url) {
-      roomCode = c;
       roomLink = url;
       setText(code, c);
-      code.setAttribute('aria-label', `Kode ruangan ${[...c].join(' ')}. Tekan untuk menyalin`);
       copyBtn.title = url;
       copyBtn.dataset.link = url;
       qrSlot.replaceChildren(createQr(url, `Kode QR untuk bergabung ke ruangan ${c}`));

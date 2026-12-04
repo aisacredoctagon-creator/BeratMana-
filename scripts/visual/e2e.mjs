@@ -98,7 +98,7 @@ check('pop-up Atur Permainan: tombol utama "Simpan"', (await text(host, '#btn-se
 await host.click('#btn-settings-save');
 await host.waitForSelector('#overlay-settings', { state: 'hidden' });
 const code = await text(host, '#lobby-code');
-check('lobi: kode 6 karakter tampil besar', /^[A-Z2-9]{6}$/.test(code) && parseFloat(await host.$eval('#lobby-code', (e) => getComputedStyle(e).fontSize)) >= 40, code);
+check('lobi: kode 6 karakter tersimpan (tidak ditampilkan; header = penghitung siswa)', /^[A-Z2-9]{6}$/.test(code) && (await host.$eval('#lobby-code', (e) => e.hidden)), code);
 check('lobi: QR, link ?room=KODE, tombol Salin', (await host.$('#screen-lobby .qr svg, #screen-lobby .qr img, #screen-lobby .qr canvas')) !== null && (await host.getAttribute('#btn-copy-link', 'data-link')).includes(`?room=${code}`) && (await host.isVisible('#btn-copy-link')));
 check('lobi: ringkasan pengaturan sesuai pilihan', (await text(host, '#lobby-summary')) === 'Easy • Tambah, Kurang • 3 menit');
 check('lobi: Mulai nonaktif selama belum ada siswa', await host.isDisabled('#btn-start'));

@@ -79,7 +79,9 @@
   --color-blue-700: #1d4ed8;
 
   /* peringkat (turunan; DESIGN.md §3.8): emas = amber-400, perak = slate-300, perunggu = coklat turunan */
+  --color-bronze-100: #f7e4d2; /* turunan: muka angka podium perunggu */
   --color-bronze-400: #d4884a; /* turunan: perunggu */
+  --color-bronze-700: #8f4c1d; /* turunan: sisi timbul angka podium perunggu */
   --color-bronze-900: #4a2208; /* turunan: perunggu gelap (4,9:1 di atas --color-bronze-400) */
 
   /* nilai transparan dari Figma */
@@ -135,6 +137,15 @@
   --rank-silver-dark: var(--color-slate-700); /* 7,0:1 di atas --rank-silver */
   --rank-bronze: var(--color-bronze-400);
   --rank-bronze-dark: var(--color-bronze-900); /* 4,9:1 di atas --rank-bronze */
+  /* angka podium timbul (A95): muka terang, sisi timbul lebih gelap dari blok, garis tepi = --rank-*-dark */
+  --rank-gold-face: var(--color-amber-50);
+  --rank-gold-deep: var(--color-amber-700);
+  --rank-silver-face: var(--color-white);
+  --rank-silver-deep: var(--color-slate-500);
+  --rank-bronze-face: var(--color-bronze-100);
+  --rank-bronze-deep: var(--color-bronze-700);
+  --podium-num-hl-color: var(--alpha-white-70);
+  --podium-num-drop: var(--alpha-ink-07);
 
   --good-bg: var(--color-emerald-700);
   --good-soft: var(--color-emerald-50);
@@ -500,21 +511,28 @@
   --lobby-qr-fit: min(100cqi, 100cqb); /* dipakai di dalam wadah container-type: size (.lobby__qr) */
   --lobby-qr-mobile: clamp(132px, min(48vw, calc(100dvh - 500px)), 240px); /* HP: tidak terlalu kecil, tidak mendorong grup bawah keluar layar */
   --lobby-join-gap: var(--space-16);
-  --lobby-head-pad-y: var(--space-20); /* desktop: ruang kosong di atas header = di bawah petunjuk salin */
-  /* petunjuk salin naik sebanyak sisa area sentuh kode (48px) di bawah teksnya: jarak teks kode → petunjuk selalu sama di semua lebar */
-  --lobby-code-hint-pull: max(0px, calc(var(--tap-min) - var(--space-4) - var(--fs-lobby-code) * var(--lh-h1)));
-  --lobby-head-hint-h: calc(var(--fs-tag) * var(--lh-tag) - var(--lobby-code-hint-pull)); /* ruang petunjuk salin di bawah garis kode */
+  /* header lobi (tanpa kode): tinggi tetap, isi di garis tengah; Keluar ikon-saja di luar kartu */
+  --lobby-head-h: 64px;
+  --lobby-head-h-sm: 56px; /* HP */
+  --lobby-exit-size: calc(var(--lobby-head-h) + 2 * var(--border-2)); /* desktop: persegi setinggi header kartu (tepi atas kartu → garis bawah header), ±68px */
+  --lobby-exit-size-sm: 40px; /* HP: pojok kanan atas header; area sentuh tetap --tap-min */
+  --lobby-exit-inset-sm: calc((var(--lobby-head-h-sm) - var(--lobby-exit-size-sm)) / 2); /* Keluar di tengah tinggi header HP */
+  --lobby-exit-gap: var(--space-16); /* jarak tombol Keluar ↔ kartu */
+  --lobby-exit-glyph: 28px; /* panah Keluar ±40% sisi tombol desktop */
+  --lobby-exit-glyph-sm: 20px; /* HP, tombol 40px (tetap px: --u sangat kecil di HP) */
+  --lobby-exit-hit-outset: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size)) / 2)));
+  --lobby-exit-hit-outset-sm: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size-sm)) / 2)));
+  --lobby-logo-nudge: -3px; /* logo dinaikkan sedikit: "BERAT" miring membuat titik beratnya terlihat turun */
+  --fs-lobby-head-count: max(1.125rem, calc(22 * var(--u))); /* "Siswa (N)" di tengah header */
   --lobby-actions-gap: var(--space-16); /* jarak Soal ↔ Mulai di grup bawah */
   --fs-lobby-qr-title: max(1.25rem, calc(26 * var(--u)));
   --lobby-or-w: calc(240 * var(--u));
-  --fs-lobby-code: clamp(1.5rem, calc(40 * var(--u)), 2.5rem);
-  --fs-lobby-students: max(1.375rem, calc(28 * var(--u)));
   --lobby-tile-min: clamp(96px, calc(104 * var(--u)), 110px);
   --lobby-tile-in-scale: 0.85; /* siswa baru: mulai dari 85% lalu membesar */
   --lobby-empty-icon: calc(72 * var(--u));
   --shadow-sticky-bar: 0 calc(-8 * var(--u)) calc(16 * var(--u)) var(--alpha-ink-05); /* bilah Mulai yang menempel di bawah (HP) */
   /* logo kecil di header lobi = judul "BERAT Mana?" diperkecil (rasio sama dengan --fs-title-heavy) */
-  --logo-sm: clamp(1.5rem, calc(44 * var(--u)), 3rem); /* ±35% lebih besar dari sebelumnya di desktop */
+  --logo-sm: clamp(1.5rem, calc(32 * var(--u)), 2rem); /* muat di header 56–64px */
   --logo-sm-plain: calc(var(--logo-sm) * 0.5);
   --logo-sm-gap: calc(var(--logo-sm) * 0.26);
   --logo-sm-room-block: calc(var(--logo-sm) * 0.12);
@@ -544,6 +562,9 @@
   --fs-board: max(1.75rem, calc(32 * var(--u))); /* nama dan skor ≥ 28px */
   --fs-board-rank: max(1.25rem, calc(24 * var(--u)));
   --fs-board-bar: max(1.0625rem, calc(20 * var(--u)));
+  --fs-stage-time: max(1.75rem, calc(36 * var(--u))); /* turunan: sisa waktu di bilah papan skor guru, terbaca dari jauh (layar kelas) */
+  --stage-time-icon: calc(var(--fs-stage-time) * 0.85); /* ikon jam proporsional dengan angka */
+  --board-inset-x: var(--space-12); /* ruang samping daftar papan skor (denyut skala + lencana ▲/▼); bilah atas memakai nilai sama supaya tepinya lurus */
   --board-score-min-w: 6ch;
   --dur-board-move: 500ms; /* FLIP: baris meluncur ke posisi baru (400–600 ms) */
   --ease-board: cubic-bezier(0.22, 1, 0.36, 1); /* luncur halus: cepat lalu mengerem */
@@ -568,17 +589,23 @@
   --avatar-lg: max(56px, calc(88 * var(--u)));
   --podium-max-w: calc(720 * var(--u));
   --podium-gap: var(--space-8);
-  /* blok podium berisi nomor peringkat, nama, dan kotak skor; tinggi minimum per tingkat (konten panjang boleh memanjangkan) */
-  --podium-h-1: max(200px, calc(248 * var(--u)));
-  --podium-h-2: max(176px, calc(208 * var(--u)));
-  --podium-h-3: max(160px, calc(184 * var(--u)));
-  --podium-pad: var(--space-8);
-  --podium-badge: max(36px, calc(52 * var(--u)));
+  /* podium pendek (±38% lebih rendah dari sebelumnya, A95): blok hanya berisi angka peringkat; avatar + nama + skor di atasnya */
+  --podium-h-1: max(124px, calc(152 * var(--u)));
+  --podium-h-2: max(108px, calc(128 * var(--u)));
+  --podium-h-3: max(96px, calc(112 * var(--u)));
+  /* avatar di atas podium (+30–40%; juara 1 jauh lebih besar); dibatasi vw supaya muat di kolom HP sempit */
+  --podium-avatar: clamp(64px, min(calc(112 * var(--u)), 21vw), 128px);
+  --podium-avatar-1: clamp(80px, min(calc(148 * var(--u)), 27vw), 168px);
   --podium-score-bg: var(--surface-card);
   --podium-score-text: var(--text-strong);
-  --fs-podium-block-name: max(0.875rem, calc(20 * var(--u))); /* nama di dalam blok: ≥ 14px, maks 2 baris */
-  --fs-podium-score: max(1.0625rem, calc(28 * var(--u)));
-  --fs-podium-badge: max(1.25rem, calc(32 * var(--u)));
+  --fs-podium-name: max(0.9375rem, calc(20 * var(--u))); /* nama di bawah avatar: ≥ 15px, maks 2 baris */
+  --fs-podium-score: max(1.0625rem, calc(26 * var(--u)));
+  /* angka peringkat timbul (3D) di dalam blok: tinggi angka ±50–60% tinggi blok (font Montserrat 900, angka ±0,7em) */
+  --podium-num-ratio: 0.7; /* ukuran font = tinggi blok × rasio */
+  --podium-num-depth: 0.07em; /* tebal sisi timbul */
+  --podium-num-stroke: 0.04em; /* garis tepi angka (warna gelap peringkat): pembawa kontras */
+  --podium-num-hl: 0.025em; /* highlight tipis di tepi atas */
+  --podium-num-pop: 0.6; /* animasi masuk: skala awal */
   --podium-step: 450ms; /* jeda naik 3 → 2 → 1 */
   --podium-rise: var(--space-64);
   --result-row-h: clamp(48px, calc(56 * var(--u)), 64px);
@@ -683,6 +710,7 @@
   /* ---------- Z-INDEX ---------- */
   --z-bar: 10;
   --z-sticky: 2; /* turunan: judul/bilah yang menempel di dalam layar yang di-scroll (lobi guru di HP) */
+  --z-sticky-top: 3; /* turunan: tombol Keluar lobi di HP, di atas header lobi yang menempel */
   --z-overlay: 30;
   --z-sheet-close: 1; /* tombol X di dalam panel: di atas isi panel yang di-scroll */
   --z-combo-notice: 20; /* di atas isi game, di bawah modal */

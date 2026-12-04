@@ -1,7 +1,7 @@
 /**
  * Hasil akhir: podium (juara 1 tengah dan tertinggi, 2 kiri, 3 kanan) + daftar peringkat 4 dan seterusnya.
- * Dipakai layar hasil guru (terang) dan siswa (gelap). Blok podium berwarna sesuai peringkat (emas/perak/perunggu) dan
- * berisi nomor peringkat, nama, lalu kotak skor. Warna dan tinggi blok mengikuti PERINGKAT (seri berbagi warna/tinggi),
+ * Dipakai layar hasil guru dan siswa. Di atas blok: avatar besar (juara 1 terbesar), nama, lalu kotak skor. Blok podium
+ * pendek berwarna sesuai peringkat (emas/perak/perunggu) berisi angka peringkat besar bergaya timbul (3D). Warna dan tinggi blok mengikuti PERINGKAT (seri berbagi warna/tinggi),
  * posisi mengikuti urutan. Slot kosong (pemain < 3) tetap menempati tempatnya (visibility), jadi tata letak tidak
  * bergeser. Lihat DESIGN.md §4.23.
  */
@@ -34,13 +34,14 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
     const avatar = createAvatar({ animal: 'cat', accessory: 'none' }, 'lg');
     const name = h('span', { class: 'podium__name' });
     const score = h('span', { class: 'podium__score' });
-    const badge = h('span', { class: 'podium__badge' });
+    // angka hanya hiasan visual: peringkat sudah dibacakan lewat aria-label slot
+    const badge = h('span', { class: 'podium__num', 'aria-hidden': 'true' });
     const you = h('span', { class: 'podium__you' }, 'kamu');
     const el = h(
       'li',
       { class: 'podium__slot', 'data-place': String(index + 1), 'data-empty': 'true' },
-      h('span', { class: 'podium__who' }, avatar),
-      h('span', { class: 'podium__block' }, badge, name, score),
+      h('span', { class: 'podium__who' }, avatar, name, score),
+      h('span', { class: 'podium__block' }, badge),
       you,
     );
     return { el, avatar, name, score, badge, index };

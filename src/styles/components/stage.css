@@ -39,6 +39,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--stage-bar-gap);
+  padding-inline: var(--board-inset-x); /* tepi kiri waktu & kanan Akhiri lurus dengan baris papan skor */
 }
 
 .stage__bar > .btn {
@@ -78,7 +79,8 @@
   justify-self: start;
   margin: 0;
   color: var(--stage-text);
-  font-size: var(--fs-board-bar);
+  font-family: var(--font-display);
+  font-size: var(--fs-stage-time);
   font-weight: var(--fw-bold);
   line-height: var(--lh-value);
   letter-spacing: var(--ls-time);
@@ -86,8 +88,8 @@
 }
 
 .stage-time .icon {
-  inline-size: var(--icon-md);
-  block-size: var(--icon-md);
+  inline-size: var(--stage-time-icon);
+  block-size: var(--stage-time-icon);
 }
 
 .stage-time__value {
@@ -173,7 +175,7 @@
   gap: var(--board-gap);
   margin: 0;
   /* ruang untuk denyut skala dan lencana ▲/▼ supaya tidak terpotong tepi wadah scroll */
-  padding: var(--space-12) var(--space-12) var(--space-24);
+  padding: var(--space-12) var(--board-inset-x) var(--space-24);
   list-style: none;
 }
 
@@ -447,10 +449,13 @@
   visibility: hidden;
 }
 
+/* di atas blok: avatar besar → nama → kotak skor (jarak rapat supaya menyatu dengan bloknya) */
 .podium__who {
   display: grid;
   justify-items: center;
+  gap: var(--space-4);
   inline-size: 100%;
+  min-inline-size: 0;
   padding-block-end: var(--space-8);
 }
 
@@ -460,53 +465,38 @@
   background: var(--stage-rank-bg);
 }
 
-/* blok berwarna sesuai peringkat (seri berbagi warna dan tinggi): nomor → nama → kotak skor, semuanya di dalam blok */
+.podium .avatar {
+  --_size: var(--podium-avatar);
+  margin-block-end: var(--space-4);
+}
+
+.podium__slot[data-tier='1'] .avatar {
+  --_size: var(--podium-avatar-1);
+}
+
+/* warna dan tinggi mengikuti PERINGKAT (seri berbagi warna dan tinggi) */
 .podium__slot[data-tier='1'] {
   --_bg: var(--rank-gold);
   --_ink: var(--rank-gold-dark);
+  --_face: var(--rank-gold-face);
+  --_deep: var(--rank-gold-deep);
   --_h: var(--podium-h-1);
 }
 
 .podium__slot[data-tier='2'] {
   --_bg: var(--rank-silver);
   --_ink: var(--rank-silver-dark);
+  --_face: var(--rank-silver-face);
+  --_deep: var(--rank-silver-deep);
   --_h: var(--podium-h-2);
 }
 
 .podium__slot[data-tier='3'] {
   --_bg: var(--rank-bronze);
   --_ink: var(--rank-bronze-dark);
+  --_face: var(--rank-bronze-face);
+  --_deep: var(--rank-bronze-deep);
   --_h: var(--podium-h-3);
-}
-
-.podium__block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-8);
-  inline-size: 100%;
-  min-block-size: var(--_h);
-  padding: var(--podium-pad) var(--podium-pad) var(--space-16);
-  border: var(--border-2) solid var(--_ink);
-  border-block-end: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--_bg);
-  color: var(--_ink);
-}
-
-.podium__badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: var(--podium-badge);
-  block-size: var(--podium-badge);
-  border-radius: var(--radius-full);
-  background: var(--podium-score-bg);
-  color: var(--_ink);
-  font-size: var(--fs-podium-badge);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-h1);
-  font-variant-numeric: tabular-nums;
 }
 
 /* nama panjang: maks 2 baris lalu terpotong rapi; kata tanpa spasi tetap dipatahkan */
@@ -514,7 +504,8 @@
   display: -webkit-box;
   max-inline-size: 100%;
   overflow: hidden;
-  font-size: var(--fs-podium-block-name);
+  color: var(--stage-text);
+  font-size: var(--fs-podium-name);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tag);
   text-align: center;
@@ -523,17 +514,57 @@
   -webkit-line-clamp: 2;
 }
 
+/* skor: pil berwarna peringkat (teks --rank-*-dark: kontras ≥ 4,9:1) */
 .podium__score {
   max-inline-size: 100%;
-  padding: var(--space-4) var(--space-12);
-  border-radius: var(--radius-sm);
-  background: var(--podium-score-bg);
-  color: var(--podium-score-text);
+  padding: var(--space-2) var(--space-12);
+  border: var(--border-2) solid var(--_ink);
+  border-radius: var(--radius-full);
+  background: var(--_bg);
+  color: var(--_ink);
   font-size: var(--fs-podium-score);
   font-weight: var(--fw-bold);
   line-height: var(--lh-value);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* blok podium: pendek, tinggi tetap per peringkat, hanya berisi angka peringkat */
+.podium__block {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: var(--_h);
+  overflow: hidden;
+  border: var(--border-2) solid var(--_ink);
+  border-block-end: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--_bg);
+}
+
+/* angka peringkat timbul (3D): muka terang + garis tepi gelap (pembawa kontras), sisi timbul berlapis warna lebih gelap
+   dari blok, highlight tipis di tepi atas, bayangan lembut. Ukuran = tinggi blok × rasio (angka ±50–60% tinggi blok). */
+.podium__num {
+  --_d: var(--podium-num-depth);
+  display: block;
+  margin-block-start: calc(-1 * var(--_d)); /* kompensasi sisi timbul: angka + sisinya di tengah blok */
+  color: var(--_face);
+  font-family: var(--font-title);
+  font-size: calc(var(--_h) * var(--podium-num-ratio));
+  font-weight: var(--font-weight-title-heavy);
+  line-height: var(--lh-title);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: var(--podium-num-stroke) var(--_ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 calc(-1 * var(--podium-num-hl)) 0 var(--podium-num-hl-color),
+    0 calc(var(--_d) * 0.25) 0 var(--_deep),
+    0 calc(var(--_d) * 0.5) 0 var(--_deep),
+    0 calc(var(--_d) * 0.75) 0 var(--_deep),
+    0 var(--_d) 0 var(--_ink),
+    0 calc(var(--_d) * 2) calc(var(--_d) * 2) var(--podium-num-drop);
+  animation: podium-num-in var(--dur-pop) var(--ease-pop) backwards;
+  animation-delay: calc(var(--_order) * var(--podium-step) + var(--dur-enter));
 }
 
 .podium__you {

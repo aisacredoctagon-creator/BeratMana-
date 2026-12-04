@@ -15,8 +15,8 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---------- lobi guru (G3a): kartu di tengah; header (logo + info | kode | Keluar), kiri = QR + Soal + Mulai,
-   kanan = Siswa (N) dengan grid yang di-scroll sendiri. HP (≤ 768px): satu kolom, satu scroll, Mulai menempel di bawah.
+/* ---------- lobi guru (G3a): kartu di tengah; Keluar di luar kartu; header (logo | Siswa (N) | kosong), kiri = QR + Soal + Mulai,
+   kanan = grid siswa yang di-scroll sendiri. HP (≤ 768px): satu kolom, satu scroll, Mulai menempel di bawah.
    Lihat DESIGN.md §4.26. ---------- */
 .screen--lobby {
   padding: var(--lobby-screen-pad-y) var(--gutter);
@@ -35,21 +35,47 @@
   box-shadow: var(--shadow-sheet);
 }
 
-/* header: tiga kolom, kode tepat di tengah */
+/* header: tiga kolom (logo | "Siswa (N)" | kosong), penghitung tepat di tengah; tinggi tetap --lobby-head-h */
 .lobby__head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-16);
-  padding: var(--space-16) var(--lobby-pad);
+  min-block-size: var(--lobby-head-h);
+  padding: 0 var(--lobby-pad);
   border-block-end: var(--border-2) solid var(--line-bar);
 }
 
 .lobby__brand {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
   min-inline-size: 0;
+}
+
+/* Keluar ikon-saja di luar kartu (desktop: kolom kiri, setinggi header kartu). Komponen .icon-btn,
+   ukuran lewat tokennya; area sentuh tetap ≥ --tap-min (::after) */
+.lobby__exit-slot {
+  display: grid;
+  place-items: center;
+  align-self: start; /* tepi atas tombol = tepi atas kartu; tinggi = header kartu (--lobby-exit-size) */
+}
+
+.lobby__exit {
+  --icon-btn: var(--lobby-exit-size);
+  --icon-btn-glyph: var(--lobby-exit-glyph);
+  --hit-outset-icon: var(--lobby-exit-hit-outset);
+}
+
+/* penghitung siswa "Siswa (N)": teks sederhana tanpa ikon, angka tabular supaya tidak bergeser saat berubah */
+.lobby__count {
+  margin: 0;
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-size: var(--fs-lobby-head-count);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* logo kecil = komponen judul yang sama, diperkecil lewat token ukurannya */
@@ -61,32 +87,12 @@
   --title-room-inline: var(--logo-sm-room-inline);
   display: flex;
   min-inline-size: 0;
+  transform: translateY(var(--lobby-logo-nudge)); /* "BERAT" miring membuat logo terlihat turun: naikkan sedikit */
 }
 
 /* tepi kiri logo sejajar padding header (ruang miring "BERAT" hanya ke kanan/atas/bawah) */
 .lobby__logo .title-line {
   margin-inline-start: 0;
-}
-
-.lobby__code-box {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-}
-
-.lobby__code-box .room-code__hint {
-  margin-block-start: calc(-1 * var(--lobby-code-hint-pull));
-}
-
-.lobby__code {
-  font-size: var(--fs-lobby-code);
-  min-block-size: var(--tap-min);
-  padding-block: var(--space-4);
-}
-
-.lobby__exit {
-  justify-self: end;
 }
 
 /* isi: dua kolom (kiri ±40%) */
@@ -230,17 +236,7 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   min-block-size: 0;
-}
-
-.lobby__students-title {
-  margin: 0;
-  padding: var(--lobby-section-pad) var(--lobby-pad) var(--space-12);
-  background: var(--surface-card);
-  color: var(--text-strong);
-  font-size: var(--fs-lobby-students);
-  font-weight: var(--fw-semibold);
-  line-height: var(--lh-value);
-  font-variant-numeric: tabular-nums;
+  padding-block-start: var(--space-12); /* + padding atas .lobby__scroll = --lobby-section-pad */
 }
 
 .lobby__students > .lobby__hint {
@@ -254,7 +250,7 @@
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-4) var(--lobby-pad) var(--lobby-section-pad);
+  padding: calc(var(--lobby-section-pad) - var(--space-12)) var(--lobby-pad) var(--lobby-section-pad);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -343,17 +339,17 @@
 
 /* lebar: keadaan kosong mengisi tinggi kolom kanan, isi di tengah */
 @media (min-width: 769px) {
-  /* kode ruangan tepat di garis tengah header bersama logo dan Keluar: petunjuk salin di bawahnya tidak ikut
-     menghitung tinggi (menempati padding bawah header); ruang kosong atas = bawah supaya header simetris */
-  .lobby__head {
-    padding-block: var(--lobby-head-pad-y) calc(var(--lobby-head-pad-y) + var(--lobby-head-hint-h));
+  /* Keluar di luar kartu, kolom kiri; kolom kanan selebar kolom kiri supaya kartu tetap di tengah */
+  .screen--lobby {
+    display: grid;
+    grid-template-columns: var(--lobby-exit-size) minmax(0, var(--lobby-max-w)) var(--lobby-exit-size);
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
+    column-gap: var(--lobby-exit-gap);
   }
 
-  .lobby__code-box .room-code__hint {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline: 0;
-    white-space: nowrap;
+  .lobby {
+    inline-size: 100%;
   }
 
   .lobby__scroll {
@@ -393,25 +389,40 @@
     box-shadow: none;
   }
 
+  /* header menempel di atas saat layar digulir (jumlah siswa selalu terlihat) */
   .lobby__head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'brand exit'
-      'code code';
-    row-gap: var(--space-8);
-    padding-block-start: calc(var(--space-16) + var(--safe-top));
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    min-block-size: calc(var(--lobby-head-h-sm) + var(--safe-top));
+    padding-block-start: var(--safe-top);
+    background: var(--surface-card);
   }
 
-  .lobby__brand {
-    grid-area: brand;
+  /* Keluar: pojok kanan atas header, ikut menempel. Slot setinggi 0 di atas kartu (tidak menggeser layout),
+     sticky di garis --safe-top, di atas header (--z-sticky-top) */
+  .lobby__exit-slot {
+    position: sticky;
+    inset-block-start: var(--safe-top);
+    z-index: var(--z-sticky-top);
+    display: flex;
+    flex: none;
+    align-self: stretch; /* bukan start (desktop): selebar layar supaya tombol bisa di kanan */
+    justify-content: flex-end;
+    align-items: flex-start;
+    block-size: 0;
+    margin: 0;
+    padding-inline-end: var(--lobby-pad);
+  }
+
+  .lobby__exit-slot > .lobby__exit {
+    margin-block-start: var(--lobby-exit-inset-sm);
   }
 
   .lobby__exit {
-    grid-area: exit;
-  }
-
-  .lobby__code-box {
-    grid-area: code;
+    --icon-btn: var(--lobby-exit-size-sm);
+    --icon-btn-glyph: var(--lobby-exit-glyph-sm);
+    --hit-outset-icon: var(--lobby-exit-hit-outset-sm);
   }
 
   /* layar pendek: grup Soal + Mulai tepat di bawah QR (tidak menempel, supaya daftar siswa tidak tertutup) */
@@ -440,17 +451,23 @@
     border-block-start: var(--border-2) solid var(--line-bar);
   }
 
-  /* judul menempel di atas saat daftar digulir (scroll = layar) */
-  .lobby__students-title {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-sticky);
-  }
-
   .lobby__scroll {
     overflow: visible;
   }
 
+}
+
+/* layar sempit: logo + penghitung tidak muat simetris → penghitung pindah ke kanan (dua kolom, tanpa potong teks) */
+@media (max-width: 479px) {
+  .lobby__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    padding-inline-end: calc(var(--lobby-pad) + var(--lobby-exit-size-sm) + var(--space-12)); /* ruang Keluar di kanan */
+  }
+
+  .lobby__count {
+    justify-self: end;
+  }
 }
 
 /* HP cukup tinggi: grup Soal + Mulai menempel di bawah layar, daftar siswa di atasnya */
