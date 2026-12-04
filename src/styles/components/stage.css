@@ -383,6 +383,135 @@
   inline-size: min(100%, var(--sheet-max-w));
 }
 
+/* ---------- layar hasil satu kolom (G5 < 1024px, hasil siswa S6): tombol menempel di bawah (A102) ----------
+   Layar (.screen--scroll) tetap satu-satunya area scroll (tinggi --app-h = 100dvh); daftar lewat di belakang bilah.
+   Bilah sticky tetap ikut alur dokumen, jadi ruang setinggi bilah selalu tersedia di akhir daftar: item terakhir
+   tidak pernah tertutup. Konten pendek: isi di tengah sisa tinggi, bilah di dasar layar. */
+.screen--scroll:has(> .stage--result) {
+  padding-block-end: 0; /* jarak bawah + area aman ditangani bilah tombol */
+}
+
+.stage--result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 0 auto;
+  margin-block: 0;
+}
+
+.stage--result > :first-child {
+  margin-block-start: auto;
+}
+
+.stage--result > .stage__actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--z-sticky);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--result-bar-btn-min)), 1fr)); /* 2 tombol sama lebar; sangat sempit = bertumpuk */
+  gap: var(--result-bar-gap);
+  inline-size: min(100%, var(--result-actions-max-w));
+  margin-block-start: auto;
+  padding-block: var(--result-bar-pad-y) calc(var(--result-bar-pad-y) + var(--safe-bottom));
+  /* latar selebar layar tanpa melebarkan area scroll: border-image outset = tinta saja (bukan overflow);
+     garis tipis di atas + latar app solid */
+  border-image: linear-gradient(var(--result-bar-line) 0 var(--border-1), var(--result-bar-bg) 0) fill 0 // 0 var(--full-bleed);
+}
+
+/* ---------- hasil guru G5 (A99) ----------
+   < 1024px: tetap satu kolom (judul → podium + peringkat 4+ → tombol); tabel & CSV disembunyikan (HP diatur di S6b).
+   ≥ 1024px: dua kolom ±55/45 setinggi layar, halaman tidak di-scroll:
+     [judul    | tabel ]
+     [podium   | tabel ]   ← tabel = semua peserta, scroll di dalam kartu
+     [tombol   | CSV   ]   ← satu baris grid: tombol kiri & kanan sejajar
+   Hanya .screen--result (hasil siswa S6 memakai .stage--result juga, tidak terpengaruh). */
+.screen--result .rtable,
+.screen--result .result__export {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  /* dua kelas: menang atas .screen--scroll (room.css dimuat setelah file ini) */
+  .screen--stage.screen--result {
+    overflow: hidden;
+    padding: var(--result-desk-pad-block) var(--result-desk-pad-inline);
+  }
+
+  .screen--result .stage--result {
+    display: grid; /* < 1024px = kolom flex dengan bilah tombol menempel (A102) */
+    align-items: stretch;
+    grid-template-columns: minmax(0, var(--result-desk-main)) minmax(0, var(--result-desk-side));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head table'
+      'board table'
+      'actions export';
+    gap: var(--result-desk-row-gap) var(--result-desk-col-gap);
+    justify-items: stretch;
+    inline-size: min(100%, var(--result-desk-max-w));
+    block-size: 100%;
+    margin: 0 auto;
+  }
+
+  .screen--result .stage__head {
+    grid-area: head;
+    margin-block-start: 0;
+  }
+
+  /* podium mengisi area kiri sampai batas bawah kartu tabel (A100): blok memanjang ke bawah, beda tinggi antar
+     peringkat tetap (puncak blok 2/3 turun sebesar h1 − h peringkatnya); peringkat 4+ sudah ada di tabel kanan */
+  .screen--result .result-board {
+    grid-area: board;
+    grid-template-rows: minmax(0, 1fr);
+    align-self: stretch;
+    justify-self: center;
+    inline-size: min(100%, var(--podium-max-w));
+    padding-block-start: var(--result-podium-drop);
+  }
+
+  .screen--result .podium {
+    align-items: stretch;
+  }
+
+  .screen--result .podium__slot {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  /* di dalam slot: cqi = lebar slot, jadi selisih tinggi sama persis dengan --_h blok */
+  .screen--result .podium__who {
+    align-self: end;
+    margin-block-start: calc(var(--podium-h-1) - var(--_h));
+  }
+
+  /* daftar peringkat 4+ (pembungkusnya juga) disembunyikan: tanpa celah grid sisa di bawah podium */
+  .screen--result .result-board > :not(.podium) {
+    display: none;
+  }
+
+  .screen--result .result__actions {
+    grid-area: actions;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-self: center;
+    inline-size: min(100%, var(--result-actions-max-w));
+    /* di desktop tombol selalu terlihat: bilah menempel HP dimatikan */
+    position: static;
+    margin-block-start: 0;
+    padding-block: 0;
+    border-image: none;
+  }
+
+  .screen--result .rtable {
+    display: grid;
+    grid-area: table;
+  }
+
+  .screen--result .result__export {
+    display: flex;
+    grid-area: export;
+    justify-content: flex-end;
+  }
+}
+
 .over-me {
   display: grid;
   gap: var(--space-8);
@@ -428,7 +557,9 @@
 
 .podium__slot {
   --_order: 0;
+  container-type: inline-size; /* ukuran avatar/teks/tinggi blok relatif ke lebar slot (cqi) */
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* kolom = lebar slot: nama panjang (nowrap) tidak melebarkan blok */
   justify-items: center;
   align-content: end;
   min-inline-size: 0;
@@ -449,14 +580,12 @@
   visibility: hidden;
 }
 
-/* di atas blok: avatar besar → nama → kotak skor (jarak rapat supaya menyatu dengan bloknya) */
+/* di atas blok: avatar dalam gelembung tipis, duduk dekat di atas blok */
 .podium__who {
   display: grid;
   justify-items: center;
-  gap: var(--space-4);
   inline-size: 100%;
-  min-inline-size: 0;
-  padding-block-end: var(--space-8);
+  padding-block-end: var(--podium-who-gap);
 }
 
 .podium .avatar,
@@ -467,7 +596,6 @@
 
 .podium .avatar {
   --_size: var(--podium-avatar);
-  margin-block-end: var(--space-4);
 }
 
 .podium__slot[data-tier='1'] .avatar {
@@ -499,55 +627,52 @@
   --_h: var(--podium-h-3);
 }
 
-/* nama panjang: maks 2 baris lalu terpotong rapi; kata tanpa spasi tetap dipatahkan */
-.podium__name {
-  display: -webkit-box;
-  max-inline-size: 100%;
-  overflow: hidden;
-  color: var(--stage-text);
-  font-size: var(--fs-podium-name);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tag);
-  text-align: center;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* skor: pil berwarna peringkat (teks --rank-*-dark: kontras ≥ 4,9:1) */
-.podium__score {
-  max-inline-size: 100%;
-  padding: var(--space-2) var(--space-12);
-  border: var(--border-2) solid var(--_ink);
-  border-radius: var(--radius-full);
-  background: var(--_bg);
-  color: var(--_ink);
-  font-size: var(--fs-podium-score);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-value);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* blok podium: pendek, tinggi tetap per peringkat, hanya berisi angka peringkat */
+/* blok podium: SATU bentuk utuh (sudut atas membulat, bawah rata), tinggi minimum per peringkat;
+   isi dari atas: angka timbul → nama → skor, rata tengah dengan jarak tetap */
 .podium__block {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--podium-block-gap);
   inline-size: 100%;
-  block-size: var(--_h);
-  overflow: hidden;
+  min-block-size: var(--_h);
+  padding: var(--podium-block-pad) var(--podium-block-pad) calc(var(--podium-block-pad) * 1.5);
   border: var(--border-2) solid var(--_ink);
   border-block-end: 0;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   background: var(--_bg);
+  color: var(--_ink);
 }
 
-/* angka peringkat timbul (3D): muka terang + garis tepi gelap (pembawa kontras), sisi timbul berlapis warna lebih gelap
-   dari blok, highlight tipis di tepi atas, bayangan lembut. Ukuran = tinggi blok × rasio (angka ±50–60% tinggi blok). */
+/* nama panjang: satu baris + ellipsis (teks --rank-*-dark di atas warna blok: kontras ≥ 4,9:1) */
+.podium__name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--fs-podium-name);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-value);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium__score {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--fs-podium-score);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-value);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* angka peringkat timbul (3D) di bagian atas blok: muka krem/putih + garis tepi gelap tipis, sisi timbul berlapis ke
+   bawah DAN ke samping (warna lebih gelap dari blok), highlight tipis di tepi atas, bayangan lembut. Ukuran font = tinggi
+   blok × rasio (tinggi angka ±35–40% tinggi blok). */
 .podium__num {
   --_d: var(--podium-num-depth);
   display: block;
-  margin-block-start: calc(-1 * var(--_d)); /* kompensasi sisi timbul: angka + sisinya di tengah blok */
+  margin-block-end: var(--_d); /* ruang untuk sisi timbul sebelum nama */
   color: var(--_face);
   font-family: var(--font-title);
   font-size: calc(var(--_h) * var(--podium-num-ratio));
@@ -558,11 +683,11 @@
   paint-order: stroke fill;
   text-shadow:
     0 calc(-1 * var(--podium-num-hl)) 0 var(--podium-num-hl-color),
-    0 calc(var(--_d) * 0.25) 0 var(--_deep),
-    0 calc(var(--_d) * 0.5) 0 var(--_deep),
-    0 calc(var(--_d) * 0.75) 0 var(--_deep),
-    0 var(--_d) 0 var(--_ink),
-    0 calc(var(--_d) * 2) calc(var(--_d) * 2) var(--podium-num-drop);
+    calc(var(--_d) * 0.12) calc(var(--_d) * 0.25) 0 var(--_deep),
+    calc(var(--_d) * 0.24) calc(var(--_d) * 0.5) 0 var(--_deep),
+    calc(var(--_d) * 0.36) calc(var(--_d) * 0.75) 0 var(--_deep),
+    calc(var(--_d) * 0.48) var(--_d) 0 var(--_ink),
+    calc(var(--_d) * 0.6) calc(var(--_d) * 2) calc(var(--_d) * 2) var(--podium-num-drop);
   animation: podium-num-in var(--dur-pop) var(--ease-pop) backwards;
   animation-delay: calc(var(--_order) * var(--podium-step) + var(--dur-enter));
 }

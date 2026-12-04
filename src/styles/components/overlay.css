@@ -89,9 +89,22 @@
 
 /* landscape pendek: tombol sejajar supaya pop-up tidak melebihi tinggi layar */
 @media (max-height: 520px) and (orientation: landscape) {
+  /* --u mengecil di layar pendek: panel dikunci cukup lebar agar dua tombol berdampingan tidak terbungkus (A105) */
+  .sheet {
+    inline-size: min(100%, max(var(--sheet-max-w), var(--sheet-landscape-min-w)));
+  }
+
+  .sheet--wide {
+    inline-size: min(100%, max(var(--sheet-wide-max-w), var(--sheet-landscape-min-w)));
+  }
+
   .sheet__actions {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .sheet__actions .btn {
+    white-space: nowrap;
   }
 }
 

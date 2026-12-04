@@ -70,23 +70,6 @@
   background: var(--avatar-hero-bg);
 }
 
-.avatar-stack__more {
-  display: grid;
-  place-items: center;
-  flex: none;
-  min-inline-size: var(--avatar-xs);
-  block-size: var(--avatar-xs);
-  padding-inline: var(--space-8);
-  border: var(--border-2) solid var(--room-chip-line);
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  color: var(--text-body);
-  font-size: var(--fs-tag);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tag);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- chip kode ruangan ---------- */
 .room-chip {
   display: inline-flex;
@@ -135,6 +118,14 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* hover: angkat sedikit + garis seperti terpilih (pola sama dengan .seg/.chip); hanya perangkat ber-hover (A105) */
+@media (hover: hover) {
+  .pick:hover:not(:disabled, [aria-pressed='true']) {
+    border-color: var(--pick-selected-line);
+    transform: translateY(var(--lift));
+  }
 }
 
 .pick:active:not(:disabled) {

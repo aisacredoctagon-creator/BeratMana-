@@ -5,7 +5,7 @@
 import { ACCESSORY_IDS, ACCESSORY_LABEL, ANIMAL_IDS, ANIMAL_LABEL, sameAvatar } from '../../game/avatar';
 import type { AvatarSpec } from '../../game/avatar';
 import { NAME_MAX } from '../../net/name-filter';
-import { CODE_LENGTH } from '../../net/protocol';
+import { CODE_LENGTH, FRIENDS_MAX } from '../../net/protocol';
 import { createAvatar, setAvatar } from '../components/avatar';
 import { createButton } from '../components/button';
 import { createSegmented, createSymbolButton } from '../components/controls';
@@ -74,6 +74,9 @@ export interface WaitScreen {
 
 type PickTab = 'animal' | 'accessory';
 
+/** Avatar teman paling banyak yang tampil di ruang tunggu (server hanya mengirim FRIENDS_MAX, jadi tidak boleh lebih). */
+export const MAX_AVATARS = FRIENDS_MAX;
+
 export function createWaitScreen(): WaitScreen {
   let current: AvatarSpec = { animal: ANIMAL_IDS[0], accessory: 'none' };
   let tab: PickTab = 'animal';
@@ -84,6 +87,8 @@ export function createWaitScreen(): WaitScreen {
   const chip = h('p', { class: 'room-chip' }, 'Ruangan ', code);
   const hero = createAvatar(current, 'hero', true);
   const heroWrap = h('div', { class: 'wait__hero' }, hero);
+  // kotak ukur: avatar mengisi ruang kotak ini (container query), lihat room.css
+  const heroBox = h('div', { class: 'wait__hero-box' }, heroWrap);
   const hello = h('h2', { id: 'wait-title', class: 'h2' }, 'Halo!');
 
   const tabs = createSegmented({
@@ -161,7 +166,11 @@ export function createWaitScreen(): WaitScreen {
 
   const status = h('p', { id: 'wait-status', class: 'wait__status', role: 'status', 'aria-live': 'polite' }, 'Menunggu guru memulai…');
   const stack = h('div', { class: 'avatar-stack', 'aria-hidden': 'true' });
-  const room = h('p', { id: 'wait-room', class: 'muted' });
+  // "+N Teman": teks biasa (bukan lingkaran), gaya sama dengan "N siswa di ruangan"; hanya bila teman > MAX_AVATARS
+  const more = h('p', { id: 'wait-more', class: 'muted', hidden: true });
+  // jumlah siswa tidak ditampilkan (A98); tetap ada untuk pembaca layar karena tumpukan avatar aria-hidden
+  const room = h('p', { id: 'wait-room', class: 'sr-only' });
+  const friendsRow = h('div', { class: 'wait__friends', hidden: true }, stack, more);
   const howtoBtn = createSymbolButton({ id: 'btn-howto', label: 'Cara Main', icon: 'help' });
   const leaveBtn = createButton({ id: 'btn-leave', label: 'Keluar' });
 
@@ -171,15 +180,20 @@ export function createWaitScreen(): WaitScreen {
     h(
       'div',
       { class: 'wait' },
-      h('div', { class: 'wait__top' }, chip),
-      h('div', { class: 'wait__stage' }, heroWrap, hello),
-      h('div', { class: 'wait__picker' }, tabs.el, grid),
+      // kiri (desktop): kode ruangan + avatar + sapaan; kanan: pemilih + status + tombol. HP: satu kolom urutan sama.
+      h('div', { class: 'wait__side' }, h('div', { class: 'wait__top' }, chip), h('div', { class: 'wait__stage' }, heroBox, hello)),
       h(
         'div',
-        { class: 'wait__foot' },
-        status,
-        h('div', { class: 'wait__friends' }, stack, room),
-        h('div', { class: 'wait__actions' }, leaveBtn, howtoBtn),
+        { class: 'wait__main' },
+        h('div', { class: 'wait__picker' }, tabs.el, grid),
+        h(
+          'div',
+          { class: 'wait__foot' },
+          status,
+          friendsRow,
+          room,
+          h('div', { class: 'wait__actions' }, leaveBtn, howtoBtn),
+        ),
       ),
     ),
   );
@@ -208,9 +222,15 @@ export function createWaitScreen(): WaitScreen {
       renderPicks();
     },
     setFriends(friends, count) {
-      const more = Math.max(0, count - 1 - friends.length);
-      stack.replaceChildren(...friends.map((f) => createAvatar(f, 'xs')), ...(more > 0 ? [h('span', { class: 'avatar-stack__more' }, `+${more}`)] : []));
-      stack.hidden = friends.length === 0;
+      // count = semua siswa termasuk aku; teman = count − 1. Teman ≤ MAX_AVATARS: avatar saja; lebih: MAX_AVATARS
+      // avatar + "+{sisa} Teman". 0 teman: seluruh baris disembunyikan.
+      const shown = friends.slice(0, MAX_AVATARS);
+      const rest = Math.max(0, count - 1 - shown.length);
+      stack.replaceChildren(...shown.map((f) => createAvatar(f, 'xs')));
+      stack.hidden = shown.length === 0;
+      setText(more, `+${rest} Teman`);
+      more.hidden = rest === 0;
+      friendsRow.hidden = shown.length === 0 && rest === 0;
     },
     setLocked(value) {
       if (locked === value) return;

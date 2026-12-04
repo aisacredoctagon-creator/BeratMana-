@@ -369,6 +369,40 @@
   }
 }
 
+/* lebar tapi pendek (HP landscape, mis. 844×390): kartu setinggi layar tidak memuat QR + Soal + Mulai (QR menumpuk
+   ke header). Kartu jadi setinggi isinya dan LAYAR yang di-scroll (satu scroll, sama seperti HP potret); QR ukuran
+   tetap --lobby-qr-short. Audit A105. */
+@media (min-width: 769px) and (max-height: 560px) {
+  .screen--lobby {
+    grid-template-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .lobby {
+    grid-template-rows: auto auto;
+    block-size: auto;
+  }
+
+  .lobby__body {
+    grid-template-rows: auto auto;
+  }
+
+  .lobby__join {
+    justify-content: start;
+  }
+
+  .lobby__qr {
+    flex: none;
+    block-size: var(--lobby-qr-short);
+  }
+
+  .lobby__scroll {
+    overflow: visible;
+  }
+}
+
 /* ---------- lobi guru di HP/tablet potret: satu kolom, satu scroll (layar), Mulai menempel di bawah ---------- */
 @media (max-width: 768px) {
   .screen--lobby {
@@ -512,15 +546,30 @@
   gap: var(--space-16);
 }
 
-/* ---------- ruang tunggu (siswa): HP = satu kolom; ≥768px = avatar kiri, pemilih kanan ---------- */
+/* ---------- ruang tunggu (siswa, S2a; A103) ----------
+   HP: satu kolom setinggi layar: kode → avatar → sapaan → pemilih → status/teman → tombol. Avatar mengisi sisa tinggi
+   (kotak .wait__hero-box = container query ukuran), jadi seluruh layar muat tanpa scroll di 390×844 dan 360×640.
+   ≥ 768px: dua kolom: kiri [kode, avatar besar, sapaan] | kanan [pemilih, status, tombol], rata tengah vertikal. */
 .wait {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-24);
+  --pick-cell: var(--wait-cell);
+  --pick-grid-w: calc(4 * var(--pick-cell) + 3 * var(--space-8)); /* dihitung ulang dengan sel ruang tunggu */
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wait-gap);
   inline-size: min(100%, var(--wait-max-w));
-  margin: auto;
+  margin-inline: auto;
   text-align: center;
+}
+
+.wait__side,
+.wait__main {
+  display: contents;
+}
+
+.wait .pick .avatar--thumb {
+  --_size: calc(var(--pick-cell) * var(--wait-thumb-ratio));
 }
 
 .wait__top {
@@ -529,46 +578,69 @@
 }
 
 .wait__stage {
+  flex: 1 1 0;
   display: grid;
+  grid-template-rows: minmax(var(--wait-hero-min), 1fr) auto;
   justify-items: center;
-  gap: var(--space-16);
+  gap: var(--space-12);
+  inline-size: 100%;
   min-inline-size: 0;
 }
 
-.wait__stage .h2 {
-  margin: 0;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
+/* kotak ukur avatar: lebar × tinggi sisa ruang; avatar = sisi terpendek (clamp), rata tengah, tidak terpotong */
+.wait__hero-box {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 0;
+}
+
+.wait__hero {
+  --_hero: var(--wait-hero-fill);
+  inline-size: var(--_hero);
+  block-size: var(--_hero);
+}
+
+.wait__hero .avatar--hero {
+  --_size: var(--_hero);
 }
 
 .wait__picker {
   display: grid;
   gap: var(--space-16);
-  inline-size: 100%;
-  min-inline-size: var(--pick-grid-w);
-  max-inline-size: max(var(--wait-picker-max-w), var(--pick-grid-w));
+  /* selebar kisi pilihan: tab, kisi, dan baris tombol sejajar tepat */
+  inline-size: var(--pick-grid-w);
+  max-inline-size: 100%;
 }
 
 .wait__foot {
   display: grid;
   justify-items: center;
   gap: var(--space-8);
-  inline-size: 100%;
   /* sama persis dengan .wait__picker: tepi baris tombol sejajar tab Hewan/Aksesori */
-  min-inline-size: var(--pick-grid-w);
-  max-inline-size: max(var(--wait-picker-max-w), var(--pick-grid-w));
+  inline-size: var(--pick-grid-w);
+  max-inline-size: 100%;
 }
 
+/* baris teman: avatar (maks MAX_AVATARS) + "+N Teman", satu baris rata tengah, jarak --wait-friends-gap.
+   Tanpa teman: seluruh baris disembunyikan agar jarak status ↔ tombol tidak dobel. */
 .wait__friends {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-12);
+  gap: var(--space-4) var(--wait-friends-gap);
 }
 
 .wait__friends .muted {
   margin: 0;
+  white-space: nowrap;
+}
+
+.wait__friends[hidden],
+.wait__friends [hidden] {
+  display: none;
 }
 
 /* Keluar (melebar) + "?" persegi di kanan; tepi kiri/kanan sejajar tab Hewan/Aksesori, jarak = jarak antar tab (.seg) */
@@ -590,32 +662,48 @@
 }
 
 @media (min-width: 768px) {
+  /* A104: kolom kiri setinggi kolom kanan (baris grid = tinggi kolom kanan); avatar mengisi sisa tinggi kiri sehingga
+     kode ruangan sejajar atas tab, dan "Halo, …" sejajar bawah tombol Keluar */
   .wait {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'top top'
-      'stage picker'
-      'stage foot';
-    align-items: center;
-    column-gap: var(--space-40);
+    --pick-cell: var(--wait-cell-lg);
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--pick-grid-w);
+    align-items: stretch;
+    column-gap: var(--wait-col-gap);
+    inline-size: min(100%, calc(var(--wait-side-w) + var(--wait-col-gap) + var(--pick-grid-w)));
+    margin: auto;
   }
 
-  .wait__top {
-    grid-area: top;
+  .wait__side,
+  .wait__main {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-24);
+    min-inline-size: 0;
+  }
+
+  .wait__side {
+    grid-template-rows: auto minmax(0, 1fr);
+    inline-size: 100%;
+  }
+
+  .wait__main {
+    align-content: start;
   }
 
   .wait__stage {
-    grid-area: stage;
+    flex: none;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-16);
   }
 
-  .wait__picker {
-    grid-area: picker;
-    justify-self: center;
+  /* kotak ukur (container ukuran, tanpa tinggi konten sendiri): avatar = sisi terpendek sisa ruang kolom kiri */
+  .wait__hero-box {
+    min-block-size: var(--wait-hero-desk-min);
   }
 
-  .wait__foot {
-    grid-area: foot;
-    justify-self: center;
-    align-self: start;
+  .wait__hero {
+    --_hero: var(--wait-hero-fill-desk);
   }
 }

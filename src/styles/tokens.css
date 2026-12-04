@@ -18,6 +18,7 @@
   --color-white: #ffffff;
   --color-app-bg: #f4f7fb;
 
+  --color-slate-50: #f8fafc; /* turunan: zebra tabel hasil */
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
   --color-slate-300: #cbd5e1;
@@ -79,6 +80,7 @@
   --color-blue-700: #1d4ed8;
 
   /* peringkat (turunan; DESIGN.md §3.8): emas = amber-400, perak = slate-300, perunggu = coklat turunan */
+  --color-bronze-50: #fcf3ea; /* turunan: latar muda baris peringkat 3 di tabel hasil */
   --color-bronze-100: #f7e4d2; /* turunan: muka angka podium perunggu */
   --color-bronze-400: #d4884a; /* turunan: perunggu */
   --color-bronze-700: #8f4c1d; /* turunan: sisi timbul angka podium perunggu */
@@ -464,6 +466,7 @@
   --panel-max-w: calc(520 * var(--u));
   --title-hero-max-w: calc(576 * var(--u));
   --sheet-max-w: calc(420 * var(--u));
+  --sheet-landscape-min-w: 400px; /* turunan (A105): lebar minimum pop-up di landscape pendek (--u mengecil) */
   --sheet-wide-max-w: calc(560 * var(--u));
   --check-box: calc(24 * var(--u));
   --chip-icon: max(24px, calc(30 * var(--u))); /* ikon tipe soal di mode ringkas (HP) */
@@ -508,6 +511,7 @@
   --lobby-section-pad: var(--space-20); /* padding atas/bawah tiap bagian */
   --lobby-qr-min: 140px; /* QR di panel kiri: sebesar sisa ruang panel, antara min dan maks */
   --lobby-qr-max: 320px;
+  --lobby-qr-short: 160px; /* turunan (A105): QR di lobi lebar-pendek (landscape HP), layar di-scroll */
   --lobby-qr-fit: min(100cqi, 100cqb); /* dipakai di dalam wadah container-type: size (.lobby__qr) */
   --lobby-qr-mobile: clamp(132px, min(48vw, calc(100dvh - 500px)), 240px); /* HP: tidak terlalu kecil, tidak mendorong grup bawah keluar layar */
   --lobby-join-gap: var(--space-16);
@@ -588,20 +592,23 @@
   /* podium hasil (juara 1 tengah/tertinggi, 2 kiri, 3 kanan) */
   --avatar-lg: max(56px, calc(88 * var(--u)));
   --podium-max-w: calc(720 * var(--u));
-  --podium-gap: var(--space-8);
-  /* podium pendek (±38% lebih rendah dari sebelumnya, A95): blok hanya berisi angka peringkat; avatar + nama + skor di atasnya */
-  --podium-h-1: max(124px, calc(152 * var(--u)));
-  --podium-h-2: max(108px, calc(128 * var(--u)));
-  --podium-h-3: max(96px, calc(112 * var(--u)));
-  /* avatar di atas podium (+30–40%; juara 1 jauh lebih besar); dibatasi vw supaya muat di kolom HP sempit */
-  --podium-avatar: clamp(64px, min(calc(112 * var(--u)), 21vw), 128px);
-  --podium-avatar-1: clamp(80px, min(calc(148 * var(--u)), 27vw), 168px);
+  --podium-gap: clamp(4px, 1vw, 8px); /* celah antar blok: 8px desktop, lebih kecil di HP */
+  /* podium (A96, referensi pemilik): satu blok utuh per peringkat berisi angka timbul → nama → skor; avatar di atasnya.
+     Nilai cqi = persen lebar SLOT (.podium__slot adalah container), jadi avatar/teks selalu proporsional dengan bloknya. */
+  --podium-h-1: clamp(136px, min(24dvh, 150cqi), 240px); /* rendah: dibatasi tinggi layar dan lebar blok */
+  --podium-h-2: calc(var(--podium-h-1) * 0.85);
+  --podium-h-3: calc(var(--podium-h-1) * 0.8);
+  --podium-avatar: 56cqi; /* ±55–60% lebar blok */
+  --podium-avatar-1: 62cqi; /* juara 1 sedikit lebih besar */
   --podium-score-bg: var(--surface-card);
   --podium-score-text: var(--text-strong);
-  --fs-podium-name: max(0.9375rem, calc(20 * var(--u))); /* nama di bawah avatar: ≥ 15px, maks 2 baris */
-  --fs-podium-score: max(1.0625rem, calc(26 * var(--u)));
-  /* angka peringkat timbul (3D) di dalam blok: tinggi angka ±50–60% tinggi blok (font Montserrat 900, angka ±0,7em) */
-  --podium-num-ratio: 0.7; /* ukuran font = tinggi blok × rasio */
+  --fs-podium-name: clamp(1.125rem, 14cqi, 2rem); /* tebal, besar; 1 baris + ellipsis */
+  --fs-podium-score: clamp(0.875rem, 9cqi, 1.375rem); /* lebih kecil + lebih ringan; muat 12.345.678 di kolom HP */
+  --podium-block-pad: clamp(6px, 5cqi, 14px); /* padding dalam blok + jarak antar isi */
+  --podium-block-gap: clamp(2px, 2cqi, 6px);
+  --podium-who-gap: clamp(4px, 3cqi, 8px); /* jarak avatar → blok */
+  /* angka peringkat timbul: ukuran font = tinggi blok × rasio (tinggi angka ±35–40% tinggi blok; Montserrat 900, angka ±0,7em) */
+  --podium-num-ratio: 0.52;
   --podium-num-depth: 0.07em; /* tebal sisi timbul */
   --podium-num-stroke: 0.04em; /* garis tepi angka (warna gelap peringkat): pembawa kontras */
   --podium-num-hl: 0.025em; /* highlight tipis di tepi atas */
@@ -612,12 +619,53 @@
   --fs-result-row: max(1.0625rem, calc(22 * var(--u)));
   --fs-result-hero: max(2rem, calc(48 * var(--u)));
 
+  /* hasil guru G5 desktop ≥ 1024px (A99, turunan; struktur dari referensi pemilik): kiri = judul + podium + tombol,
+     kanan = kartu tabel semua peserta (scroll di dalam kartu) + tombol CSV; layar penuh tanpa scroll halaman */
+  --result-desk-max-w: calc(1360 * var(--u));
+  --result-desk-pad-block: var(--space-32);
+  --result-desk-pad-inline: var(--space-40);
+  --result-desk-col-gap: var(--space-40);
+  --result-desk-row-gap: var(--space-24);
+  --result-desk-main: 55fr; /* lebar kolom podium : kolom tabel ≈ 55 : 45 */
+  --result-desk-side: 45fr;
+  --result-actions-max-w: calc(560 * var(--u)); /* Main Lagi + Tutup Ruangan berdampingan */
+  --result-podium-drop: calc(72 * var(--u)); /* A101: podium desktop dimulai lebih rendah (blok lebih pendek dari atas), bawah tetap sejajar tabel */
+  /* bilah tombol menempel di layar hasil satu kolom (G5 < 1024px, S6; A102) */
+  --result-bar-bg: var(--surface-app); /* serasi dengan latar game, solid agar daftar di belakangnya tidak mengganggu */
+  --result-bar-line: var(--line-bar);
+  --result-bar-gap: var(--space-12);
+  --result-bar-pad-y: var(--space-12);
+  --result-bar-btn-min: calc(136 * var(--u)); /* lebih sempit dari 2 × ini = tombol bertumpuk */
+  --full-bleed: 100vmax; /* turunan: perpanjangan latar selebar layar (border-image outset) */
+  --rtable-head-h: clamp(40px, calc(48 * var(--u)), 48px);
+  --rtable-row-h: clamp(44px, calc(52 * var(--u)), 52px); /* tinggi baris 44–52px */
+  --rtable-pad-x: var(--space-16);
+  --rtable-col-rank: calc(72 * var(--u));
+  --rtable-col-score: calc(140 * var(--u));
+  --rtable-badge: max(28px, calc(32 * var(--u))); /* lingkaran nomor peringkat */
+  --fs-rtable: max(1rem, calc(18 * var(--u)));
+  --fs-rtable-head: var(--fs-tag);
+  --rtable-head-bg: var(--surface-sunken);
+  --rtable-head-text: var(--text-muted);
+  --rtable-line: var(--line-bar);
+  --rtable-zebra: var(--color-slate-50);
+  --rtable-text: var(--text-strong);
+  --rtable-badge-bg: var(--surface-sunken);
+  --rtable-badge-text: var(--text-body);
+  /* aksen halus baris 1–3: lingkaran peringkat berwarna podium + latar sangat muda */
+  --rtable-tint-1: var(--color-amber-50);
+  --rtable-tint-2: var(--color-slate-100);
+  --rtable-tint-3: var(--color-bronze-50);
+  --rtable-scroll-thumb: var(--color-slate-300);
+  --rtable-scroll-w: thin;
+
   /* avatar & ruang tunggu siswa (turunan; DESIGN.md §4.19–4.20). Di HP --u mengecil, jadi ukuran sentuh/visual dikunci dengan max(px, …) */
   --avatar-xs: max(32px, calc(32 * var(--u)));
   --avatar-sm: max(40px, calc(40 * var(--u)));
   --avatar-md: max(56px, calc(56 * var(--u)));
   --avatar-hero: max(176px, calc(208 * var(--u)));
   --avatar-stack-overlap: calc(-1 * var(--space-8));
+  --wait-friends-gap: var(--space-10); /* turunan: jarak avatar ↔ "+N Teman" (ruang tunggu siswa) */
   --avatar-hero-bg: var(--color-sky-100);
   --avatar-hero-line: var(--color-sky-200);
   --avatar-pop-from: 0.86;
@@ -630,7 +678,18 @@
   --pick-check-size: max(20px, calc(20 * var(--u)));
   --pick-check-bg: var(--color-indigo-600);
   --wait-max-w: calc(880 * var(--u));
-  --wait-picker-max-w: calc(400 * var(--u));
+  /* S2a (A103, turunan): avatar mengisi kolomnya; sel pemilih dan jarak mengecil di layar pendek agar muat tanpa scroll */
+  --wait-gap: clamp(12px, 2.4dvh, 24px);
+  --wait-cell: clamp(56px, 9dvh, 72px); /* HP: 72px di layar tinggi, mengecil di layar pendek (min 56px, tetap ≥ 48px sentuh) */
+  --wait-cell-lg: clamp(56px, min(calc(96 * var(--u)), 13dvh), 96px);
+  --wait-thumb-ratio: 0.78; /* avatar di sel = 56/72 sel, seperti semula */
+  --wait-hero-min: 112px;
+  --wait-hero-max: 320px;
+  --wait-side-w: calc(440 * var(--u)); /* lebar kolom avatar (desktop) = ukuran maks avatar */
+  --wait-col-gap: var(--space-64);
+  --wait-hero-desk-min: 160px;
+  --wait-hero-fill: clamp(var(--wait-hero-min), min(100cqi, 100cqh), var(--wait-hero-max)); /* HP: sisi terpendek kotak avatar */
+  --wait-hero-fill-desk: clamp(var(--wait-hero-desk-min), min(100cqi, 100cqh), var(--wait-side-w)); /* desktop: sisi terpendek sisa ruang kolom kiri (A104) */
   /* turunan: lebar grid pilihan 4 kolom (= .pick-grid); tab dan baris Keluar + "?" minimal selebar ini supaya tepinya sejajar */
   --pick-grid-w: calc(4 * var(--pick-cell) + 3 * var(--space-8));
   --room-chip-bg: var(--surface-card);

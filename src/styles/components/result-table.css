@@ -1,0 +1,136 @@
+/* ===== Tabel hasil (G5 guru desktop, A99): kartu = gaya .panel (garis, radius, bayangan), isi di-scroll di dalam kartu,
+   header menempel. Kolom: peringkat (lingkaran) | nama (ellipsis) | skor (rata kanan, tabular-nums).
+   Baris 1–3: lingkaran berwarna podium + latar sangat muda; baris lain zebra tipis. Semua nilai dari tokens.css. ===== */
+
+.rtable {
+  display: grid;
+  min-block-size: 0;
+  overflow: hidden; /* sudut membulat memotong header & baris */
+  border: var(--border-2) solid var(--line-bar);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sheet);
+}
+
+.rtable__scroll {
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: var(--rtable-scroll-w);
+  scrollbar-color: var(--rtable-scroll-thumb) transparent;
+}
+
+.rtable__scroll:focus-visible {
+  outline: var(--ring-width) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--border-2));
+}
+
+.rtable__table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed; /* lebar kolom tetap: nama panjang terpotong, bukan melebarkan tabel */
+  color: var(--rtable-text);
+  font-size: var(--fs-rtable);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.rtable__table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  block-size: var(--rtable-head-h);
+  padding: 0 var(--rtable-pad-x);
+  border-block-end: var(--border-2) solid var(--rtable-line);
+  background: var(--rtable-head-bg);
+  color: var(--rtable-head-text);
+  font-size: var(--fs-rtable-head);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tag);
+  line-height: var(--lh-tag);
+  text-transform: uppercase;
+}
+
+.rtable__table td {
+  block-size: var(--rtable-row-h);
+  padding: 0 var(--rtable-pad-x);
+  border-block-end: var(--border-1) solid var(--rtable-line);
+  line-height: var(--lh-value);
+}
+
+.rtable__row:last-child td {
+  border-block-end: 0;
+}
+
+.rtable__row:nth-child(even) td {
+  background: var(--rtable-zebra);
+}
+
+.rtable__rank {
+  inline-size: var(--rtable-col-rank);
+  text-align: center;
+}
+
+.rtable__score {
+  inline-size: var(--rtable-col-score);
+  text-align: end;
+}
+
+th.rtable__name {
+  text-align: start;
+}
+
+td.rtable__name {
+  overflow: hidden;
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+td.rtable__score {
+  font-weight: var(--fw-bold);
+}
+
+.rtable__badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--rtable-badge);
+  block-size: var(--rtable-badge);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--rtable-badge-bg);
+  color: var(--rtable-badge-text);
+  font-size: var(--fs-tag);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tag);
+}
+
+/* aksen podium 1–3 (seri berbagi warna peringkat) */
+.rtable__row[data-tier='1'] td {
+  background: var(--rtable-tint-1);
+}
+
+.rtable__row[data-tier='2'] td {
+  background: var(--rtable-tint-2);
+}
+
+.rtable__row[data-tier='3'] td {
+  background: var(--rtable-tint-3);
+}
+
+.rtable__row[data-tier='1'] .rtable__badge {
+  background: var(--rank-gold);
+  color: var(--rank-gold-dark);
+}
+
+.rtable__row[data-tier='2'] .rtable__badge {
+  background: var(--rank-silver);
+  color: var(--rank-silver-dark);
+}
+
+.rtable__row[data-tier='3'] .rtable__badge {
+  background: var(--rank-bronze);
+  color: var(--rank-bronze-dark);
+}

@@ -32,7 +32,8 @@ export type IconName =
   | 'logout'
   | 'exitLeft'
   | 'pencil'
-  | 'users';
+  | 'users'
+  | 'download';
 
 interface IconDef {
   viewBox: string;
@@ -183,6 +184,11 @@ const ICONS: Record<IconName, IconDef> = {
   users: {
     viewBox: '0 0 24 24',
     body: `<circle cx="9" cy="8.5" r="3.5" ${STROKE} stroke-width="2"/><path d="M2.8 19.5a6.2 6.2 0 0112.4 0" ${STROKE} stroke-width="2"/><path d="M15.2 5.3a3.5 3.5 0 010 6.4M17.6 14.2a6.2 6.2 0 013.6 5.3" ${STROKE} stroke-width="2"/>`,
+  },
+  /** Unduh: panah ke bawah ke baki (tombol CSV hasil guru). */
+  download: {
+    viewBox: '0 0 24 24',
+    body: `<path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5M4.5 15.5v2.5A1.5 1.5 0 006 19.5h12a1.5 1.5 0 001.5-1.5v-2.5" ${STROKE} stroke-width="2.2"/>`,
   },
 };
 

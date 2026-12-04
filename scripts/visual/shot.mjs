@@ -1,11 +1,12 @@
 // Menangkap screenshot piksel-akurat dari dev server memakai Chrome yang terpasang. Butuh `npm run dev:all`.
 // Hasil ke .shots/ (diabaikan git). CHROME_PATH=... untuk Chrome/Edge di lokasi lain; REDUCED=1 untuk reduced-motion.
-// Pemakaian: node shot.mjs <nama> <lebar> <tinggi> [skenario]
+// Pemakaian: node shot.mjs <nama> <lebar> <tinggi> [skenario]   (AUDIT=1 = cetak temuan tampilan, lihat audit-page.mjs)
 //   guru : home | setup (pop-up Atur Permainan di lobi) | lobby | live | result
 //   siswa: join | wait | game | game-correct | game-wrong | menu | howto | over
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import WebSocket from 'ws';
+import { auditPage } from './audit-page.mjs';
 
 const APP_URL = process.env.APP_URL ?? 'http://localhost:5173/BeratMana-/';
 const ORIGIN = new URL(APP_URL).origin;
@@ -130,6 +131,8 @@ if (HOST.includes(scenario)) {
 }
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(500);
+// AUDIT=1: cetak temuan tampilan (scroll horizontal, terpotong, tumpang tindih, area sentuh < 44px) sebagai JSON
+if (process.env.AUDIT === '1') console.log('AUDIT', JSON.stringify(await page.evaluate(`(${auditPage.toString()})()`)));
 await page.screenshot({ path: `${OUT}${name}.png` });
 console.log('ok', `${OUT}${name}.png`);
 await browser.close();

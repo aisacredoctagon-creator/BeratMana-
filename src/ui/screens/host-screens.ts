@@ -18,8 +18,10 @@ import { icon } from '../components/icons';
 import type { IconName } from '../components/icons';
 import { toast } from '../components/toast';
 import { copyText } from '../../services/clipboard';
+import { downloadCsv, resultsCsv, resultsFileName } from '../../services/csv';
 import { createPlayerList } from '../components/player-list';
 import { createResultBoard } from '../components/podium';
+import { createResultTable } from '../components/result-table';
 import { createScoreboard } from '../components/scoreboard';
 import { createQr } from '../components/qr';
 import { createTitle } from '../components/title';
@@ -390,11 +392,13 @@ export function createLiveScreen(): LiveScreen {
   };
 }
 
-/* ================= hasil (guru): podium + Main Lagi / Tutup ================= */
+/* ================= hasil (guru): podium + Main Lagi / Tutup; desktop: + tabel semua peserta + CSV ================= */
 export interface ResultScreen {
   el: HTMLElement;
   againBtn: HTMLButtonElement;
   closeBtn: HTMLButtonElement;
+  /** Unduh hasil (CSV, sisi klien); nonaktif bila belum ada peserta. */
+  csvBtn: HTMLButtonElement;
   render(state: HostState): void;
 }
 
@@ -407,26 +411,43 @@ export const END_TEXT: Record<string, string> = {
 export function createResultScreen(): ResultScreen {
   const reason = h('p', { id: 'result-reason', class: 'stage__sub' });
   const result = createResultBoard({ id: 'result-players', label: 'Podium juara' });
+  const table = createResultTable({ id: 'result-table', label: 'Daftar semua peserta' });
   const againBtn = createButton({ id: 'btn-again-room', label: 'Main Lagi', variant: 'primary', block: true });
   const closeBtn = createButton({ id: 'btn-close-result', label: 'Tutup Ruangan', block: true });
+  const csvBtn = createButton({ id: 'btn-result-csv', label: 'CSV', icon: 'download', disabled: true });
+  csvBtn.title = 'Unduh hasil (CSV)';
+  csvBtn.setAttribute('aria-label', 'Unduh hasil (CSV)');
+  let rows: { rank: number; name: string; score: number }[] = [];
+  csvBtn.addEventListener('click', () => {
+    if (rows.length) downloadCsv(resultsFileName(), resultsCsv(rows));
+  });
+  // Satu grid: HP = satu kolom (judul → podium + peringkat 4+ → tombol; tabel & CSV disembunyikan).
+  // Desktop ≥ 1024px = dua kolom: [judul, podium, tombol] | [tabel semua peserta, CSV] (stage.css, A99).
   const el = h(
     'section',
-    { id: 'screen-result', class: 'screen screen--stage screen--light screen--scroll', hidden: true, 'aria-labelledby': 'result-title' },
+    { id: 'screen-result', class: 'screen screen--stage screen--light screen--scroll screen--result', hidden: true, 'aria-labelledby': 'result-title' },
     h(
       'div',
       { class: 'stage stage--result' },
       h('header', { class: 'stage__head' }, h('h2', { id: 'result-title', class: 'stage__title stage__title--lg' }, 'Hasil Akhir'), reason),
       result.el,
-      h('div', { class: 'stage__actions' }, againBtn, closeBtn),
+      h('div', { class: 'stage__actions result__actions' }, againBtn, closeBtn),
+      table.el,
+      h('div', { class: 'result__export' }, csvBtn),
     ),
   );
   return {
     el,
     againBtn,
     closeBtn,
+    csvBtn,
     render(state) {
       setText(reason, END_TEXT[state.endReason ?? 'time'] ?? 'Selesai');
+      // `players` sudah urut peringkat dari server
+      rows = state.players.map((p) => ({ rank: p.rank, name: p.name, score: p.score }));
       result.render(state.players.map((p) => ({ rank: p.rank, name: p.name, avatar: p.avatar, score: p.score })));
+      table.render(rows);
+      csvBtn.disabled = rows.length === 0;
     },
   };
 }

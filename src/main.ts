@@ -13,6 +13,7 @@ import './styles/components/overlay.css';
 import './styles/components/room.css';
 import './styles/components/avatar.css';
 import './styles/components/stage.css';
+import './styles/components/result-table.css';
 import './styles/components/countdown-overlay.css';
 import './styles/screens/title.css';
 import './styles/screens/game.css';

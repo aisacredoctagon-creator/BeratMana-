@@ -1,4 +1,9 @@
 /* ===== Layar game ===== */
+/* jungkat-jungkit miring + benda di ujungnya boleh melewati tepi layar: dipotong, bukan memicu scroll horizontal (A105) */
+.screen--game {
+  overflow-x: clip;
+}
+
 .game {
   position: relative; /* penjangkar notifikasi combo (.combo-notice) */
   display: flex;
