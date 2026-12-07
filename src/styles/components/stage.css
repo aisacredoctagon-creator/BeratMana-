@@ -113,6 +113,31 @@
   color: var(--stage-text);
 }
 
+/* ---------- tombol outline merah (Akhiri): datar, garis + teks merah, tint merah muda saat hover/ditekan ---------- */
+.btn--danger {
+  --_depth: var(--space-0);
+  border-color: var(--btn-danger-line);
+  background: transparent;
+  color: var(--btn-danger-text);
+  box-shadow: none;
+}
+
+.btn--danger:hover:not(:disabled),
+.btn--danger:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--btn-danger-tint);
+}
+
+.btn--danger:disabled {
+  border-color: var(--btn-danger-line);
+  background: transparent;
+  color: var(--btn-danger-text);
+  opacity: var(--opacity-faded);
+  transform: none;
+  box-shadow: none;
+}
+
 .btn--sm {
   padding: var(--space-8) var(--space-16);
   font-size: var(--fs-body);
@@ -555,7 +580,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow: clip; /* blok naik "dari lantai": bagian yang masih di bawah dasar podium terpotong (A106) */
+  /* blok naik "dari lantai": bagian yang masih di bawah dasar podium terpotong (A106). clip-path (bukan overflow) supaya sisi
+     atas boleh meluap: mahkota juara 1 (A114) keluar dari kotak podium tanpa menambah tinggi/menggeser tata letak */
+  clip-path: inset(calc(-1 * var(--podium-crown-clip)) 0 0 0);
 }
 
 .podium__slot {
@@ -645,6 +672,113 @@
 
 .podium__spark {
   fill: var(--podium-spark);
+}
+
+/* mahkota juara 1 (A114): di luar alur (absolut) → tidak menggeser tata letak; di atas avatar (z di dalam isolation halo) */
+.podium__crown {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: calc(100% - var(--podium-crown-sink));
+  z-index: var(--z-crown);
+  display: none;
+  inline-size: var(--podium-crown-w);
+  transform: translateX(-50%) rotate(var(--podium-crown-tilt));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.podium__slot[data-tier='1'] .podium__crown {
+  display: block;
+}
+
+.crown__float {
+  position: relative;
+  display: block;
+  animation: crown-float var(--dur-crown-float) var(--ease-in-out) infinite;
+}
+
+.crown__glow {
+  position: absolute;
+  inset: -25% -20%;
+  background: radial-gradient(closest-side, var(--crown-glow), transparent);
+  opacity: 0.75; /* statis bila reduced-motion */
+  animation: crown-glow var(--dur-crown-glow) var(--ease-in-out) infinite;
+}
+
+.crown__svg {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.crown__stop--hi {
+  stop-color: var(--crown-hi);
+}
+
+.crown__stop--mid {
+  stop-color: var(--crown-mid);
+}
+
+.crown__stop--lo {
+  stop-color: var(--crown-lo);
+}
+
+.crown__body {
+  stroke: var(--crown-edge);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.crown__band {
+  fill: var(--crown-band);
+  stroke: var(--crown-edge);
+  stroke-width: 3;
+}
+
+.crown__ball {
+  fill: var(--crown-ball);
+  stroke: var(--crown-edge);
+  stroke-width: 2.5;
+}
+
+.crown__gem {
+  fill: var(--crown-gem);
+  stroke: var(--crown-edge);
+  stroke-width: 2;
+}
+
+.crown__gem-hi {
+  fill: var(--crown-shine);
+}
+
+.crown__shine {
+  fill: none;
+  stroke: var(--crown-shine);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* kilau berkedip bergantian; dasar tak terlihat (reduced-motion: hilang, hanya glow statis) */
+.crown__spark {
+  fill: var(--podium-spark);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crown-twinkle var(--dur-crown-twinkle) var(--ease-in-out) infinite;
+}
+
+.crown__spark--2 {
+  animation-delay: calc(var(--dur-crown-twinkle) * 0.25);
+}
+
+.crown__spark--3 {
+  animation-delay: calc(var(--dur-crown-twinkle) * 0.5);
+}
+
+.crown__spark--4 {
+  animation-delay: calc(var(--dur-crown-twinkle) * 0.75);
 }
 
 .plist--stage .avatar {

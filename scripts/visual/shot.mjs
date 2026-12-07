@@ -130,7 +130,7 @@ if (HOST.includes(scenario)) {
   }
 }
 await page.evaluate(() => document.fonts.ready);
-await page.waitForTimeout(500);
+await page.waitForTimeout(Number(process.env.SETTLE ?? 500));
 // AUDIT=1: cetak temuan tampilan (scroll horizontal, terpotong, tumpang tindih, area sentuh < 44px) sebagai JSON
 if (process.env.AUDIT === '1') console.log('AUDIT', JSON.stringify(await page.evaluate(`(${auditPage.toString()})()`)));
 await page.screenshot({ path: `${OUT}${name}.png` });

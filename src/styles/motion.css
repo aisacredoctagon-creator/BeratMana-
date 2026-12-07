@@ -256,6 +256,33 @@
   }
 }
 
+/* mahkota juara 1 (A114): hanya transform/opacity. Reduced-motion: durasi instan + 1 iterasi → kembali ke dasar (glow statis, kilau hilang) */
+@keyframes crown-float {
+  50% {
+    transform: translateY(var(--podium-crown-float));
+  }
+}
+
+@keyframes crown-glow {
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes crown-twinkle {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* ---------- prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

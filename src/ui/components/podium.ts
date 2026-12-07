@@ -3,7 +3,7 @@
  * Dipakai layar hasil guru dan siswa. Di atas blok: avatar besar (±55–60% lebar blok, juara 1 sedikit lebih besar). Blok
  * podium pendek berwarna sesuai peringkat (emas/perak/perunggu) berisi angka peringkat timbul (3D), nama, lalu skor. Warna dan tinggi blok mengikuti PERINGKAT (seri berbagi warna/tinggi),
  * posisi mengikuti urutan. Slot kosong (pemain < 3) tampil sebagai blok bayangan bergaris putus (tanpa avatar), jadi
- * tata letak tidak bergeser dan tidak berlubang. Juara 1: kilau (SVG dekoratif); konfeti statis di sekitar
+ * tata letak tidak bergeser dan tidak berlubang. Juara 1 (semua yang seri): mahkota emas melayang + kilau (SVG dekoratif); konfeti statis di sekitar
  * tiap avatar (CSS). Lihat DESIGN.md §4.23, A106 dan A107.
  */
 import type { AvatarSpec } from '../../game/avatar';
@@ -43,6 +43,39 @@ function createSparkles(): SVGSVGElement {
   return svg;
 }
 
+let crownSeq = 0;
+
+/** Bintang kilau 4 sudut untuk mahkota (satuan viewBox mahkota). */
+const crownSpark = (cls: string, x: number, y: number, r: number): string =>
+  `<path class="crown__spark ${cls}" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
+
+/**
+ * Mahkota juara 1 (A114): SVG datar membulat, gradien emas + kilau kecil. Pembungkus `.podium__crown` (posisi + miring) →
+ * `.crown__float` (naik-turun) → glow (denyut) + SVG (mahkota + 4 kilau berkedip bergantian). Warna lewat kelas/token di
+ * stage.css; id gradien unik per instans supaya aman walau ada beberapa (seri). Dekoratif.
+ */
+function createCrown(): HTMLElement {
+  const id = `crown-grad-${++crownSeq}`;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'crown__svg');
+  svg.setAttribute('viewBox', '-14 -20 128 98');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  // markup statis milik kode ini
+  svg.innerHTML =
+    `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="crown__stop crown__stop--hi"/><stop offset="0.55" class="crown__stop crown__stop--mid"/><stop offset="1" class="crown__stop crown__stop--lo"/></linearGradient></defs>` +
+    `<path class="crown__body" fill="url(#${id})" d="M10 58L6 16Q6 11 11 14L32 34L46 8Q50 2 54 8L68 34L89 14Q94 11 94 16L90 58Z"/>` +
+    `<rect class="crown__band" x="9" y="54" width="82" height="13" rx="6.5"/>` +
+    `<path class="crown__shine" d="M19 30L16 49"/>` +
+    `<circle class="crown__ball" cx="8" cy="13" r="5"/><circle class="crown__ball" cx="50" cy="5" r="5.5"/><circle class="crown__ball" cx="92" cy="13" r="5"/>` +
+    `<circle class="crown__gem" cx="50" cy="40" r="5"/><circle class="crown__gem-hi" cx="48.4" cy="38.4" r="1.6"/>` +
+    crownSpark('crown__spark--1', -6, 4, 7) +
+    crownSpark('crown__spark--2', 108, -2, 6) +
+    crownSpark('crown__spark--3', 112, 48, 5) +
+    crownSpark('crown__spark--4', 22, -14, 4.5);
+  return h('span', { class: 'podium__crown', 'aria-hidden': 'true' }, h('span', { class: 'crown__float' }, h('span', { class: 'crown__glow' }), svg));
+}
+
 /** Urutan tampil kiri → kanan: [juara 2, juara 1, juara 3]; angka = indeks di daftar urut peringkat. */
 export const PODIUM_ORDER = [1, 0, 2] as const;
 
@@ -62,7 +95,7 @@ export function createResultBoard(o: { id: string; label: string }): ResultBoard
     const el = h(
       'li',
       { class: 'podium__slot', 'data-place': String(index + 1), 'data-empty': 'true' },
-      h('span', { class: 'podium__who' }, h('span', { class: 'podium__halo' }, avatar, createSparkles())),
+      h('span', { class: 'podium__who' }, h('span', { class: 'podium__halo' }, avatar, createSparkles(), createCrown())),
       h('span', { class: 'podium__block' }, badge, name, score),
       you,
     );

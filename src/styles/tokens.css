@@ -181,6 +181,9 @@
   --side-right-tag-text: var(--color-rose-700); /* turunan: Figma #f43f5e (kontras 3,2:1) */
 
   /* tombol utama (memakai keluarga koral) dan sekunder */
+  --btn-danger-line: var(--color-rose-600); /* turunan: tombol outline merah (Akhiri) — garis 4,7:1 di putih */
+  --btn-danger-text: var(--color-rose-700); /* teks 6,9:1 di putih, 6,3:1 di tint rose-50 */
+  --btn-danger-tint: var(--color-rose-50); /* hover/active */
   --btn-primary-bg: var(--color-rose-500);
   --btn-primary-line: var(--color-rose-400);
   --btn-primary-solid: var(--color-rose-600);
@@ -533,7 +536,10 @@
   --lobby-exit-hit-outset: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size)) / 2)));
   --lobby-exit-hit-outset-sm: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size-sm)) / 2)));
   --lobby-logo-nudge: -3px; /* logo dinaikkan sedikit: "BERAT" miring membuat titik beratnya terlihat turun */
-  --fs-lobby-head-count: max(1.125rem, calc(22 * var(--u))); /* "Siswa (N)" di tengah header */
+  --fs-lobby-head-count: max(1.125rem, calc(22 * var(--u))); /* label "Siswa (N)" di pojok kiri atas kotak siswa */
+  --fs-lobby-or: max(1.25rem, calc(20 * var(--u))); /* turunan: "atau" di lobi (+4px dari --fs-body) */
+  --lobby-copy-icon: max(18px, calc(20 * var(--u))); /* turunan: ikon rantai di Salin Link, ≥18px walau --u mengecil di HP */
+  --btn-compact-h: 40px; /* turunan: tinggi tombol ringkas ("Atur"); area sentuh tetap --tap-min lewat ::after */
   --lobby-actions-gap: var(--space-16); /* jarak Soal ↔ Mulai di grup bawah */
   --fs-lobby-qr-title: max(1.25rem, calc(26 * var(--u)));
   --lobby-or-w: calc(240 * var(--u));
@@ -640,6 +646,25 @@
   --podium-deco-out: -15%;
   --podium-deco-room: calc(var(--podium-avatar-1) * 0.1); /* ruang di atas avatar untuk konfeti (semua slot, supaya sejajar) */
   --podium-spark: var(--color-amber-400);
+  /* mahkota juara 1 (A114, turunan; menggantikan "tanpa mahkota" A107 atas permintaan pemilik): SVG emas melayang di atas
+     kepala, miring, glow berdenyut + kilau berkedip. Lebar SVG = 0,7 × avatar juara 1 (mahkotanya sendiri ±55%) */
+  --podium-crown-w: calc(var(--podium-avatar-1) * 0.7);
+  --podium-crown-sink: calc(var(--podium-avatar-1) * 0.28); /* dasar SVG di bawah tepi atas avatar → mahkota menimpa kepala sedikit */
+  --podium-crown-tilt: 7deg;
+  --podium-crown-float: -5px; /* amplitudo naik-turun (px tetap: ±5px di semua layar) */
+  --podium-crown-clip: calc(120 * var(--u)); /* ruang di atas podium yang tidak dipotong (mahkota keluar dari kotak podium tanpa menggeser tata letak) */
+  --dur-crown-float: 2.8s;
+  --dur-crown-glow: 2.8s;
+  --dur-crown-twinkle: 2.8s;
+  --crown-hi: var(--color-amber-200);
+  --crown-mid: var(--color-amber-400);
+  --crown-lo: var(--color-amber-500);
+  --crown-edge: var(--color-amber-700);
+  --crown-band: var(--color-amber-500);
+  --crown-ball: var(--color-amber-200);
+  --crown-gem: var(--color-rose-500);
+  --crown-shine: var(--alpha-white-70);
+  --crown-glow: color-mix(in srgb, var(--color-amber-300) 75%, transparent);
   /* slot kosong (pemain < 3): blok bayangan bergaris putus */
   --podium-ghost-bg: var(--alpha-ink-05);
   --podium-ghost-line: var(--line-control);
@@ -803,6 +828,7 @@
   --z-sticky: 2; /* turunan: judul/bilah yang menempel di dalam layar yang di-scroll (lobi guru di HP) */
   --z-sticky-top: 3; /* turunan: tombol Keluar lobi di HP, di atas header lobi yang menempel */
   --z-overlay: 30;
+  --z-crown: 1; /* turunan: mahkota juara 1 di atas avatar (dalam isolation .podium__halo) */
   --z-sheet-close: 1; /* tombol X di dalam panel: di atas isi panel yang di-scroll */
   --z-combo-notice: 20; /* di atas isi game, di bawah modal */
   --z-toast: 40;

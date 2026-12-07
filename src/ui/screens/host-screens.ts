@@ -189,7 +189,7 @@ export function createLobbyScreen(): LobbyScreen {
   const counter = h('p', { class: 'lobby__count', 'aria-live': 'polite', 'aria-atomic': 'true' }, 'Siswa (', count, ')');
 
   /* ---- Keluar (ikon saja, di luar kartu: desktop = kiri kartu, HP = pojok kanan atas) → konfirmasi tutup ruangan ---- */
-  const exitBtn = createIconButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'exitLeft' });
+  const exitBtn = createIconButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'doorExit' });
   exitBtn.classList.add('lobby__exit');
   exitBtn.title = 'Keluar';
   exitBtn.setAttribute('aria-haspopup', 'dialog');
@@ -210,7 +210,7 @@ export function createLobbyScreen(): LobbyScreen {
   /* ---- kiri: QR + Salin Link ---- */
   const qrSlot = h('div', { class: 'lobby__qr' });
   const COPY_LABEL = 'Salin Link';
-  const copyBtn = createButton({ id: 'btn-copy-link', label: COPY_LABEL, icon: 'share' });
+  const copyBtn = createButton({ id: 'btn-copy-link', label: COPY_LABEL, icon: 'link' });
   copyBtn.dataset.sfx = 'none'; // bunyinya menunggu hasil salin ('copied' / 'denied')
   const copyLabel = copyBtn.querySelector('span') as HTMLElement;
   const copyStatus = h('span', { class: 'sr-only', 'aria-live': 'polite' });
@@ -230,14 +230,14 @@ export function createLobbyScreen(): LobbyScreen {
     setText(copyStatus, 'Link tersalin');
     linkTimer = window.setTimeout(() => {
       delete copyBtn.dataset.copied;
-      copyBtn.replaceChildren(icon('share'), copyLabel);
+      copyBtn.replaceChildren(icon('link'), copyLabel);
       setText(copyLabel, COPY_LABEL);
       setText(copyStatus, '');
     }, 1600);
   });
 
   /* ---- kiri: Soal ---- */
-  const settingsBtn = createButton({ id: 'btn-lobby-settings', label: 'Atur', block: true });
+  const settingsBtn = createButton({ id: 'btn-lobby-settings', label: 'Atur', compact: true });
   const summary = h('p', { id: 'lobby-summary', class: 'lobby__summary' });
   const editSettingsBtn = createSymbolButton({ id: 'btn-lobby-settings-edit', label: 'Ubah pengaturan soal', icon: 'pencil' });
   const summaryRow = h('div', { class: 'lobby__summary-row', hidden: true }, summary, editSettingsBtn);
@@ -280,7 +280,6 @@ export function createLobbyScreen(): LobbyScreen {
         { class: 'lobby__head' },
         h('h2', { id: 'lobby-title', class: 'sr-only' }, 'Lobi Ruangan'),
         h('div', { class: 'lobby__brand' }, h('div', { class: 'lobby__logo' }, logo)),
-        counter,
         code,
       ),
       h(
@@ -302,8 +301,7 @@ export function createLobbyScreen(): LobbyScreen {
           h(
             'section',
             { class: 'lobby__soal', 'aria-labelledby': 'lobby-soal-title' },
-            h('h3', { id: 'lobby-soal-title', class: 'lobby__label lobby__label--start' }, 'Soal:'),
-            settingsBtn,
+            h('div', { class: 'lobby__soal-head' }, h('h3', { id: 'lobby-soal-title', class: 'lobby__label' }, 'Soal:'), settingsBtn),
             summaryRow,
           ),
           h('div', { class: 'lobby__start' }, startBtn),
@@ -312,8 +310,9 @@ export function createLobbyScreen(): LobbyScreen {
           'section',
           { class: 'lobby__students', 'aria-labelledby': 'lobby-students-title' },
           h('h3', { id: 'lobby-students-title', class: 'sr-only' }, 'Daftar siswa'),
-          rejected,
-          h('div', { class: 'lobby__scroll' }, list.el),
+          // label "Siswa (N)" di atas kotak putus-putus; kotak selalu ada (keadaan kosong atau grid siswa)
+          counter,
+          h('div', { class: 'lobby__roster' }, rejected, h('div', { class: 'lobby__scroll' }, list.el)),
         ),
       ),
     ),
@@ -376,7 +375,7 @@ export function createLiveScreen(): LiveScreen {
   const time = h('span', { id: 'live-time', class: 'stage-time__value', role: 'timer', 'aria-live': 'off' }, '0:00');
   const clock = h('p', { class: 'stage-time', 'aria-label': 'Sisa waktu' }, icon('clock'), time);
   const board = createScoreboard({ id: 'live-players', label: 'Papan skor', empty: 'Belum ada siswa.' });
-  const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', variant: 'ghost', small: true });
+  const endBtn = createButton({ id: 'btn-end', label: 'Akhiri', variant: 'danger', small: true });
   // tempat tombol speaker (dipindah main.ts saat layar ini tampil): kiri tombol Akhiri
   const el = h(
     'section',

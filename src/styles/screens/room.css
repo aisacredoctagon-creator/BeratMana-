@@ -35,10 +35,10 @@
   box-shadow: var(--shadow-sheet);
 }
 
-/* header: tiga kolom (logo | "Siswa (N)" | kosong), penghitung tepat di tengah; tinggi tetap --lobby-head-h */
+/* header: hanya logo (penghitung "Siswa (N)" ada di dalam kotak siswa); tinggi tetap --lobby-head-h */
 .lobby__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-16);
   min-block-size: var(--lobby-head-h);
@@ -78,9 +78,10 @@
   --hit-outset-icon: var(--lobby-exit-hit-outset);
 }
 
-/* penghitung siswa "Siswa (N)": teks sederhana tanpa ikon, angka tabular supaya tidak bergeser saat berubah */
+/* penghitung siswa "Siswa (N)": label pojok kiri atas kotak siswa, angka tabular supaya tidak bergeser saat berubah */
 .lobby__count {
   margin: 0;
+  justify-self: start;
   color: var(--text-strong);
   font-family: var(--font-display);
   font-size: var(--fs-lobby-head-count);
@@ -148,6 +149,18 @@
   gap: var(--space-12);
 }
 
+/* "Atur" ringkas tepat di samping label "Soal:"; label diberi ruang bawah sedalam bayangan tombol supaya sejajar tengah tombol */
+.lobby__soal-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-12);
+}
+
+.lobby__soal-head .lobby__label {
+  padding-block-end: var(--depth-3d);
+}
+
 .lobby__start {
   display: grid;
 }
@@ -192,15 +205,23 @@
   inline-size: min(100%, var(--lobby-or-w));
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--fs-body);
+  font-size: var(--fs-lobby-or);
   line-height: var(--lh-body);
 }
 
+/* garis kiri-kanan: tinggi 0 + align-items center = tepat di tengah kotak baris teks */
 .lobby__or::before,
 .lobby__or::after {
   content: '';
   flex: 1;
+  block-size: 0;
   border-block-start: var(--border-1) solid var(--line-bar);
+}
+
+/* ikon rantai di Salin Link: sebaris dengan tinggi teks */
+#btn-copy-link .icon {
+  inline-size: var(--lobby-copy-icon);
+  block-size: var(--lobby-copy-icon);
 }
 
 #btn-copy-link[data-copied='true'] {
@@ -242,27 +263,36 @@
   line-height: var(--lh-body);
 }
 
-/* kanan: judul tetap, grid di-scroll sendiri */
+/* kanan: kotak putus-putus mengisi kolom (tepi atas sejajar kartu QR); label di dalam, grid di-scroll sendiri */
 .lobby__students {
   grid-area: students;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-12);
   min-block-size: 0;
-  padding-block-start: var(--space-12); /* + padding atas .lobby__scroll = --lobby-section-pad */
+  padding: var(--lobby-section-pad) var(--lobby-pad);
 }
 
-.lobby__students > .lobby__hint {
-  grid-row: 2;
-  padding-inline: var(--lobby-pad);
+.lobby__roster {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  padding: var(--space-16);
+  border: var(--border-2) dashed var(--line-control);
+  border-radius: var(--radius-lg);
+}
+
+.lobby__roster > .lobby__hint {
+  grid-row: 1;
+  margin-block-end: var(--space-8);
   text-align: start;
 }
 
 .lobby__scroll {
-  grid-row: 3; /* tetap di baris 1fr walau keterangan penolakan tersembunyi */
+  grid-row: 2; /* tetap di baris 1fr walau keterangan penolakan tersembunyi */
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--lobby-section-pad) - var(--space-12)) var(--lobby-pad) var(--lobby-section-pad);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -303,14 +333,12 @@
   }
 }
 
-/* keadaan kosong */
+/* keadaan kosong: tanpa garis sendiri (garis putus-putus milik .lobby__roster) */
 .lobby__empty {
   display: grid;
   justify-items: center;
   gap: var(--space-8);
   padding: var(--space-40) var(--space-16);
-  border: var(--border-2) dashed var(--line-control);
-  border-radius: var(--radius-lg);
   text-align: center;
 }
 
@@ -505,7 +533,6 @@
   }
 
   .lobby__students {
-    display: block;
     border-block-start: var(--border-2) solid var(--line-bar);
   }
 
@@ -515,16 +542,10 @@
 
 }
 
-/* layar sempit: logo + penghitung tidak muat simetris → penghitung pindah ke kanan (dua kolom, tanpa potong teks) */
+/* layar sempit: sisakan ruang di kanan header untuk speaker + Keluar */
 @media (max-width: 479px) {
   .lobby__head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-8);
-    padding-inline-end: calc(var(--lobby-pad) + 2 * var(--lobby-exit-size-sm) + 2 * var(--space-12)); /* ruang speaker + Keluar di kanan */
-  }
-
-  .lobby__count {
-    justify-self: end;
+    padding-inline-end: calc(var(--lobby-pad) + 2 * var(--lobby-exit-size-sm) + 2 * var(--space-12));
   }
 }
 

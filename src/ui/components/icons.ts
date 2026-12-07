@@ -31,6 +31,8 @@ export type IconName =
   | 'info'
   | 'logout'
   | 'exitLeft'
+  | 'doorExit'
+  | 'link'
   | 'pencil'
   | 'users'
   | 'download';
@@ -174,6 +176,16 @@ const ICONS: Record<IconName, IconDef> = {
   exitLeft: {
     viewBox: '0 0 24 24',
     body: `<path d="M14 4h3.5A1.5 1.5 0 0119 5.5v13a1.5 1.5 0 01-1.5 1.5H14M9.5 8l-4 4 4 4M5.5 12h9" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** Pintu terbuka (daun pintu solid di kanan, bingkai di tengah) + panah keluar ke KIRI: tombol Keluar lobi guru. */
+  doorExit: {
+    viewBox: '0 0 24 24',
+    body: `<path d="M16 3.9l5 1.3v13.6l-5 1.3z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 5H11.5A1.5 1.5 0 0010 6.5V8.5M10 15.5v2A1.5 1.5 0 0011.5 19H15.5M12.8 12H2.8M6.6 8.2L2.8 12l3.8 3.8" ${STROKE} stroke-width="2.2"/>`,
+  },
+  /** Rantai: salin link ruangan. */
+  link: {
+    viewBox: '0 0 24 24',
+    body: `<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" ${STROKE} stroke-width="2.2"/>`,
   },
   /** Pensil: ubah pengaturan soal. */
   pencil: {

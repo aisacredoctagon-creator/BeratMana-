@@ -44,6 +44,20 @@
   inline-size: 100%;
 }
 
+/* ringkas: sekunder pendek, lebar mengikuti isi; area sentuh diperluas ke --tap-min tanpa mengubah tampilan */
+.btn--compact {
+  min-height: var(--btn-compact-h);
+  padding: var(--space-6) var(--space-20);
+  font-size: var(--fs-body);
+}
+
+.btn--compact::after {
+  content: '';
+  position: absolute;
+  inset-block: calc((var(--btn-compact-h) - var(--tap-min)) / 2);
+  inset-inline: 0;
+}
+
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
     transform: translateY(var(--lift));
