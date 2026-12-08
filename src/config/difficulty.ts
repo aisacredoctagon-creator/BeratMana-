@@ -9,13 +9,13 @@ export type QType = 'add' | 'sub' | 'mul' | 'div' | 'fraction' | 'decimal';
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 export const QTYPES: readonly QType[] = ['add', 'sub', 'mul', 'div', 'fraction', 'decimal'];
 
-export const QTYPE_INFO: Record<QType, { name: string; short: string }> = {
-  add: { name: 'Penjumlahan', short: 'Tambah' },
-  sub: { name: 'Pengurangan', short: 'Kurang' },
-  mul: { name: 'Perkalian', short: 'Kali' },
-  div: { name: 'Pembagian', short: 'Bagi' },
-  fraction: { name: 'Pecahan', short: 'Pecahan' },
-  decimal: { name: 'Desimal', short: 'Desimal' },
+export const QTYPE_INFO: Record<QType, { name: string }> = {
+  add: { name: 'Penjumlahan' },
+  sub: { name: 'Pengurangan' },
+  mul: { name: 'Perkalian' },
+  div: { name: 'Pembagian' },
+  fraction: { name: 'Pecahan' },
+  decimal: { name: 'Desimal' },
 };
 
 export interface Range {

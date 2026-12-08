@@ -105,6 +105,13 @@
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
+/* tombol persegi ber-ikon di pojok layar (Keluar/Info): sisi --corner-btn (≥ 44px), area sentuh = tampilan */
+.icon-btn--corner {
+  --icon-btn: var(--corner-btn);
+  --icon-btn-glyph: var(--corner-btn-glyph);
+  --hit-outset-icon: var(--space-0);
+}
+
 /* perluas area sentuh ke --tap-min tanpa mengubah tampilan */
 .icon-btn::after {
   content: '';

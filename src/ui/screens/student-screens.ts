@@ -7,8 +7,8 @@ import type { AvatarSpec } from '../../game/avatar';
 import { NAME_MAX } from '../../net/name-filter';
 import { CODE_LENGTH, FRIENDS_MAX } from '../../net/protocol';
 import { createAvatar, setAvatar } from '../components/avatar';
-import { createButton } from '../components/button';
-import { createSegmented, createSymbolButton } from '../components/controls';
+import { createButton, createIconButton } from '../components/button';
+import { createSegmented } from '../components/controls';
 import { icon } from '../components/icons';
 import { createTextField } from '../components/text-field';
 import type { TextField } from '../components/text-field';
@@ -164,20 +164,30 @@ export function createWaitScreen(): WaitScreen {
     });
   }
 
-  const status = h('p', { id: 'wait-status', class: 'wait__status', role: 'status', 'aria-live': 'polite' }, 'Menunggu guru memulai…');
+  // titik animasi (CSS saja, lebar tetap) hanya saat menunggu guru; pembaca layar cukup mendengar teksnya
+  const WAITING = 'Menunggu guru memulai';
+  const statusText = h('span', {}, WAITING);
+  const dots = h('span', { class: 'dots', 'aria-hidden': 'true' }, h('span', {}, '.'), h('span', {}, '.'), h('span', {}, '.'));
+  const status = h('p', { id: 'wait-status', class: 'wait__status', role: 'status', 'aria-live': 'polite' }, statusText, dots);
   const stack = h('div', { class: 'avatar-stack', 'aria-hidden': 'true' });
   // "+N Teman": teks biasa (bukan lingkaran), gaya sama dengan "N siswa di ruangan"; hanya bila teman > MAX_AVATARS
   const more = h('p', { id: 'wait-more', class: 'muted', hidden: true });
   // jumlah siswa tidak ditampilkan (A98); tetap ada untuk pembaca layar karena tumpukan avatar aria-hidden
   const room = h('p', { id: 'wait-room', class: 'sr-only' });
   const friendsRow = h('div', { class: 'wait__friends', hidden: true }, stack, more);
-  const howtoBtn = createSymbolButton({ id: 'btn-howto', label: 'Cara Main', icon: 'help' });
-  const leaveBtn = createButton({ id: 'btn-leave', label: 'Keluar' });
+  // dua tombol persegi ber-ikon di pojok atas: Keluar (kiri), Informasi = Cara Main (kanan); komponen .icon-btn--corner
+  const howtoBtn = createIconButton({ id: 'btn-howto', label: 'Informasi', icon: 'info' });
+  const leaveBtn = createIconButton({ id: 'btn-leave', label: 'Keluar', icon: 'back' });
+  howtoBtn.classList.add('icon-btn--corner');
+  leaveBtn.classList.add('icon-btn--corner');
+  howtoBtn.title = 'Informasi';
+  leaveBtn.title = 'Keluar';
   leaveBtn.dataset.sfx = 'back';
 
   const el = h(
     'section',
     { id: 'screen-wait', class: 'screen screen--scroll', hidden: true, 'aria-labelledby': 'wait-title' },
+    h('div', { class: 'wait__corners' }, leaveBtn, howtoBtn),
     h(
       'div',
       { class: 'wait' },
@@ -193,7 +203,6 @@ export function createWaitScreen(): WaitScreen {
           status,
           friendsRow,
           room,
-          h('div', { class: 'wait__actions' }, leaveBtn, howtoBtn),
         ),
       ),
     ),
@@ -240,11 +249,12 @@ export function createWaitScreen(): WaitScreen {
     },
     setCountdown(seconds) {
       // angka besar = overlay hitung mundur layar penuh (components/countdown-overlay.ts); di sini hanya teks status
+      dots.hidden = seconds !== null;
       if (seconds === null) {
-        setText(status, 'Menunggu guru memulai…');
+        setText(statusText, WAITING);
         return;
       }
-      setText(status, seconds > 0 ? `Permainan dimulai dalam ${seconds}…` : 'Mulai!');
+      setText(statusText, seconds > 0 ? `Permainan dimulai dalam ${seconds}…` : 'Mulai!');
     },
   };
 }

@@ -21,15 +21,17 @@ export function durationLabel(seconds: number): string {
   return `${Math.round(seconds / 60)} menit`;
 }
 
-/** Nama jenis soal untuk ringkasan: "Perkalian", "Tambah, Kali", atau "Semua jenis". */
+/** Nama lengkap jenis soal, dipisah koma: "Penjumlahan, Perkalian, Pecahan" (tidak pernah disingkat). */
 export function typesLabel(types: readonly QType[]): string {
-  if (types.length === QTYPES.length) return 'Semua jenis';
-  return types.length === 1 ? QTYPE_INFO[types[0] as QType].name : types.map((t) => QTYPE_INFO[t].short).join(', ');
+  return types.map((t) => QTYPE_INFO[t].name).join(', ');
 }
 
-/** Contoh: "Medium • Tambah, Kali • 2 menit". */
-export function settingsSummary(s: RoomSettings): string {
-  return [DIFFICULTY_CONFIG[s.difficulty].label, typesLabel(s.types), durationLabel(s.duration)].join(' • ');
+/**
+ * Ringkasan pengaturan untuk lobi guru, dua baris: [tingkat • durasi, jenis soal].
+ * Contoh: ["Easy • 1 menit", "Penjumlahan, Perkalian, Pembagian, Pecahan"].
+ */
+export function settingsSummaryLines(s: RoomSettings): [string, string] {
+  return [`${DIFFICULTY_CONFIG[s.difficulty].label} • ${durationLabel(s.duration)}`, typesLabel(s.types)];
 }
 
 /** Tipe yang dikenal, tanpa duplikat, dalam urutan baku. */

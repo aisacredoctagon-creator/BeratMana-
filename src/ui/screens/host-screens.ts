@@ -5,7 +5,7 @@
  */
 import { DIFFICULTIES, DIFFICULTY_CONFIG, QTYPES, QTYPE_INFO, ROOM } from '../../config/difficulty';
 import type { Difficulty, QType } from '../../config/difficulty';
-import { durationLabel, settingsSummary } from '../../game/settings';
+import { durationLabel, settingsSummaryLines } from '../../game/settings';
 import type { RoomSettings } from '../../game/settings';
 import type { HostState, PublicPlayer } from '../../net/protocol';
 import { ITEMS } from '../../config/items';
@@ -189,8 +189,8 @@ export function createLobbyScreen(): LobbyScreen {
   const counter = h('p', { class: 'lobby__count', 'aria-live': 'polite', 'aria-atomic': 'true' }, 'Siswa (', count, ')');
 
   /* ---- Keluar (ikon saja, di luar kartu: desktop = kiri kartu, HP = pojok kanan atas) → konfirmasi tutup ruangan ---- */
-  const exitBtn = createIconButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'doorExit' });
-  exitBtn.classList.add('lobby__exit');
+  const exitBtn = createIconButton({ id: 'btn-lobby-exit', label: 'Keluar', icon: 'back' });
+  exitBtn.classList.add('icon-btn--corner', 'lobby__exit');
   exitBtn.title = 'Keluar';
   exitBtn.setAttribute('aria-haspopup', 'dialog');
   const closeBtn = createButton({ id: 'btn-close-room', label: 'Tutup Ruangan', variant: 'primary', block: true });
@@ -237,8 +237,11 @@ export function createLobbyScreen(): LobbyScreen {
   });
 
   /* ---- kiri: Soal ---- */
-  const settingsBtn = createButton({ id: 'btn-lobby-settings', label: 'Atur', compact: true });
-  const summary = h('p', { id: 'lobby-summary', class: 'lobby__summary' });
+  const settingsBtn = createButton({ id: 'btn-lobby-settings', label: 'Atur', icon: 'pencil', compact: true });
+  // dua baris: tingkat • durasi, lalu jenis soal (nama lengkap; boleh turun baris, tidak dipotong)
+  const summaryHead = h('span', { class: 'lobby__summary-head' });
+  const summaryTypes = h('span', { class: 'lobby__summary-types' });
+  const summary = h('p', { id: 'lobby-summary', class: 'lobby__summary' }, summaryHead, summaryTypes);
   const editSettingsBtn = createSymbolButton({ id: 'btn-lobby-settings-edit', label: 'Ubah pengaturan soal', icon: 'pencil' });
   const summaryRow = h('div', { class: 'lobby__summary-row', hidden: true }, summary, editSettingsBtn);
   const form = createSettingsForm();
@@ -248,6 +251,7 @@ export function createLobbyScreen(): LobbyScreen {
     id: 'overlay-settings',
     title: 'Atur Permainan',
     wide: true,
+    className: 'overlay--settings',
     body: form.fields,
     actions: [h('div', { class: 'sheet__actions' }, saveSettingsBtn, cancelSettingsBtn)],
   });
@@ -349,10 +353,13 @@ export function createLobbyScreen(): LobbyScreen {
       // Mulai pudar sampai ada siswa DAN soal sudah diatur (server juga menolak Mulai tanpa pengaturan)
       startBtn.disabled = active.length === 0 || !state.settings;
       // belum diatur = tombol "Atur"; sudah diatur = ringkasan + pensil
-      const text = state.settings ? settingsSummary(state.settings) : '';
-      setText(summary, text);
-      summaryRow.hidden = !text;
-      settingsBtn.hidden = !!text;
+      const lines = state.settings ? settingsSummaryLines(state.settings) : null;
+      if (lines) {
+        setText(summaryHead, lines[0]);
+        setText(summaryTypes, lines[1]);
+      }
+      summaryRow.hidden = !lines;
+      settingsBtn.hidden = !!lines;
       rejected.hidden = state.rejected === 0;
       setText(rejected, `${state.rejected} percobaan masuk ditolak karena permainan sudah dimulai.`);
       list.render(

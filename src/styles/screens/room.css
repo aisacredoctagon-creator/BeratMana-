@@ -66,16 +66,14 @@
   display: none;
 }
 
-.lobby__sound > .icon-btn {
-  --icon-btn: var(--lobby-exit-size);
-  --icon-btn-glyph: var(--lobby-exit-glyph);
-  --hit-outset-icon: var(--lobby-exit-hit-outset);
-}
-
-.lobby__exit {
-  --icon-btn: var(--lobby-exit-size);
-  --icon-btn-glyph: var(--lobby-exit-glyph);
-  --hit-outset-icon: var(--lobby-exit-hit-outset);
+/* desktop (> 768px): setinggi header kartu; HP memakai ukuran .icon-btn--corner (lihat blok ≤ 768px) */
+@media (min-width: 769px) {
+  .lobby__sound > .icon-btn,
+  .icon-btn.lobby__exit {
+    --icon-btn: var(--lobby-exit-size);
+    --icon-btn-glyph: var(--lobby-exit-glyph);
+    --hit-outset-icon: var(--lobby-exit-hit-outset);
+  }
 }
 
 /* penghitung siswa "Siswa (N)": label pojok kiri atas kotak siswa, angka tabular supaya tidak bergeser saat berubah */
@@ -253,7 +251,34 @@
   display: none;
 }
 
+/* pop-up "Atur Permainan": jarak lega supaya tiap grup jelas terpisah. Judul → grup pertama 32; antar grup 28; label grup → pilihan 12;
+   padding 32 (HP 20): token --sheet-set-* (lantai px supaya tidak mengecil mengikuti --u). Panel sudah overflow-y: auto, jadi layar pendek tinggal di-scroll. */
+.overlay--settings .sheet {
+  --_gap: var(--sheet-set-gap);
+  --_pad-x: var(--sheet-set-pad);
+  padding: var(--sheet-set-pad) var(--_pad-x);
+  overscroll-behavior: contain;
+}
+
+.overlay--settings .sheet__title {
+  margin-block-end: calc(var(--sheet-set-title-gap) - var(--sheet-set-gap));
+}
+
+.overlay--settings .field__legend {
+  margin-block-end: var(--sheet-set-legend-gap);
+}
+
+@media (max-width: 720px) {
+  .overlay--settings .sheet {
+    --_pad-x: max(var(--sheet-set-pad-sm), var(--safe-left), var(--safe-right));
+    padding-block: var(--sheet-set-pad-sm) calc(var(--sheet-set-pad-sm) + var(--safe-bottom));
+  }
+}
+
+/* dua baris: tingkat • durasi, lalu jenis soal; teks panjang turun baris (tidak dipotong) dan tidak menabrak tombol pensil */
 .lobby__summary {
+  display: grid;
+  gap: var(--space-4);
   flex: 1;
   min-inline-size: 0;
   margin: 0;
@@ -261,6 +286,12 @@
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.lobby__summary-types {
+  color: var(--text-muted);
+  font-size: var(--fs-body);
 }
 
 /* kanan: kotak putus-putus mengisi kolom (tepi atas sejajar kartu QR); label di dalam, grid di-scroll sendiri */
@@ -473,7 +504,7 @@
     background: var(--surface-card);
   }
 
-  /* Keluar: pojok kanan atas header, ikut menempel. Slot setinggi 0 di atas kartu (tidak menggeser layout),
+  /* Keluar: pojok kiri atas header (speaker di kanan), ikut menempel. Slot setinggi 0 di atas kartu (tidak menggeser layout),
      sticky di garis --safe-top, di atas header (--z-sticky-top) */
   .lobby__exit-slot {
     position: sticky;
@@ -481,12 +512,12 @@
     z-index: var(--z-sticky-top);
     display: flex;
     flex: none;
-    align-self: stretch; /* bukan start (desktop): selebar layar supaya tombol bisa di kanan */
-    justify-content: flex-end;
+    align-self: stretch; /* bukan start (desktop): selebar layar supaya tombol bisa di kiri dan kanan */
+    justify-content: space-between;
     align-items: flex-start;
     block-size: 0;
     margin: 0;
-    padding-inline-end: var(--lobby-pad);
+    padding-inline: max(var(--corner-inset), var(--lobby-pad));
   }
 
   .lobby__exit-slot > .lobby__exit,
@@ -494,21 +525,20 @@
     margin-block-start: var(--lobby-exit-inset-sm);
   }
 
-  /* HP: speaker di kiri tombol Keluar, sebaris di pojok kanan atas header */
-  .lobby__sound {
-    order: -1;
-  }
-
+  /* HP: speaker di kanan, ukuran sama dengan tombol Keluar (.icon-btn--corner) */
   .lobby__sound > .icon-btn {
-    --icon-btn: var(--lobby-exit-size-sm);
-    --icon-btn-glyph: var(--lobby-exit-glyph-sm);
-    --hit-outset-icon: var(--lobby-exit-hit-outset-sm);
+    --icon-btn: var(--corner-btn);
+    --icon-btn-glyph: var(--corner-btn-glyph);
+    --hit-outset-icon: var(--space-0);
   }
 
-  .lobby__exit {
-    --icon-btn: var(--lobby-exit-size-sm);
-    --icon-btn-glyph: var(--lobby-exit-glyph-sm);
-    --hit-outset-icon: var(--lobby-exit-hit-outset-sm);
+  /* logo di tengah, ruang kiri/kanan untuk dua tombol sudut */
+  .lobby__head {
+    padding-inline: calc(max(var(--corner-inset), var(--lobby-pad)) + var(--corner-btn) + var(--space-12));
+  }
+
+  .lobby__brand {
+    justify-content: center;
   }
 
   /* layar pendek: grup Soal + Mulai tepat di bawah QR (tidak menempel, supaya daftar siswa tidak tertutup) */
@@ -540,13 +570,6 @@
     overflow: visible;
   }
 
-}
-
-/* layar sempit: sisakan ruang di kanan header untuk speaker + Keluar */
-@media (max-width: 479px) {
-  .lobby__head {
-    padding-inline-end: calc(var(--lobby-pad) + 2 * var(--lobby-exit-size-sm) + 2 * var(--space-12));
-  }
 }
 
 /* HP cukup tinggi: grup Soal + Mulai menempel di bawah layar, daftar siswa di atasnya */
@@ -688,22 +711,67 @@
   display: none;
 }
 
-/* Keluar (melebar) + "?" persegi di kanan; tepi kiri/kanan sejajar tab Hewan/Aksesori, jarak = jarak antar tab (.seg) */
-.wait__actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-8);
-  inline-size: 100%;
-  margin-block-start: var(--space-8);
+/* Keluar (kiri atas) dan Informasi (kanan atas): tombol persegi ber-ikon (.icon-btn--corner), jarak ke tepi = --gutter (≥ --corner-inset,
+   sudah memperhitungkan area aman kiri/kanan); sejajar vertikal dengan chip kode ruangan. Wadah tidak menangkap klik, hanya tombolnya. */
+.wait__corners {
+  position: absolute;
+  inset-block-start: calc(var(--safe-top) + var(--corner-inset));
+  inset-inline: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  justify-content: space-between;
+  padding-inline: max(var(--corner-inset), var(--gutter));
+  pointer-events: none;
+}
+
+.wait__corners > .icon-btn {
+  pointer-events: auto;
 }
 
 .wait__status {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
   margin: 0;
   color: var(--text-body);
   font-size: var(--fs-body-lg);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-body);
+}
+
+/* titik loading "Menunggu guru memulai...": tiga titik berlebar tetap (teks tidak bergeser), bertambah 0 → 1 → 2 → 3 lewat CSS saja.
+   Tanpa animasi (prefers-reduced-motion) ketiganya tampil penuh. */
+.dots {
+  display: inline-flex;
+  flex: none;
+}
+
+.dots[hidden] {
+  display: none;
+}
+
+.dots > span {
+  display: inline-block;
+  inline-size: var(--dot-w);
+  text-align: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dots > span {
+    animation: var(--_dot) var(--dur-wait-dots) linear infinite both;
+  }
+
+  .dots > span:nth-child(1) {
+    --_dot: dot-1;
+  }
+
+  .dots > span:nth-child(2) {
+    --_dot: dot-2;
+  }
+
+  .dots > span:nth-child(3) {
+    --_dot: dot-3;
+  }
 }
 
 @media (min-width: 768px) {

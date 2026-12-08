@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QTYPES, ROOM } from '../config/difficulty';
-import { DEFAULT_SETTINGS, canonicalSettings, durationLabel, isValidSettings, sanitizeSettings, settingsSummary } from './settings';
+import { DEFAULT_SETTINGS, canonicalSettings, durationLabel, isValidSettings, sanitizeSettings, settingsSummaryLines } from './settings';
 
 describe('pengaturan ruangan', () => {
   it('bawaan: Medium, Penjumlahan + Perkalian, 2 menit', () => {
@@ -13,10 +13,15 @@ describe('pengaturan ruangan', () => {
     expect(ROOM.durations.map(durationLabel)).toEqual(['1 menit', '2 menit', '3 menit', '5 menit']);
   });
 
-  it('ringkasan: satu jenis = nama lengkap, beberapa = nama singkat, semua = "Semua jenis"', () => {
-    expect(settingsSummary({ difficulty: 'hard', types: ['mul'], duration: 180 })).toBe('Hard • Perkalian • 3 menit');
-    expect(settingsSummary({ difficulty: 'easy', types: ['add', 'mul'], duration: 60 })).toBe('Easy • Tambah, Kali • 1 menit');
-    expect(settingsSummary({ difficulty: 'easy', types: [...QTYPES], duration: 60 })).toBe('Easy • Semua jenis • 1 menit');
+  it('ringkasan: dua baris, nama jenis soal selalu lengkap (tidak disingkat)', () => {
+    expect(settingsSummaryLines({ difficulty: 'hard', types: ['mul'], duration: 180 })).toEqual(['Hard • 3 menit', 'Perkalian']);
+    expect(settingsSummaryLines({ difficulty: 'easy', types: ['add', 'mul', 'div', 'fraction'], duration: 60 })).toEqual([
+      'Easy • 1 menit',
+      'Penjumlahan, Perkalian, Pembagian, Pecahan',
+    ]);
+    expect(settingsSummaryLines({ difficulty: 'easy', types: [...QTYPES], duration: 60 })[1]).toBe(
+      'Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal',
+    );
   });
 
   it('sanitize: nilai asing jatuh ke bawaan; urutan dibakukan; duplikat dibuang', () => {

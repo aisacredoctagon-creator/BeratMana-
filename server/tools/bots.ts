@@ -12,7 +12,7 @@ import type { Side } from '../../src/generator';
 import { DIFFICULTIES, QTYPES } from '../../src/config/difficulty';
 import type { Difficulty, QType } from '../../src/config/difficulty';
 import { ROOM } from '../../src/config/difficulty';
-import { canonicalSettings, settingsSummary } from '../../src/game/settings';
+import { canonicalSettings, settingsSummaryLines } from '../../src/game/settings';
 import type { RoomSettings } from '../../src/game/settings';
 import type { CreateRoomResponse, HostState, ServerMessage, StudentState } from '../../src/net/protocol';
 
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
     host = room.link;
     settings = room.settings;
     host.on('host:state', (d) => (hostState = d as HostState));
-    console.log(`\n  Ruangan dibuat: ${code}  (${settingsSummary(settings)})`);
+    console.log(`\n  Ruangan dibuat: ${code}  (${settingsSummaryLines(settings).join(' • ')})`);
     console.log(`  Siswa/guru bisa membuka: ${BASE.replace(':8787', ':5173')}/BeratMana-/?room=${code}   (atau lewat dev server)\n`);
   }
 

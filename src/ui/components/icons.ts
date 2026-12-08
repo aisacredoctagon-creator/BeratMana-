@@ -29,9 +29,7 @@ export type IconName =
   | 'caretUp'
   | 'caretDown'
   | 'info'
-  | 'logout'
-  | 'exitLeft'
-  | 'doorExit'
+  | 'back'
   | 'link'
   | 'pencil'
   | 'users'
@@ -167,20 +165,10 @@ const ICONS: Record<IconName, IconDef> = {
     viewBox: '0 0 24 24',
     body: `<circle cx="12" cy="12" r="9" ${STROKE} stroke-width="2.2"/><path d="M12 11v5.5" ${STROKE} stroke-width="2.4"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/>`,
   },
-  /** Pintu + panah keluar: tombol Keluar (tutup ruangan). */
-  logout: {
+  /** Panah ke kiri bergaya garis (sama dengan ikon + − ×): tombol kembali/keluar di pojok kiri atas lobi guru dan ruang tunggu siswa. */
+  back: {
     viewBox: '0 0 24 24',
-    body: `<path d="M10 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H10M14.5 8l4 4-4 4M18.5 12H9.5" ${STROKE} stroke-width="2.2"/>`,
-  },
-  /** Panah ke KIRI keluar dari pintu (pintu di kanan): tombol Keluar ikon-saja di header lobi guru. */
-  exitLeft: {
-    viewBox: '0 0 24 24',
-    body: `<path d="M14 4h3.5A1.5 1.5 0 0119 5.5v13a1.5 1.5 0 01-1.5 1.5H14M9.5 8l-4 4 4 4M5.5 12h9" ${STROKE} stroke-width="2.2"/>`,
-  },
-  /** Pintu terbuka (daun pintu solid di kanan, bingkai di tengah) + panah keluar ke KIRI: tombol Keluar lobi guru. */
-  doorExit: {
-    viewBox: '0 0 24 24',
-    body: `<path d="M16 3.9l5 1.3v13.6l-5 1.3z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 5H11.5A1.5 1.5 0 0010 6.5V8.5M10 15.5v2A1.5 1.5 0 0011.5 19H15.5M12.8 12H2.8M6.6 8.2L2.8 12l3.8 3.8" ${STROKE} stroke-width="2.2"/>`,
+    body: `<path d="M19 12H5.5M11.5 5.5L5 12l6.5 6.5" ${STROKE} stroke-width="2.4"/>`,
   },
   /** Rantai: salin link ruangan. */
   link: {

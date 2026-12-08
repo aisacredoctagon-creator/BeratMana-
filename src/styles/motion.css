@@ -139,6 +139,56 @@
   }
 }
 
+/* titik loading ruang tunggu: 0 → 1 → 2 → 3 titik, lalu kembali ke nol (satu putaran = 4 langkah sama panjang);
+   titik ke-n muncul di n/4 putaran dan bertahan sampai akhir. Hanya opacity. */
+@keyframes dot-1 {
+  0%,
+  22% {
+    opacity: 0;
+  }
+
+  27%,
+  96% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes dot-2 {
+  0%,
+  47% {
+    opacity: 0;
+  }
+
+  52%,
+  96% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes dot-3 {
+  0%,
+  72% {
+    opacity: 0;
+  }
+
+  77%,
+  96% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-in {
   from {
     opacity: 0;

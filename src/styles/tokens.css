@@ -332,6 +332,7 @@
   --space-20: calc(20 * var(--u));
   --space-22: calc(22 * var(--u));
   --space-24: calc(24 * var(--u));
+  --space-28: calc(28 * var(--u));
   --space-32: calc(32 * var(--u));
   --space-40: calc(40 * var(--u));
   --space-64: calc(64 * var(--u));
@@ -526,15 +527,22 @@
   --lobby-join-gap: var(--space-16);
   /* header lobi (tanpa kode): tinggi tetap, isi di garis tengah; Keluar ikon-saja di luar kartu */
   --lobby-head-h: 64px;
-  --lobby-head-h-sm: 56px; /* HP */
+  --lobby-head-h-sm: 64px; /* HP: muat tombol sudut 48px dengan jarak 8px */
   --lobby-exit-size: calc(var(--lobby-head-h) + 2 * var(--border-2)); /* desktop: persegi setinggi header kartu (tepi atas kartu → garis bawah header), ±68px */
-  --lobby-exit-size-sm: 40px; /* HP: pojok kanan atas header; area sentuh tetap --tap-min */
-  --lobby-exit-inset-sm: calc((var(--lobby-head-h-sm) - var(--lobby-exit-size-sm)) / 2); /* Keluar di tengah tinggi header HP */
+  --lobby-exit-inset-sm: calc((var(--lobby-head-h-sm) - var(--corner-btn)) / 2); /* tombol sudut di tengah tinggi header HP */
+  /* tombol persegi ber-ikon di pojok (Keluar/Info: lobi guru HP, ruang tunggu siswa) — turunan, bukan dari Figma */
+  /* pop-up Atur Permainan (turunan): jarak lega, lantai px supaya tidak mengecil di layar kecil */
+  --sheet-set-pad: max(32px, var(--space-32)); /* padding dalam, desktop */
+  --sheet-set-pad-sm: max(20px, var(--space-20)); /* padding dalam, HP */
+  --sheet-set-gap: max(28px, var(--space-28)); /* antar grup */
+  --sheet-set-title-gap: max(32px, var(--space-32)); /* judul → grup pertama */
+  --sheet-set-legend-gap: max(4px, var(--space-4)); /* label grup → pilihan (dirapatkan) */
+  --corner-btn: var(--tap-min); /* sisi tombol, ≥ 44px (jadi 48px) */
+  --corner-btn-glyph: 24px; /* ikon (tetap px: --u sangat kecil di HP) */
+  --corner-inset: max(16px, var(--space-16)); /* jarak ke tepi layar, 16–24px (tetap ≥ 16px walau --u mengecil di HP) */
   --lobby-exit-gap: var(--space-16); /* jarak tombol Keluar ↔ kartu */
   --lobby-exit-glyph: 28px; /* panah Keluar ±40% sisi tombol desktop */
-  --lobby-exit-glyph-sm: 20px; /* HP, tombol 40px (tetap px: --u sangat kecil di HP) */
   --lobby-exit-hit-outset: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size)) / 2)));
-  --lobby-exit-hit-outset-sm: calc(-1 * max(0px, calc((var(--tap-min) - var(--lobby-exit-size-sm)) / 2)));
   --lobby-logo-nudge: -3px; /* logo dinaikkan sedikit: "BERAT" miring membuat titik beratnya terlihat turun */
   --fs-lobby-head-count: max(1.125rem, calc(22 * var(--u))); /* label "Siswa (N)" di pojok kiri atas kotak siswa */
   --fs-lobby-or: max(1.25rem, calc(20 * var(--u))); /* turunan: "atau" di lobi (+4px dari --fs-body) */
@@ -721,6 +729,8 @@
   --avatar-md: max(56px, calc(56 * var(--u)));
   --avatar-hero: max(176px, calc(208 * var(--u)));
   --avatar-stack-overlap: calc(-1 * var(--space-8));
+  --dot-w: 0.34em; /* turunan: lebar tetap tiap titik loading (teks status tidak bergeser) */
+  --dur-wait-dots: 3.2s; /* turunan: satu putaran titik loading (4 langkah × 0,8 dtk, pelan) */
   --wait-friends-gap: var(--space-10); /* turunan: jarak avatar ↔ "+N Teman" (ruang tunggu siswa) */
   --avatar-hero-bg: var(--color-sky-100);
   --avatar-hero-line: var(--color-sky-200);
