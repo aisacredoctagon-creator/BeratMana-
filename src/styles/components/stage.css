@@ -445,9 +445,9 @@
 /* ---------- hasil guru G5 (A99) ----------
    < 1024px: tetap satu kolom (judul → podium + peringkat 4+ → tombol); tabel & CSV disembunyikan (HP diatur di S6b).
    ≥ 1024px: dua kolom ±55/45 setinggi layar, halaman tidak di-scroll:
-     [judul    | tabel ]
-     [podium   | tabel ]   ← tabel = semua peserta, scroll di dalam kartu
-     [tombol   | CSV   ]   ← satu baris grid: tombol kiri & kanan sejajar
+     [tabel | judul  ]
+     [tabel | podium ]   ← tabel = semua peserta, scroll di dalam kartu
+     [CSV   | tombol ]   ← satu baris grid: CSV kiri & tombol kanan sejajar
    Hanya .screen--result (hasil siswa S6 memakai .stage--result juga, tidak terpengaruh). */
 .screen--result .rtable,
 .screen--result .result__export {
@@ -464,12 +464,12 @@
   .screen--result .stage--result {
     display: grid; /* < 1024px = kolom flex dengan bilah tombol menempel (A102) */
     align-items: stretch;
-    grid-template-columns: minmax(0, var(--result-desk-main)) minmax(0, var(--result-desk-side));
+    grid-template-columns: minmax(0, var(--result-desk-side)) minmax(0, var(--result-desk-main)); /* kiri = tabel, kanan = judul/podium/tombol */
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'head table'
-      'board table'
-      'actions export';
+      'table head'
+      'table board'
+      'export actions';
     gap: var(--result-desk-row-gap) var(--result-desk-col-gap);
     justify-items: stretch;
     inline-size: min(100%, var(--result-desk-max-w));

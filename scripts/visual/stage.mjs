@@ -119,7 +119,7 @@ check('podium: 3 slot terisi, juara 1 tertinggi di tengah', await host.evaluate(
   return s.length === 3 && s.every((e) => e.dataset.empty === 'false') && h(1) > h(2) && h(2) >= h(3) /* seri berbagi tinggi (A81) */ && x(2) < x(1) && x(1) < x(3);
 }));
 check('peringkat 4+ di daftar bawah', (await host.$$eval('#result-players-rest li', (e) => e.length)) === 4, String(await host.$$eval('#result-players-rest li', (e) => e.length)));
-check('guru hanya punya Main Lagi + Tutup Ruangan', (await host.$$eval('#screen-result button', (b) => b.map((x) => x.id).join())) === 'btn-again-room,btn-close-result');
+check('guru hanya punya Main Lagi + Tutup Ruangan', (await host.$$eval('#screen-result button', (b) => b.map((x) => x.id).join())) === 'btn-close-result,btn-again-room');
 await host.click('#btn-again-room');
 await onScreen(host, 'screen-lobby');
 check('Main Lagi → lobi, kode sama', (await text(host, '#lobby-code')) === code);

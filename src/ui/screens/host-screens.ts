@@ -442,7 +442,7 @@ export function createResultScreen(): ResultScreen {
     uiSound('download');
   });
   // Satu grid: HP = satu kolom (judul → podium + peringkat 4+ → tombol; tabel & CSV disembunyikan).
-  // Desktop ≥ 1024px = dua kolom: [judul, podium, tombol] | [tabel semua peserta, CSV] (stage.css, A99).
+  // Desktop ≥ 1024px = dua kolom: [tabel semua peserta, CSV] | [judul, podium, tombol] (stage.css, A99, ditukar sisi di A115).
   const el = h(
     'section',
     { id: 'screen-result', class: 'screen screen--stage screen--light screen--scroll screen--result', hidden: true, 'aria-labelledby': 'result-title' },
@@ -451,7 +451,7 @@ export function createResultScreen(): ResultScreen {
       { class: 'stage stage--result' },
       h('header', { class: 'stage__head' }, h('h2', { id: 'result-title', class: 'stage__title stage__title--lg' }, 'Hasil Akhir'), reason),
       result.el,
-      h('div', { class: 'stage__actions result__actions' }, againBtn, closeBtn),
+      h('div', { class: 'stage__actions result__actions' }, closeBtn, againBtn),
       table.el,
       h('div', { class: 'result__export' }, csvBtn),
     ),
