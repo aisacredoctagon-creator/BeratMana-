@@ -1,5 +1,5 @@
 /**
- * Layar guru: beranda ("Buat Ruangan" + "Ikut Ruangan"), lobi (kode + QR + daftar siswa + pop-up Atur Permainan), bermain,
+ * Layar guru: beranda ("Buat Ruangan"), lobi (kode + QR + daftar siswa + pop-up Atur Permainan), bermain,
  * dan hasil. Layar bermain guru = papan skor live semua siswa (di-scroll); layar hasil = podium (dipakai juga siswa).
  * Hanya pabrik DOM: alur dan jaringan ada di host-controller.ts.
  */
@@ -38,30 +38,26 @@ export interface HomeScreen {
   createBtn: HTMLButtonElement;
   /** Selama ruangan dibuat: tombol nonaktif + label "Membuat ruangan…" (cegah tap ganda). */
   setCreating(busy: boolean): void;
-  /** Ke alur gabung siswa (layar kode + nama). */
-  joinBtn: HTMLButtonElement;
 }
 
-/** Halaman pertama: judul, hiasan jungkat-jungkit, tombol utama "Buat Ruangan" dan tombol sekunder "Ikut Ruangan". */
+/** Halaman pertama: judul, hiasan jungkat-jungkit, tombol utama "Buat Ruangan". */
 export function createHomeScreen(): HomeScreen {
   const deco = new Seesaw({ rock: true });
   deco.showStatic([findItem('feather'), findItem('rock')]);
   const createBtn = createButton({ id: 'btn-create', label: 'Buat Ruangan', variant: 'primary' });
-  const joinBtn = createButton({ id: 'btn-join-room', label: 'Ikut Ruangan' });
   const el = h(
     'main',
     { id: 'screen-home', class: 'screen screen--title', 'aria-labelledby': 'game-title' },
     h(
       'div',
       { class: 'title title--single' },
-      h('section', { class: 'title__hero' }, createTitle('game-title', 'menu'), deco.el, h('div', { class: 'play-block play-block--pair' }, createBtn, joinBtn)),
+      h('section', { class: 'title__hero' }, createTitle('game-title', 'menu'), deco.el, h('div', { class: 'play-block' }, createBtn)),
     ),
   );
   const createLabel = createBtn.querySelector('span') as HTMLElement;
   return {
     el,
     createBtn,
-    joinBtn,
     setCreating(busy) {
       createBtn.disabled = busy;
       createBtn.setAttribute('aria-busy', String(busy));

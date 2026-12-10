@@ -47,7 +47,7 @@ Buka `http://localhost:5173/BeratMana-/?debug` (atau tekan ` di dev server) untu
 
 **Guru**
 
-1. Beranda berisi tombol **Buat Ruangan** dan tombol sekunder **Ikut Ruangan** (membuka form gabung siswa, sama dengan link `?join`).
+1. Beranda berisi tombol **Buat Ruangan**.
 2. **Buat Ruangan** langsung membuka lobi: kode ruangan besar, QR, **Salin Link**, dan kisi avatar + nama siswa yang masuk secara langsung. Soal awalnya belum diatur.
 3. **Atur** (bagian "Soal:") membuka pop-up **Atur Permainan**: **Tingkat kesulitan** (Easy / Medium / Hard), **Jenis soal** (centang satu atau lebih: Penjumlahan, Pengurangan, Perkalian, Pembagian, Pecahan, Desimal; bila lebih dari satu, soal diacak di antara jenis yang dicentang), dan **Durasi** (1 / 2 / 3 / 5 menit), lalu **Simpan**. Pilihan awal = pengaturan terakhir guru; ringkasannya tampil di lobi dan bisa diubah lewat tombol pensil selama belum mulai. **Mulai** aktif setelah soal diatur dan ada minimal satu siswa. **Keluar** menutup ruangan (dengan konfirmasi).
 4. Setelah hitung mundur 3 detik, layar guru hanya menampilkan **papan skor live** (semua siswa dengan avatar, nama, dan skor, bisa di-scroll; peringkat 1–3 emas/perak/perunggu; baris meluncur halus saat peringkat bertukar dengan kilau dan lencana ▲/▼), ikon jam + sisa waktu, dan tombol kecil **Akhiri** yang menghentikan permainan kapan saja.

@@ -50,8 +50,6 @@ export class HostController {
 
   constructor(private readonly s: HostScreens) {
     s.home.createBtn.addEventListener('click', () => void this.open());
-    // "Ikut Ruangan": alur gabung siswa yang sudah ada (?join = form kode + nama kosong)
-    s.home.joinBtn.addEventListener('click', () => location.assign(`${import.meta.env.BASE_URL}?join`));
     // Atur / pensil: pop-up berisi pengaturan ruangan, atau pengaturan terakhir guru bila belum diatur
     const openSettings = (): void => s.lobby.openSettings(this.state?.settings ?? loadSettings());
     s.lobby.settingsBtn.addEventListener('click', openSettings);
