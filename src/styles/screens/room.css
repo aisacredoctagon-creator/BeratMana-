@@ -615,9 +615,9 @@
 }
 
 /* ---------- ruang tunggu (siswa, S2a; A103) ----------
-   HP: satu kolom setinggi layar: kode → avatar → sapaan → pemilih → status/teman → tombol. Avatar mengisi sisa tinggi
+   HP: satu kolom setinggi layar: avatar → sapaan → pemilih → status/teman → tombol. Avatar mengisi sisa tinggi
    (kotak .wait__hero-box = container query ukuran), jadi seluruh layar muat tanpa scroll di 390×844 dan 360×640.
-   ≥ 768px: dua kolom: kiri [kode, avatar besar, sapaan] | kanan [pemilih, status, tombol], rata tengah vertikal. */
+   ≥ 768px: dua kolom: kiri [avatar besar, sapaan] | kanan [pemilih, status, tombol], rata tengah vertikal. */
 .wait {
   --pick-cell: var(--wait-cell);
   --pick-grid-w: calc(4 * var(--pick-cell) + 3 * var(--space-8)); /* dihitung ulang dengan sel ruang tunggu */
@@ -626,6 +626,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--wait-gap);
+  padding-block-start: var(--wait-corner-clear);
   inline-size: min(100%, var(--wait-max-w));
   margin-inline: auto;
   text-align: center;
@@ -638,11 +639,6 @@
 
 .wait .pick .avatar--thumb {
   --_size: calc(var(--pick-cell) * var(--wait-thumb-ratio));
-}
-
-.wait__top {
-  display: grid;
-  justify-items: center;
 }
 
 .wait__stage {
@@ -712,7 +708,7 @@
 }
 
 /* Keluar (kiri atas) dan Informasi (kanan atas): tombol persegi ber-ikon (.icon-btn--corner), jarak ke tepi = --gutter (≥ --corner-inset,
-   sudah memperhitungkan area aman kiri/kanan); sejajar vertikal dengan chip kode ruangan. Wadah tidak menangkap klik, hanya tombolnya. */
+   sudah memperhitungkan area aman kiri/kanan); Wadah tidak menangkap klik, hanya tombolnya. */
 .wait__corners {
   position: absolute;
   inset-block-start: calc(var(--safe-top) + var(--corner-inset));
@@ -776,10 +772,11 @@
 
 @media (min-width: 768px) {
   /* A104: kolom kiri setinggi kolom kanan (baris grid = tinggi kolom kanan); avatar mengisi sisa tinggi kiri sehingga
-     kode ruangan sejajar atas tab, dan "Halo, …" sejajar bawah tombol Keluar */
+     "Halo, …" sejajar bawah tombol */
   .wait {
     --pick-cell: var(--wait-cell-lg);
     flex: none;
+    padding-block-start: var(--space-0);
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--pick-grid-w);
     align-items: stretch;
@@ -797,7 +794,7 @@
   }
 
   .wait__side {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     inline-size: 100%;
   }
 

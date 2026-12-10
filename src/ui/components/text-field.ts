@@ -9,26 +9,24 @@ export interface TextField {
 
 /**
  * Kolom teks berlabel (DESIGN.md §4.15): label di atas, kolom ≥ 48px, pesan error di bawah (`role="alert"`).
- * `variant: 'code'` = huruf besar berjarak lebar untuk kode ruangan.
  */
 export function createTextField(o: {
   id: string;
   label: string;
   placeholder?: string;
   maxLength?: number;
-  variant?: 'text' | 'code';
   autocomplete?: string;
   inputMode?: string;
 }): TextField {
   const errId = `${o.id}-error`;
   const input = h('input', {
     id: o.id,
-    class: `tfield__input${o.variant === 'code' ? ' tfield__input--code' : ''}`,
+    class: 'tfield__input',
     type: 'text',
     placeholder: o.placeholder,
     maxlength: o.maxLength,
     autocomplete: o.autocomplete ?? 'off',
-    autocapitalize: o.variant === 'code' ? 'characters' : 'words',
+    autocapitalize: 'words',
     spellcheck: 'false',
     inputmode: o.inputMode,
     'aria-describedby': errId,

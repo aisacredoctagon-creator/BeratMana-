@@ -341,7 +341,7 @@ export function createLobbyScreen(): LobbyScreen {
       setText(code, c);
       copyBtn.title = url;
       copyBtn.dataset.link = url;
-      qrSlot.replaceChildren(createQr(url, `Kode QR untuk bergabung ke ruangan ${c}`));
+      qrSlot.replaceChildren(createQr(url, 'Kode QR untuk bergabung ke ruangan'));
     },
     render(state) {
       const active = state.players.filter((p) => !p.left);

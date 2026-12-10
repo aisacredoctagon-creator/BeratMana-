@@ -746,6 +746,8 @@
   --wait-max-w: calc(880 * var(--u));
   /* S2a (A103, turunan): avatar mengisi kolomnya; sel pemilih dan jarak mengecil di layar pendek agar muat tanpa scroll */
   --wait-gap: clamp(12px, 2.4dvh, 24px);
+  /* turunan: ruang kosong di atas isi ruang tunggu HP supaya avatar tidak menimpa tombol sudut (tepi atas isi = tepi bawah tombol + jarak); padding atas layar sudah --space-24 */
+  --wait-corner-clear: calc(var(--corner-inset) + var(--corner-btn) + var(--space-12) - var(--space-24));
   --wait-cell: clamp(56px, 9dvh, 72px); /* HP: 72px di layar tinggi, mengecil di layar pendek (min 56px, tetap ≥ 48px sentuh) */
   --wait-cell-lg: clamp(56px, min(calc(96 * var(--u)), 13dvh), 96px);
   --wait-thumb-ratio: 0.78; /* avatar di sel = 56/72 sel, seperti semula */
@@ -758,8 +760,6 @@
   --wait-hero-fill-desk: clamp(var(--wait-hero-desk-min), min(100cqi, 100cqh), var(--wait-side-w)); /* desktop: sisi terpendek sisa ruang kolom kiri (A104) */
   /* turunan: lebar grid pilihan 4 kolom (= .pick-grid); tab dan baris Keluar + "?" minimal selebar ini supaya tepinya sejajar */
   --pick-grid-w: calc(4 * var(--pick-cell) + 3 * var(--space-8));
-  --room-chip-bg: var(--surface-card);
-  --room-chip-line: var(--line-bar);
 
   /* jarak vertikal tata letak layar game (mengikuti Figma) */
   --gap-title-cards: calc(40 * var(--u));

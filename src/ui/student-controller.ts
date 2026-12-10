@@ -61,12 +61,6 @@ export class StudentController {
       e.preventDefault();
       this.submit();
     });
-    s.join.code.input.addEventListener('input', () => {
-      const input = s.join.code.input;
-      const clean = normalizeCode(input.value);
-      if (clean !== input.value) input.value = clean;
-      s.join.code.setError(null);
-    });
     s.join.name.input.addEventListener('input', () => s.join.name.setError(null));
     s.wait.onPick = (spec) => {
       this.avatar = spec;
@@ -83,7 +77,6 @@ export class StudentController {
     const code = normalizeCode(roomParam);
     const saved = studentSession.load();
     if (saved && (!code || code === saved.code)) {
-      this.s.join.code.input.value = saved.code;
       this.s.join.name.input.value = saved.name;
       this.token = saved.token;
       showScreen('join');
@@ -91,7 +84,7 @@ export class StudentController {
       this.connect(saved.code, saved.name);
       return;
     }
-    this.s.join.code.input.value = code;
+    this.code = code;
     this.showJoin();
   }
 
@@ -113,19 +106,17 @@ export class StudentController {
   private showJoin(message: string | null = null): void {
     this.s.join.setBusy(false);
     showScreen('join');
-    this.s.join.code.setError(message);
-    const target = this.s.join.code.input.value ? this.s.join.name.input : this.s.join.code.input;
-    target.focus({ preventScroll: true });
+    this.s.join.name.setError(message);
+    this.s.join.name.input.focus({ preventScroll: true });
   }
 
   private submit(): void {
-    const { code: codeField, name: nameField } = this.s.join;
-    const code = normalizeCode(codeField.input.value);
+    const nameField = this.s.join.name;
+    const code = this.code;
     const name = cleanName(nameField.input.value);
-    codeField.setError(isCode(code) ? null : 'Kode ruangan terdiri dari 6 huruf/angka.');
-    nameField.setError(!name ? ERROR_TEXT['name-empty'] : isRudeName(name) ? ERROR_TEXT['name-rude'] : null);
-    if (!isCode(code)) return codeField.input.focus();
-    if (!name || isRudeName(name)) return nameField.input.focus();
+    const error = !isCode(code) ? 'Buka ruangan lewat QR atau link dari guru.' : !name ? ERROR_TEXT['name-empty'] : isRudeName(name) ? ERROR_TEXT['name-rude'] : null;
+    nameField.setError(error);
+    if (!isCode(code) || !name || isRudeName(name)) return nameField.input.focus();
     const saved = studentSession.load();
     this.token = saved && saved.code === code && saved.name.toLowerCase() === name.toLowerCase() ? saved.token : '';
     this.s.join.setBusy(true);
@@ -250,7 +241,7 @@ export class StudentController {
 
     if (st.status === 'lobby' || st.status === 'countdown') {
       this.stopGame();
-      wait.setInfo(st.me.name, st.code, st.count);
+      wait.setInfo(st.me.name, st.count);
       // karakter: server adalah acuan; selama perubahanku belum terkirim/dibalas, tampilan lokal dipertahankan
       if (!this.avatar || !this.avatarBusy()) {
         const first = this.avatar === null;

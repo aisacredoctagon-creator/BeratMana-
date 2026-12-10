@@ -2,7 +2,7 @@
 
 Kuis hitung cepat untuk kelas. Dua benda di jungkat-jungkit, masing-masing diberi **hitungan**. **Berat = hasil hitungan, bukan ukuran gambar.** Tekan tombol biru (panah kiri) bila sisi kiri lebih berat, tombol merah (panah kanan) bila sisi kanan.
 
-**Mode ruangan:** guru membuat ruangan, siswa bergabung lewat QR, link, atau kode, semua mengerjakan urutan soal yang sama dalam satu waktu bersama, dan skor masuk ke layar guru secara langsung.
+**Mode ruangan:** guru membuat ruangan, siswa bergabung lewat QR atau link, semua mengerjakan urutan soal yang sama dalam satu waktu bersama, dan skor masuk ke layar guru secara langsung.
 
 Klien: Vite + TypeScript (strict) tanpa framework. UI dibangun dari komponen DOM + CSS bertoken (design system dari Figma, lihat [DESIGN.md](DESIGN.md)), animasi hanya `transform`/`opacity`, audio disintesis dengan Web Audio API (tanpa file audio). Server ruangan: TypeScript, WebSocket polos, satu logika ruangan dengan dua adaptor (Node dan Cloudflare).
 

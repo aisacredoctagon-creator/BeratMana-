@@ -1,11 +1,11 @@
 /**
- * Layar siswa: gabung (kode + nama) dan ruang tunggu (lobi + hitung mundur). Permainan memakai layar game yang sudah
+ * Layar siswa: gabung (nama; kode ruangan dari link/QR) dan ruang tunggu (lobi + hitung mundur). Permainan memakai layar game yang sudah
  * ada; hasil memakai over-screen. Hanya pabrik DOM: alur dan jaringan ada di student-controller.ts.
  */
 import { ACCESSORY_IDS, ACCESSORY_LABEL, ANIMAL_IDS, ANIMAL_LABEL, sameAvatar } from '../../game/avatar';
 import type { AvatarSpec } from '../../game/avatar';
 import { NAME_MAX } from '../../net/name-filter';
-import { CODE_LENGTH, FRIENDS_MAX } from '../../net/protocol';
+import { FRIENDS_MAX } from '../../net/protocol';
 import { createAvatar, setAvatar } from '../components/avatar';
 import { createButton, createIconButton } from '../components/button';
 import { createSegmented } from '../components/controls';
@@ -19,18 +19,16 @@ import { h, prefersReducedMotion, setText } from '../dom';
 export interface JoinScreen {
   el: HTMLElement;
   form: HTMLFormElement;
-  code: TextField;
   name: TextField;
   submitBtn: HTMLButtonElement;
   setBusy(busy: boolean): void;
 }
 
 export function createJoinScreen(): JoinScreen {
-  const code = createTextField({ id: 'join-code', label: 'Kode ruangan', placeholder: 'Mis. ABC234', maxLength: CODE_LENGTH, variant: 'code' });
   const name = createTextField({ id: 'join-name', label: 'Nama panggilan', placeholder: 'Nama kamu', maxLength: NAME_MAX, autocomplete: 'nickname' });
   const submitBtn = createButton({ id: 'btn-join', label: 'Gabung', variant: 'primary', block: true });
   submitBtn.type = 'submit';
-  const form = h('form', { class: 'join__form', novalidate: true }, code.el, name.el, submitBtn);
+  const form = h('form', { class: 'join__form', novalidate: true }, name.el, submitBtn);
   const el = h(
     'main',
     { id: 'screen-join', class: 'screen screen--scroll', hidden: true, 'aria-label': 'Gabung ruangan' },
@@ -44,7 +42,6 @@ export function createJoinScreen(): JoinScreen {
   return {
     el,
     form,
-    code,
     name,
     submitBtn,
     setBusy(busy) {
@@ -61,7 +58,7 @@ export interface WaitScreen {
   leaveBtn: HTMLButtonElement;
   /** Dipanggil saat siswa memilih hewan/aksesori (diatur controller). */
   onPick: ((spec: AvatarSpec) => void) | null;
-  setInfo(name: string, code: string, count: number): void;
+  setInfo(name: string, count: number): void;
   /** Karakter yang sedang dipakai; `pop` = animasi kecil (hanya saat siswa sendiri yang mengganti). */
   setAvatar(spec: AvatarSpec, pop: boolean): void;
   /** Avatar teman (maks FRIENDS_MAX) + jumlah siswa di ruangan (termasuk aku). */
@@ -83,8 +80,6 @@ export function createWaitScreen(): WaitScreen {
   let locked = false;
   let onPick: ((spec: AvatarSpec) => void) | null = null;
 
-  const code = h('b', { id: 'wait-code' }, '------');
-  const chip = h('p', { class: 'room-chip' }, 'Ruangan ', code);
   const hero = createAvatar(current, 'hero', true);
   const heroWrap = h('div', { class: 'wait__hero' }, hero);
   // kotak ukur: avatar mengisi ruang kotak ini (container query), lihat room.css
@@ -191,8 +186,8 @@ export function createWaitScreen(): WaitScreen {
     h(
       'div',
       { class: 'wait' },
-      // kiri (desktop): kode ruangan + avatar + sapaan; kanan: pemilih + status + tombol. HP: satu kolom urutan sama.
-      h('div', { class: 'wait__side' }, h('div', { class: 'wait__top' }, chip), h('div', { class: 'wait__stage' }, heroBox, hello)),
+      // kiri (desktop): avatar + sapaan; kanan: pemilih + status + tombol. HP: satu kolom urutan sama.
+      h('div', { class: 'wait__side' }, h('div', { class: 'wait__stage' }, heroBox, hello)),
       h(
         'div',
         { class: 'wait__main' },
@@ -219,9 +214,8 @@ export function createWaitScreen(): WaitScreen {
     set onPick(fn) {
       onPick = fn;
     },
-    setInfo(name, roomCode, count) {
+    setInfo(name, count) {
       setText(hello, `Halo, ${name}!`);
-      setText(code, roomCode);
       setText(room, `${count} siswa di ruangan`);
     },
     setAvatar(spec, withPop) {

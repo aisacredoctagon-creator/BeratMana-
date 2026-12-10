@@ -1,4 +1,4 @@
-/* ===== Avatar siswa (.avatar), pemilih karakter (.pick), tumpukan teman (.avatar-stack), chip kode ruangan =====
+/* ===== Avatar siswa (.avatar), pemilih karakter (.pick), tumpukan teman (.avatar-stack) =====
    Semua nilai dari tokens.css (DESIGN.md §4.19–4.20). Sprite SVG disisipkan sekali oleh components/avatar.ts. */
 
 /* sprite tersembunyi tapi tetap bisa dirujuk <use> (bukan display:none) */
@@ -68,29 +68,6 @@
 .avatar-stack .avatar {
   border-radius: var(--radius-full);
   background: var(--avatar-hero-bg);
-}
-
-/* ---------- chip kode ruangan ---------- */
-.room-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin: 0;
-  padding: var(--space-8) var(--space-16);
-  border: var(--border-2) solid var(--room-chip-line);
-  border-radius: var(--radius-full);
-  background: var(--room-chip-bg);
-  color: var(--text-body);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-semibold);
-  line-height: var(--lh-body);
-  box-shadow: var(--shadow-pill);
-}
-
-.room-chip b {
-  color: var(--room-code-text);
-  letter-spacing: var(--ls-code);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- pemilih karakter: 4 kolom × 2 baris ---------- */

@@ -55,12 +55,6 @@
   border-color: var(--bad-line);
 }
 
-.tfield__input--code {
-  letter-spacing: var(--ls-code);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
 .tfield__error {
   margin: 0;
   color: var(--field-error);
