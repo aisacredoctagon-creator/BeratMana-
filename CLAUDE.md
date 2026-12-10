@@ -12,6 +12,7 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 - Tombol: semua memakai `--radius-button`; tombol 3D wajib mengompensasi kedalaman bayangannya dengan `margin-block-end` (`--_depth`, lihat DESIGN.md §4) — jangan menambal jarak per layar.
 - Wajib: area sentuh ≥ 48px, kontras teks ≥ 4,5:1. Feedback jawaban memakai overlay warna pada jawaban yang dipilih, tanpa ikon. State salah: overlay merah pada jawaban yang dipilih, sisi benar di-fade out (tanpa overlay hijau). State benar: overlay hijau pada jawaban yang dipilih. Isyarat nonvisual (aria-live, gerak, SFX, haptic) wajib menyertai. Hormati `prefers-reduced-motion`, animasi hanya `transform`/`opacity`.
 - `npm run lint:tokens` harus lulus (ikut `npm test` dan `npm run build`).
+- Selalu cek padding dan spacing untuk kerapian, dan optimalkan supaya ringan dimainkan serta responsif di berbagai jenis perangkat/platform.
 
 ## Deploy (GitHub Pages)
 - **Push ke `main` = deploy ke produksi** (https://aisacredoctagon-creator.github.io/BeratMana-/). Jalankan `npm run build` dan `npm test` sebelum push.
