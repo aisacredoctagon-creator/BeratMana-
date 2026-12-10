@@ -41,15 +41,14 @@ async function run(label, { blockStorage = false } = {}) {
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`[${m.type()}] ${m.text()}`));
 
   await page.goto(APP_URL, { waitUntil: 'networkidle' });
-  await page.waitForSelector('#btn-play');
-  await page.click('#btn-play');
-  await page.waitForFunction(() => !document.querySelector('#btn-left').disabled, null, { timeout: 10000 });
+  await page.waitForSelector('#btn-create');
   await page.waitForTimeout(500);
 
-  check('halaman termuat + game bisa dimulai', true);
+  check('halaman termuat + beranda guru tampil', true);
   check('tidak ada respons 404/gagal', bad.length === 0, bad.join(' | '));
   check('tidak ada error/peringatan konsol', errors.filter((e) => !/vibrate/i.test(e)).length === 0, errors.join(' | '));
-  const imgs = await page.$$eval('img', (els) => els.map((e) => [e.currentSrc, e.naturalWidth > 0]));
+  await page.waitForFunction(() => [...document.images].every((i) => i.currentSrc && i.complete), null, { timeout: 10000 }).catch(() => {});
+  const imgs = await page.$$eval('img[src]', (els) => els.map((e) => [e.currentSrc, e.naturalWidth > 0]));
   check('semua gambar benda/penyangga termuat', imgs.length > 0 && imgs.every(([, ok]) => ok), imgs.filter(([, ok]) => !ok).map(([s]) => s).join(', '));
   const fonts = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
   check('font Fredoka dimuat', fonts.some((f) => /Fredoka/.test(f)), fonts.join(', '));
@@ -80,10 +79,8 @@ async function run(label, { blockStorage = false } = {}) {
     });
     check('service worker terdaftar dengan scope = base', sw === APP_URL, sw);
   } else {
-    // dengan localStorage diblokir, game tetap berjalan dan pengaturan bertahan di memori
-    await page.keyboard.press('p');
-    await page.click('#btn-quit');
-    check('tanpa localStorage: kembali ke beranda tanpa error', await page.isVisible('#btn-play'));
+    // dengan localStorage diblokir, beranda tetap tampil tanpa error
+    check('tanpa localStorage: kembali ke beranda tanpa error', await page.isVisible('#btn-create'));
   }
   await ctx.close();
 }
