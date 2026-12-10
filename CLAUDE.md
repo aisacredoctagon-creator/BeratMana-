@@ -26,6 +26,8 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 - Avatar siswa (hewan + aksesori, Fluent Emoji Flat): `node scripts/build-avatars.mjs` (SVG mentah di `assets/avatar/src/`; keluaran `src/assets/avatar/avatars.sprite.svg` + `avatars.meta.json`), `npm run check:avatars` (ikut `npm test`; `--sheet` untuk lembar kontak). Posisi aksesori/geser hewan: `src/config/avatar-config.json`, disetel dengan alat dev `/BeratMana-/calibrate.html` (tidak ikut build). Lihat README, "Karakter siswa (avatar)", dan CREDITS.md.
 - Objek jungkat-jungkit: `FLUENT_DIR=<clone fluentui-emoji> node scripts/build-objects.mjs` (lihat README, "Menambah atau mengganti objek"). Penumpu/tanah/awan = SVG inline di `src/ui/components/seesaw-art.ts` (tanpa aset).
 - Musik latar: `npm run audio:build` (butuh ffmpeg) mengolah MP3 sumber di `asset/` (tidak di-commit) → `src/assets/audio/bgm-{menu,game}.{ogg,m4a,json}` (di-commit). Pemutar + aturan transisi: `src/services/music.ts`. Dengarkan di `/BeratMana-/sound-test` (dev saja). Lihat README "Audio".
+- Satu tes: `npx vitest run src/game/settings.test.ts` (atau `-t "nama tes"`); `npm run test:watch` untuk mode pantau. Skrip e2e lain: `e2e:stage`, `e2e:resilience`, `e2e:load`.
+- Debug layar: buka `/BeratMana-/?debug` (dev saja; `src/debug/debug-jump.ts`) untuk melompat ke layar G1–G5 / S1–S6 dengan ruangan dan bot siswa tiruan. Server dev mati tiap sesi baru: nyalakan ulang `dev` dan `room-server` dari `.claude/launch.json`.
 - Verifikasi: `npm run e2e` (butuh `npm run dev:all` berjalan + Chrome; 1 guru + 3 siswa, ±3 menit), `node scripts/visual/shot.mjs <nama> <lebar> <tinggi> <skenario>` untuk screenshot piksel-akurat ke `.shots/`. Setelah mengubah UI, tangkap layar di 1280×992 dan 360×740 dan bandingkan dengan `references/Figma_17-248_game.png` (berkas lokal, tidak di-commit; ambil ulang dari Figma `17:248` bila tidak ada).
 
 ## Arsitektur singkat
@@ -40,8 +42,10 @@ Kuis kelas berbasis ruangan (guru membuat ruangan, siswa bergabung). Klien: Vite
 - `src/styles/` — `tokens.css` (satu-satunya sumber nilai), `components/`, `screens/`, `motion.css`.
 
 ## Konvensi
+- Setiap perubahan UI dicatat sebagai baris `A<nomor>` baru di tabel keputusan `DESIGN.md` §10 (nomor berikutnya = terbesar + 1).
 - Server adalah acuan: waktu, skor resmi, dan status ruangan hanya dari server. Klien boleh menilai lokal untuk umpan balik instan, lalu menyamakan diri dengan statistik server (`GameView.sync`). Aturan ruangan baru masuk ke `server/core/room.ts` (+ tes di `room.test.ts`), bukan ke adaptor.
 - Pesan baru: tambahkan ke `Requests`/`Events` di `src/net/protocol.ts` dulu; teks error untuk pengguna di `ERROR_TEXT`.
+- Kode ruangan tidak ditampilkan di UI mana pun dan tidak ada kolom input kode: siswa masuk hanya lewat link/QR `?room=KODE` (guru: QR + Salin Link). `#lobby-code` tersembunyi dipertahankan untuk skrip verifikasi/debug. Jangan menambahkan tampilan atau input kode kembali tanpa permintaan.
 - Tidak ada mode nyawa, pilihan mode, maupun rekor pribadi; jangan menambahkannya kembali tanpa permintaan.
 - Logika game tidak boleh menyentuh DOM; UI tidak boleh berisi aturan game.
 - Komentar dan teks UI berbahasa Indonesia; identifier berbahasa Inggris.
